@@ -1,0 +1,110 @@
+// Work item 2.1: the shipped configuration validates, equals the golden configuration, and each broken copy is
+// refused with its file and field (exit criterion 12). Needs no database.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_STATUS_VOCABULARY } from '@/lib/consent/import';
+import { ConfigFileError, loadOptbookConfig, OPTBOOK, SHIPPED, type ConfigFile, type RawConfig } from '@/lib/optbook/config';
+import { loadGolden } from '../consent/helpers/golden';
+
+const golden = loadGolden('decisions');
+const clone = (): RawConfig => JSON.parse(JSON.stringify(SHIPPED));
+
+function refusal(raw: RawConfig): { file: string; field: string; code: string } {
+  try {
+    loadOptbookConfig(raw);
+  } catch (e) {
+    if (e instanceof ConfigFileError) return { file: e.file, field: e.field, code: e.code };
+    throw e;
+  }
+  throw new Error('accepted');
+}
+
+describe('2.1 shipped configuration', () => {
+  it('validates', () => {
+    expect(() => loadOptbookConfig(SHIPPED)).not.toThrow();
+  });
+
+  it('catalog, region map and rule sets deep-equal the golden configuration (D-070)', () => {
+    expect(OPTBOOK.config.catalog).toEqual(golden.catalog);
+    expect(OPTBOOK.config.region_map).toEqual(golden.region_map);
+    expect(OPTBOOK.config.rule_sets).toEqual(golden.rule_sets);
+    expect(SHIPPED['catalog.json']).toStrictEqual(golden.catalog);
+    expect(SHIPPED['region-map.json']).toStrictEqual(golden.region_map);
+    expect(SHIPPED['rule-sets.json']).toStrictEqual(golden.rule_sets);
+  });
+
+  it('the status vocabulary deep-equals the engine default', () => {
+    expect(SHIPPED['status-vocabulary.json']).toStrictEqual(DEFAULT_STATUS_VOCABULARY);
+  });
+
+  it('the fan-out policy and token policy equal the golden fixtures', () => {
+    expect(SHIPPED['fanout-policy.json']).toStrictEqual(loadGolden('erasure').policy);
+    expect(SHIPPED['token-policy.json']).toStrictEqual(loadGolden('tokens').policy);
+  });
+});
+
+type Breaker = [ConfigFile, string, (raw: RawConfig) => void, string];
+const BREAKERS: Breaker[] = [
+  ['catalog.json', 'a purpose of unknown class', (r) => ((r['catalog.json'] as { purposes: Record<string, unknown> }).purposes.newsletter = { class: 'bulk' }), 'purposes.newsletter.class'],
+  ['region-map.json', 'a default naming no rule set', (r) => ((r['region-map.json'] as { default: string }).default = 'RS-NONE'), 'default'],
+  [
+    'rule-sets.json',
+    'a never-exempt reason under transactional_exempt_from',
+    (r) => ((r['rule-sets.json'] as { transactional_exempt_from: Record<string, string[]> }[])[0]!.transactional_exempt_from.email = ['SUPPRESSED_COMPLAINT']),
+    '[0].transactional_exempt_from.email',
+  ],
+  ['fanout-policy.json', 'max_attempts not backoff length + 1', (r) => ((r['fanout-policy.json'] as { max_attempts: number }).max_attempts = 4), 'max_attempts'],
+  ['downstream.json', 'an empty registry', (r) => ((r['downstream.json'] as { systems: unknown[] }).systems = []), 'systems'],
+  [
+    'status-vocabulary.json',
+    'one word in two classes',
+    (r) => (r['status-vocabulary.json'] as { restrictive: string[] }).restrictive.push('subscribed'),
+    'restrictive[9]',
+  ],
+  ['token-policy.json', 'a negative lifetime', (r) => ((r['token-policy.json'] as { lifetime_seconds: Record<string, number> }).lifetime_seconds.confirm = -1), 'lifetime_seconds.confirm'],
+  ['import-policy.json', 'a non-integer preview_ttl_seconds', (r) => ((r['import-policy.json'] as { preview_ttl_seconds: number }).preview_ttl_seconds = 1.5), 'preview_ttl_seconds'],
+  ['keys.json', 'a purpose missing', (r) => delete (r['keys.json'] as Record<string, unknown>).tombstone, 'tombstone'],
+];
+
+describe('2.1 each broken copy is refused with its file and field', () => {
+  it.each(BREAKERS)('%s: %s', (file, _what, mutate, field) => {
+    const raw = clone();
+    mutate(raw);
+    const r = refusal(raw);
+    expect(r.file).toBe(file);
+    expect(r.field).toBe(field);
+    expect(String(new ConfigFileError(r.file as ConfigFile, r.field, r.code).message)).toContain(`config/optbook/${file}`);
+  });
+});
+
+describe('2.1 no dependency added', () => {
+  it('package.json dependencies and devDependencies are those of main at Phase 2 start', () => {
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+    expect(pkg.dependencies).toEqual({
+      '@prisma/adapter-pg': '^7.10.1',
+      '@prisma/client': '^7.10.1',
+      next: '^16.4.5',
+      'openid-client': '6.8.8',
+      otpauth: '^9.5.2',
+      pg: '^8.23.0',
+      react: '^19.2.8',
+      'react-dom': '^19.2.8',
+      zod: '^4.6.7',
+    });
+    expect(pkg.devDependencies).toEqual({
+      '@playwright/test': '^1.63.0',
+      '@types/node': '^22',
+      '@types/pg': '^8',
+      '@types/react': '^19.2.18',
+      '@types/react-dom': '^19.2.5',
+      dotenv: '^17',
+      'dotenv-cli': '^11.0.0',
+      eslint: '^9',
+      'eslint-config-next': '^16.4.5',
+      prisma: '^7.10.1',
+      tsx: '^4.23.13',
+      typescript: '^5.6',
+      vitest: '^5.1.0',
+    });
+  });
+});

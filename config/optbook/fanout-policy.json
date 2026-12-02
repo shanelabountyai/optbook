@@ -1,0 +1,12 @@
+{
+  "ack_timeout_seconds": 3600,
+  "backoff_seconds": [
+    300,
+    1800,
+    7200,
+    43200,
+    86400
+  ],
+  "max_attempts": 6,
+  "warn_days": 5
+}

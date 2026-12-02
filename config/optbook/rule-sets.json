@@ -1,0 +1,167 @@
+[
+  {
+    "id": "RS-STRICT",
+    "version": 1,
+    "effective_from": "2026-01-01T00:00:00Z",
+    "label": "Strict (illustrative)",
+    "legal_review": true,
+    "lawful_basis": {
+      "newsletter": "consent",
+      "product_updates": "consent",
+      "promotional": "consent",
+      "transactional": "contract"
+    },
+    "double_opt_in": {
+      "required_channels": [
+        "email",
+        "sms"
+      ],
+      "self_confirming_methods": [
+        "preference_center"
+      ]
+    },
+    "quiet_hours": {
+      "channels": [
+        "sms"
+      ],
+      "start": "21:00",
+      "end": "08:00",
+      "on_unknown_timezone": "deny"
+    },
+    "frequency": {
+      "window_days": 7,
+      "max_marketing_sends": {
+        "email": 3,
+        "sms": 2
+      }
+    },
+    "transactional_exempt_from": {
+      "email": [
+        "GLOBAL_UNSUBSCRIBE",
+        "CHANNEL_OPT_OUT",
+        "FREQUENCY_CAP"
+      ],
+      "sms": [
+        "GLOBAL_UNSUBSCRIBE",
+        "TIMEZONE_UNKNOWN",
+        "QUIET_HOURS",
+        "FREQUENCY_CAP"
+      ]
+    },
+    "erasure": {
+      "sla_days": 30
+    },
+    "one_click": {
+      "scope": "channel"
+    }
+  },
+  {
+    "id": "RS-STRICT",
+    "version": 2,
+    "effective_from": "2026-12-01T00:00:00Z",
+    "label": "Strict (illustrative)",
+    "legal_review": true,
+    "lawful_basis": {
+      "newsletter": "consent",
+      "product_updates": "consent",
+      "promotional": "consent",
+      "transactional": "contract"
+    },
+    "double_opt_in": {
+      "required_channels": [
+        "email",
+        "sms"
+      ],
+      "self_confirming_methods": [
+        "preference_center"
+      ]
+    },
+    "quiet_hours": {
+      "channels": [
+        "sms"
+      ],
+      "start": "21:00",
+      "end": "08:00",
+      "on_unknown_timezone": "deny"
+    },
+    "frequency": {
+      "window_days": 7,
+      "max_marketing_sends": {
+        "email": 2,
+        "sms": 2
+      }
+    },
+    "transactional_exempt_from": {
+      "email": [
+        "GLOBAL_UNSUBSCRIBE",
+        "CHANNEL_OPT_OUT",
+        "FREQUENCY_CAP"
+      ],
+      "sms": [
+        "GLOBAL_UNSUBSCRIBE",
+        "TIMEZONE_UNKNOWN",
+        "QUIET_HOURS",
+        "FREQUENCY_CAP"
+      ]
+    },
+    "erasure": {
+      "sla_days": 30
+    },
+    "one_click": {
+      "scope": "channel"
+    }
+  },
+  {
+    "id": "RS-BASELINE",
+    "version": 1,
+    "effective_from": "2026-01-01T00:00:00Z",
+    "label": "Baseline (illustrative)",
+    "legal_review": true,
+    "lawful_basis": {
+      "newsletter": "consent",
+      "product_updates": "notice_and_opt_out",
+      "promotional": "consent",
+      "transactional": "contract"
+    },
+    "double_opt_in": {
+      "required_channels": [],
+      "self_confirming_methods": [
+        "preference_center"
+      ]
+    },
+    "quiet_hours": {
+      "channels": [
+        "sms"
+      ],
+      "start": "21:00",
+      "end": "08:00",
+      "on_unknown_timezone": "deny"
+    },
+    "frequency": {
+      "window_days": 7,
+      "max_marketing_sends": {
+        "email": 5,
+        "sms": 3
+      }
+    },
+    "transactional_exempt_from": {
+      "email": [
+        "GLOBAL_UNSUBSCRIBE",
+        "CHANNEL_OPT_OUT",
+        "FREQUENCY_CAP"
+      ],
+      "sms": [
+        "GLOBAL_UNSUBSCRIBE",
+        "TIMEZONE_UNKNOWN",
+        "QUIET_HOURS",
+        "FREQUENCY_CAP"
+      ]
+    },
+    "erasure": {
+      "sla_days": 30
+    },
+    "one_click": {
+      "scope": "channel"
+    }
+  }
+]

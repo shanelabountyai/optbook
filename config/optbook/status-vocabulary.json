@@ -1,0 +1,37 @@
+{
+  "permissive": [
+    "subscribed",
+    "opted in",
+    "opt-in",
+    "optin",
+    "yes",
+    "y",
+    "true",
+    "1",
+    "active",
+    "pending",
+    "unconfirmed"
+  ],
+  "restrictive": [
+    "unsubscribed",
+    "opted out",
+    "opt-out",
+    "optout",
+    "no",
+    "n",
+    "false",
+    "0",
+    "removed"
+  ],
+  "suppression": {
+    "hard_bounce": [
+      "bounced",
+      "hard bounce"
+    ],
+    "complaint": [
+      "complained",
+      "spam",
+      "abuse"
+    ]
+  }
+}

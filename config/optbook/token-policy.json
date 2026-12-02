@@ -1,0 +1,7 @@
+{
+  "lifetime_seconds": {
+    "preferences": 2592000,
+    "unsubscribe": 34560000,
+    "confirm": 604800
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "channels": [
+    "email",
+    "sms"
+  ],
+  "purposes": {
+    "newsletter": {
+      "class": "marketing"
+    },
+    "product_updates": {
+      "class": "marketing"
+    },
+    "promotional": {
+      "class": "marketing"
+    },
+    "transactional": {
+      "class": "transactional"
+    }
+  },
+  "frequency_choices": {
+    "standard": null,
+    "weekly": {
+      "max": 1,
+      "window_days": 7
+    },
+    "monthly": {
+      "max": 1,
+      "window_days": 30
+    }
+  }
+}
