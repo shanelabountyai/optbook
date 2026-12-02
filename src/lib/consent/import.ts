@@ -131,6 +131,10 @@ export type PlannedRow = {
   /** The contact the row belongs to, by identifier hash; `contact_id` is null for a contact the import creates. */
   contact?: { identifier_hash: string; contact_id: string | null };
   drafts: EventDraft[];
+  /** D-075: the keyed hash of the row's identifier, on every row whose identifier normalised (rejects included). */
+  identifier_hash?: string;
+  /** D-075: on a HOLD_REVIEW row, the drafts the row would have appended had it not been held. */
+  held_drafts?: EventDraft[];
 };
 
 export type ImportPlan = { rows: PlannedRow[]; summary: Record<ImportOutcome, number>; ledger_fingerprint: string };
@@ -197,7 +201,8 @@ export function planImport(args: {
 
   const done: PlannedRow[] = [];
   const candidates: Candidate[] = [];
-  const reject = (r: CsvRow, reason: RejectReason) => done.push({ row: r.row, cells: r.cells, outcome: 'REJECT', reason, notes: [], drafts: [] });
+  const reject = (r: CsvRow, reason: RejectReason, hash?: string) =>
+    done.push({ row: r.row, cells: r.cells, outcome: 'REJECT', reason, notes: [], drafts: [], ...(hash === undefined ? {} : { identifier_hash: hash }) });
 
   for (const r of csv.rows) {
     const rawId = get(r.cells, mapping.identifier);
@@ -215,6 +220,7 @@ export function planImport(args: {
       reject(r, 'BAD_IDENTIFIER');
       continue;
     }
+    const hash = identifierHash(args.key, channel, id.value);
     const status = get(r.cells, mapping.status).trim().toLowerCase();
     const v = args.vocabulary;
     let kind: Kind;
@@ -224,7 +230,7 @@ export function planImport(args: {
     else if (v.suppression.hard_bounce.includes(status)) [kind, suppression] = ['suppression', 'hard_bounce'];
     else if (v.suppression.complaint.includes(status)) [kind, suppression] = ['suppression', 'complaint'];
     else {
-      reject(r, 'UNKNOWN_STATUS');
+      reject(r, 'UNKNOWN_STATUS', hash);
       continue;
     }
     const notes = new Set<ImportNote>();
@@ -233,12 +239,12 @@ export function planImport(args: {
       const p = pick(r.cells, mapping.purpose).trim().toLowerCase();
       const known = Object.hasOwn(config.catalog.purposes, p);
       if (known && !isConsentable(config.catalog, p)) {
-        reject(r, 'PURPOSE_NOT_CONSENTABLE');
+        reject(r, 'PURPOSE_NOT_CONSENTABLE', hash);
         continue;
       }
       if (known) purpose = p;
       else if (kind === 'permissive') {
-        reject(r, 'UNKNOWN_PURPOSE');
+        reject(r, 'UNKNOWN_PURPOSE', hash);
         continue;
       } else notes.add('PURPOSE_WIDENED'); // rule 4: a restrictive row with a blank or unknown purpose opts out of the channel
     }
@@ -247,29 +253,29 @@ export function planImport(args: {
     let confirmAt: string | null = null;
     if (kind === 'permissive') {
       if (date === 'blank') {
-        reject(r, 'MISSING_DATE_OPT_IN');
+        reject(r, 'MISSING_DATE_OPT_IN', hash);
         continue;
       }
       if (date === 'bad') {
-        reject(r, 'BAD_DATE');
+        reject(r, 'BAD_DATE', hash);
         continue;
       }
       occurred = date.dateOnly ? dateOnlyToTimestamp(date.ts, 'start')! : date.ts;
       if (toEpoch(occurred) > nowT) {
-        reject(r, 'FUTURE_DATE');
+        reject(r, 'FUTURE_DATE', hash);
         continue;
       }
       if (date.dateOnly) notes.add('DATE_ONLY');
       if (mapping.confirmation_date !== undefined) {
         const c = parseDate(get(r.cells, mapping.confirmation_date), mapping.date_format);
         if (c === 'bad') {
-          reject(r, 'BAD_DATE');
+          reject(r, 'BAD_DATE', hash);
           continue;
         }
         if (c !== 'blank') {
           confirmAt = c.dateOnly ? dateOnlyToTimestamp(c.ts, 'start')! : c.ts;
           if (toEpoch(confirmAt) > nowT) {
-            reject(r, 'FUTURE_DATE');
+            reject(r, 'FUTURE_DATE', hash);
             continue;
           }
         }
@@ -282,10 +288,9 @@ export function planImport(args: {
       occurred = toEpoch(t) > nowT ? now : t; // rule 3: end of the day, never later than the import time
       if (date.dateOnly) notes.add('DATE_ONLY');
     }
-    const hash = identifierHash(args.key, channel, id.value);
     if (args.tombstones.has(hash)) {
-      if (kind === 'permissive') reject(r, 'ERASED_IDENTIFIER');
-      else done.push({ row: r.row, cells: r.cells, outcome: 'SKIP_ERASED', notes: [], drafts: [] });
+      if (kind === 'permissive') reject(r, 'ERASED_IDENTIFIER', hash);
+      else done.push({ row: r.row, cells: r.cells, outcome: 'SKIP_ERASED', notes: [], drafts: [], identifier_hash: hash });
       continue;
     }
     candidates.push({ row: r.row, cells: r.cells, hash, channel, purpose, kind, suppression, occurred_at: occurred, confirm_at: confirmAt, notes });
@@ -323,19 +328,11 @@ export function planImport(args: {
     const contact = { identifier_hash: c.hash, contact_id: args.ledgers[c.hash]?.contact_id ?? null };
     if (inLedger || seenInFile.has(s)) {
       seenInFile.add(s);
-      done.push({ row: c.row, cells: c.cells, outcome: 'DUPLICATE', notes: [], contact, drafts: [] });
+      done.push({ row: c.row, cells: c.cells, outcome: 'DUPLICATE', notes: [], contact, drafts: [], identifier_hash: c.hash });
       continue;
     }
     seenInFile.add(s);
     const events = workingFor(c.hash);
-    if (c.kind === 'permissive') {
-      // Rule 5, checked first: at the row's own date, does the ledger (plus accepted rows) already say no?
-      const v = pairView(replay(occurredBy(events, c.occurred_at)), c.channel, purpose!);
-      if (v.global || v.channel || v.purpose) {
-        done.push({ row: c.row, cells: c.cells, outcome: 'HOLD_REVIEW', notes: [], contact, drafts: [] });
-        continue;
-      }
-    }
     const base = {
       channel: c.channel,
       recorded_at: now,
@@ -348,13 +345,21 @@ export function planImport(args: {
     const drafts: EventDraft[] = [{ ...base, type, purpose, occurred_at: c.occurred_at, ...(c.suppression ? { kind: c.suppression } : {}) }];
     // The confirmation names the row's purpose, so it cannot confirm a different pending pair (D-048).
     if (c.kind === 'permissive' && c.confirm_at) drafts.push({ ...base, type: 'OPT_IN_CONFIRM', purpose, occurred_at: c.confirm_at });
+    if (c.kind === 'permissive') {
+      // Rule 5, checked first: at the row's own date, does the ledger (plus accepted rows) already say no?
+      const v = pairView(replay(occurredBy(events, c.occurred_at)), c.channel, purpose!);
+      if (v.global || v.channel || v.purpose) {
+        done.push({ row: c.row, cells: c.cells, outcome: 'HOLD_REVIEW', notes: [], contact, drafts: [], identifier_hash: c.hash, held_drafts: drafts });
+        continue;
+      }
+    }
     const ids = drafts.map(() => `planned:${args.batch_id}:${(seq += 1)}`);
     drafts.forEach((d, k) => events.push({ ...d, event_id: ids[k]! }));
     if (!args.ledgers[c.hash] && !created.has(c.hash)) {
       created.add(c.hash);
       c.notes.add('CONTACT_CREATED');
     }
-    const planned: PlannedRow = { row: c.row, cells: c.cells, outcome: 'APPEND', notes: [], contact, drafts };
+    const planned: PlannedRow = { row: c.row, cells: c.cells, outcome: 'APPEND', notes: [], contact, drafts, identifier_hash: c.hash };
     accepted.push({ planned, cand: c, ids });
     done.push(planned);
   }
