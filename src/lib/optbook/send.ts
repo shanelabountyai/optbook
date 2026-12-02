@@ -17,6 +17,9 @@ import { lockContacts } from './lock';
 import { proofToRow, sendFromRow } from './repo';
 import { tombstoneMatch } from './tombstones';
 
+/** One mock adapter per catalog channel, by name. A channel with no adapter is a configuration bug and throws. */
+const ADAPTERS: Readonly<Record<string, typeof sendEmail>> = { email: sendEmail, sms: sendSms };
+
 export type SendError = 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' | 'UNKNOWN_CONTACT' | 'NO_IDENTIFIER';
 export type SendResult = { ok: true; decisionId: string; decision: Decision; sendLogId: string | null };
 
@@ -57,7 +60,9 @@ export async function sendMessage(
       let sendLogId: string | null = null;
       if (decision.outcome === 'allow') {
         const s = { orgId, contactId: msg.contactId, purpose: msg.purpose, sentAt: at, decisionId: stored.id, messageId: msg.messageId ?? null };
-        sendLogId = msg.channel === 'sms' ? await sendSms(tx, s) : await sendEmail(tx, s);
+        const adapter = ADAPTERS[msg.channel];
+        if (!adapter) throw new Error(`no mock adapter for channel ${msg.channel}`); // a catalog channel needs its own mock
+        sendLogId = await adapter(tx, s);
       }
       return { ok: true as const, decisionId: stored.id, decision, sendLogId };
     }),
@@ -70,7 +75,7 @@ export type StopResult = { ok: true; contactId: string; appended: number; create
  * An inbound SMS STOP (PRD §5c, D-076), as the mock SMS gateway would deliver it: `OPT_OUT(sms, null)` with
  * `method = api`, unless a channel opt-out already stands for every marketing pair on SMS. A number not on file
  * creates a contact holding it and the opt-out, as an import's restrictive row does. A number that matches an active
- * tombstone creates nothing: the person is already suppressed (D-079).
+ * tombstone creates nothing: the person is already suppressed (D-080).
  */
 export async function inboundStop(ctx: Ctx, rawNumber: string, at: string): Promise<StopResult | Fail<'BAD_IDENTIFIER' | 'ERASED_IDENTIFIER'>> {
   const n = normalizeIdentifier('sms', rawNumber);

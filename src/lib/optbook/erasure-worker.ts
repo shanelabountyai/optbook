@@ -17,7 +17,7 @@ import { listOrgIds } from './orgs';
 import { taskFromRow, taskToRow } from './repo';
 
 export type WorkerDeps = { policy: FanoutPolicy; scripts: Readonly<Record<string, readonly ScriptStep[]>> };
-export type WorkerReport = { orgs: number; requests: number; responses: number; timeouts: number; attempts: number; completed: number };
+export type WorkerReport = { orgs: number; requests: number; responses: number; timeouts: number; attempts: number; completed: number; failedOrgs: string[] };
 
 export const shippedDeps = (): WorkerDeps => ({
   policy: OPTBOOK.fanout,
@@ -67,16 +67,17 @@ async function complete(tx: Tx, orgId: string, request: { id: string; contactId:
 }
 
 export async function runErasureWorker(at: string, deps: WorkerDeps = shippedDeps()): Promise<WorkerReport> {
-  const report: WorkerReport = { orgs: 0, requests: 0, responses: 0, timeouts: 0, attempts: 0, completed: 0 };
+  const report: WorkerReport = { orgs: 0, requests: 0, responses: 0, timeouts: 0, attempts: 0, completed: 0, failedOrgs: [] };
   for (const orgId of await listOrgIds()) {
     report.orgs += 1;
+    // one org's failure is reported and does not stop the others (its transaction rolls back) (D-083)
     await withOrg(
       { orgId },
       async (tx) => {
         const open = await tx.erasureRequest.findMany({ where: { orgId, completedAt: null }, orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }], select: { id: true, contactId: true, dueAt: true } });
+        await lockContacts(tx, orgId, open.map((r) => r.contactId)); // all at once, in sorted order (D-063)
         for (const req of open) {
           report.requests += 1;
-          await lockContacts(tx, orgId, [req.contactId]);
           const rows = await tx.erasureTask.findMany({ where: { orgId, requestId: req.id }, orderBy: { system: 'asc' } });
           const tasks: Task[] = [];
           for (const row of rows) {
@@ -97,7 +98,9 @@ export async function runErasureWorker(at: string, deps: WorkerDeps = shippedDep
           }
         }
       },
-    );
+    ).catch((e: unknown) => {
+      report.failedOrgs.push(`${orgId}: ${e instanceof Error ? e.message : String(e)}`);
+    });
   }
   return report;
 }

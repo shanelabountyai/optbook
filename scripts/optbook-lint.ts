@@ -3,12 +3,13 @@
 //  (a) package.json lists a dependency matching the provider deny-list below (mail, SMS, CRM and warehouse clients),
 //  (b) a file under src/lib/optbook/ or a clone-owned file under src/app/ imports one, imports @/modules/notifications
 //      or @/core/email, or contains `fetch(`, `http.request` or `net.connect`,
-//  (c) a file under src/lib/optbook/adapters/ imports anything but relative paths, @/core/db/rls and type-only imports.
+//  (c) a file under src/lib/optbook/adapters/ imports anything but relative paths inside src/lib/optbook/ or
+//      src/lib/consent/ (the pure engines), @/core/db/rls and type-only imports.
 // In the clone-owned src/app/ files, a line carrying the template's module marker `// notifications` is the template's
 // own module wiring (removed with the module by foundation:modules), not optbook code, and is not counted (D-084).
 // Prints the number of files scanned and every finding with its file and line.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** Provider client packages by name pattern. A pattern, not a list of every package: a near-miss name still trips it. */
@@ -76,11 +77,15 @@ export function scanPackage(pkg: { dependencies?: Record<string, string>; devDep
 export function scanSource(file: string, text: string, adapter: boolean, opts: { moduleMarkers?: boolean } = {}): Finding[] {
   const out: Finding[] = [];
   const lines = text.split('\n');
-  for (const i of importsOf(text)) {
-    if (opts.moduleMarkers && /\/\/ notifications\s*$/.test(lines[i.line - 1] ?? '')) continue;
+  for (const raw of importsOf(text)) {
+    if (opts.moduleMarkers && /\/\/ notifications\s*$/.test(lines[raw.line - 1] ?? '')) continue;
+    // a relative specifier is judged by where it lands: `../../../core/db` is `@/core/db` (D-084)
+    const target = raw.spec.startsWith('.') ? posix.join(posix.dirname(file), raw.spec) : null;
+    const i = target?.startsWith('src/') ? { ...raw, spec: `@/${target.slice(4)}` } : raw;
+    const inside = target !== null && (target.startsWith('src/lib/optbook/') || target.startsWith('src/lib/consent/'));
     if (denied(pkgName(i.spec))) out.push({ file, line: i.line, rule: 'b', text: `imports provider SDK ${i.spec}` });
     if (/^@\/modules\/notifications(\/|$)/.test(i.spec) || /^@\/core\/email(\/|$)/.test(i.spec)) out.push({ file, line: i.line, rule: 'b', text: `imports ${i.spec}` });
-    if (adapter && !i.typeOnly && !i.spec.startsWith('.') && i.spec !== '@/core/db/rls') out.push({ file, line: i.line, rule: 'c', text: `adapter imports ${i.spec}` });
+    if (adapter && !i.typeOnly && !inside && i.spec !== '@/core/db/rls') out.push({ file, line: i.line, rule: 'c', text: `adapter imports ${i.spec}` });
   }
   text.split('\n').forEach((l, k) => {
     const code = l.replace(/\/\/.*$/, '');

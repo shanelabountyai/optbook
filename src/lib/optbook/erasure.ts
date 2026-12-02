@@ -58,7 +58,7 @@ export async function requestErasure(
       });
       if (plan.tombstones.length) await tx.tombstone.createMany({ data: plan.tombstones.map((t) => tombstoneToRow(orgId, t)) });
       for (const t of plan.tasks) {
-        await tx.erasureTask.create({ data: { orgId, requestId, ...taskToRow(t), payload: payloadFor(t.system, ids) } });
+        await tx.erasureTask.create({ data: { orgId, requestId, ...taskToRow(t), payload: payloadFor(t.system, ids) as unknown as Prisma.InputJsonValue } });
       }
       return { ok: true as const, requestId, dueAt: plan.due_at };
     }),
@@ -110,7 +110,7 @@ export async function erasureStatus(ctx: Ctx, requestId: string, at: string, pol
   });
 }
 
-export type ResubscribeError = 'UNKNOWN_CHANNEL' | 'BAD_IDENTIFIER' | 'UNKNOWN_PURPOSE' | 'NOT_VERIFIED' | 'MISSING_EVIDENCE' | 'IDENTIFIER_IN_USE' | 'NO_TOMBSTONE';
+export type ResubscribeError = 'UNKNOWN_CHANNEL' | 'BAD_IDENTIFIER' | 'UNKNOWN_PURPOSE' | 'PURPOSE_NOT_CONSENTABLE' | 'NOT_VERIFIED' | 'MISSING_EVIDENCE' | 'IDENTIFIER_IN_USE' | 'NO_TOMBSTONE';
 
 /**
  * Re-subscribing after erasure (PRD §5d, D-068). Refused unless the person proved control of the same channel
@@ -126,14 +126,16 @@ export async function resubscribeAfterErasure(
 ): Promise<{ ok: true; contactId: string; lifted: number } | Fail<ResubscribeError | string>> {
   if (args.verifiedChannel !== args.channel) return { ok: false, error: 'NOT_VERIFIED' };
   if (!args.evidenceRef) return { ok: false, error: 'MISSING_EVIDENCE' };
-  if (OPTBOOK.config.catalog.purposes[args.purpose]?.class !== 'marketing') return { ok: false, error: 'UNKNOWN_PURPOSE' };
+  const cls = OPTBOOK.config.catalog.purposes[args.purpose]?.class;
+  if (!cls) return { ok: false, error: 'UNKNOWN_PURPOSE' };
+  if (cls !== 'marketing') return { ok: false, error: 'PURPOSE_NOT_CONSENTABLE' };
   const n = normalizeAll([{ channel: args.channel, raw: args.identifier }]);
   if (!n.ok) return n;
   return asValue<{ ok: true; contactId: string; lifted: number }, ResubscribeError | string>(() =>
     withOrg(ctx, async (tx) => {
       const { orgId } = ctx;
       const matches = await matchingTombstones(tx, orgId, n.value);
-      if (!matches.length) throw new Refusal('NO_TOMBSTONE'); // an ordinary sign-up goes through createContact (D-079)
+      if (!matches.length) throw new Refusal('NO_TOMBSTONE'); // an ordinary sign-up goes through createContact (D-081)
       await tx.tombstone.updateMany({ where: { orgId, id: { in: matches.map((m) => m.id) }, status: 'active' }, data: { status: 'lifted', liftedAt: at } });
       const c = await createContactTx(tx, orgId, { identifiers: n.value }, at, { skipTombstoneCheck: true });
       if (!c.ok) throw new Refusal(c.error);

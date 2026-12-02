@@ -228,3 +228,19 @@ describe('2.10 discard and expiry (D-066)', () => {
     expect([a.status, a.fileText, b.status]).toEqual(['expired', null, 'previewed']);
   });
 });
+
+describe('2.10 a tombstone under an older kid still suppresses an import row (D-058)', () => {
+  it('with gone@example.com tombstoned under k-old, rows 10 and 11 are ERASED_IDENTIFIER and SKIP_ERASED', async () => {
+    const { orgId, ctx } = await newOrg();
+    expect(OPTBOOK.keys.tombstone).not.toBe('k-old');
+    const req = await db.erasureRequest.create({ data: { orgId, contactId: randomUUID(), requestedAt: '2026-10-01T00:00:00Z', dueAt: '2026-10-31T00:00:00Z', ruleSetId: 'RS-STRICT', ruleSetVersion: 1 } });
+    await db.tombstone.create({ data: { orgId, hash: identifierHash(orgKey(orgId, 'tombstone', 'k-old'), 'email', 'gone@example.com'), channel: 'email', kid: 'k-old', requestId: req.id, status: 'active' } });
+    const r = await previewImport(ctx, { csv: CSV, mapping: MAPPING, userId: randomUUID() }, T0);
+    if (!r.ok) throw new Error(r.error);
+    const rows = await db.importRow.findMany({ where: { batchId: r.batchId, rowNumber: { in: [10, 11] } }, orderBy: { rowNumber: 'asc' } });
+    expect(rows.map((x) => [x.rowNumber, x.outcome, x.reason])).toEqual([
+      [10, 'REJECT', 'ERASED_IDENTIFIER'],
+      [11, 'SKIP_ERASED', null],
+    ]);
+  });
+});

@@ -40,3 +40,14 @@ describe('2.12 the template module marker in clone-owned src/app files (D-084)',
     expect(scanSource('src/lib/optbook/x.ts', src, false).map((f) => f.line)).toEqual([1, 2]);
   });
 });
+
+describe('2.12 relative imports are judged by where they land (D-084)', () => {
+  it('an adapter reaching ../../../core/db or a notifications module by a relative path is reported', () => {
+    const src = ["import { db } from '../../../core/db';", "import { drainOutbox } from '../../../modules/notifications/outbox';", "import { toEpoch } from '../../consent/time';", "import { x } from './mock-email';"].join('\n');
+    expect(scanSource('src/lib/optbook/adapters/a.ts', src, true).map((f) => [f.line, f.rule])).toEqual([
+      [1, 'c'],
+      [2, 'b'],
+      [2, 'c'],
+    ]);
+  });
+});

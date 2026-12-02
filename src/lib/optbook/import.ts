@@ -132,6 +132,8 @@ export async function commitImport(ctx: Ctx, batchId: string, userId: string, at
   return asValue<CommitResult | CommitError, string>(() =>
     withOrg(ctx, async (tx) => {
       const { orgId } = ctx;
+      // two commits of one batch serialise on the batch row; the second then sees it committed (D-085)
+      await tx.$queryRaw`SELECT id FROM "ImportBatch" WHERE id = ${batchId}::uuid AND "orgId" = ${orgId}::uuid FOR UPDATE`;
       const batch = await tx.importBatch.findFirst({ where: { orgId, id: batchId } });
       if (!batch) return { ok: false as const, error: 'UNKNOWN_BATCH' };
       if (batch.status !== 'previewed' || batch.fileText === null) return { ok: false as const, error: 'BATCH_NOT_PREVIEWED' };

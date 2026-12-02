@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ImportMapping } from '@/lib/consent/import';
+import type { ConsentEvent } from '@/lib/consent/schema';
 import { createContact } from '@/lib/optbook/contacts';
 import { previewImport } from '@/lib/optbook/import';
 import { appendDrafts } from '@/lib/optbook/ledger';
@@ -32,7 +33,7 @@ async function orgWithData(tag: string) {
   const name = `Display Name ${tag.toUpperCase()}`;
   const c = await createContact(ctx, { displayName: name, identifiers: [{ channel: 'email', raw: email }, { channel: 'sms', raw: phone }] }, '2026-10-01T00:00:00Z');
   if (!c.ok) throw new Error(c.error);
-  await insertEvents(org.id, c.contactId, decisionCase('WE-01').input.events.map((e) => ({ ...e, source: `source-of-org-${tag}` })));
+  await insertEvents(org.id, c.contactId, decisionCase('WE-01').input.events.map((e: ConsentEvent) => ({ ...e, source: `source-of-org-${tag}` })));
   const marker = `evidence-body-marker-${tag}`;
   expect(
     (await appendDrafts(ctx, c.contactId, [{ type: 'FREQUENCY_SET', channel: 'email', purpose: null, choice: 'weekly', occurred_at: '2026-10-02T00:00:00Z', recorded_at: '', source: 'pc', method: 'preference_center', evidence_ref: `ev/${tag}`, actor: { kind: 'contact' }, verified_channel: null }], '2026-10-02T00:00:00Z', { evidenceRef: `ev/${tag}`, body: { note: marker } })).ok,

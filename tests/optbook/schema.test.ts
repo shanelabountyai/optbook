@@ -1,9 +1,12 @@
 // Work item 2.2: the hand-written migration (D-071) matches prisma/schema/optbook.prisma: every model is queryable
 // through the generated client, and each table's columns (name, nullability, data type) and foreign-key delete
 // actions equal what the schema declares. Defaults and indexes are not compared (D-077 item 4).
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { dbSystem as db } from '@/core/db/system';
 import { OPTBOOK_MODELS, parseSchema, type Field } from './helpers/models';
+import { resetAuthTables } from '../helpers/auth';
+
+beforeAll(resetAuthTables); // findFirst must see empty tables whatever ran before
 
 const SCALARS: Record<string, string> = { String: 'text', Int: 'integer', Json: 'jsonb', DateTime: 'timestamp with time zone' };
 

@@ -32,11 +32,6 @@ export async function matchingTombstones(tx: Tx, orgId: string, identifiers: rea
   return active.filter((t) => wanted.has(`${t.kid}|${t.channel}|${t.hash}`));
 }
 
-/** The hashes of the active tombstones in the org under one kid (for previewImport, which plans with one key). */
-export async function activeTombstoneHashes(tx: Tx, orgId: string, kid: string): Promise<Set<string>> {
-  return new Set((await activeTombstones(tx, orgId)).filter((t) => t.kid === kid).map((t) => t.hash));
-}
-
 /** `tombstone_match` for a decision (D-031): the contact's identifiers match a tombstone written for another contact. */
 export async function tombstoneMatch(tx: Tx, orgId: string, contactId: string): Promise<boolean> {
   const identifiers = await tx.contactIdentifier.findMany({ where: { orgId, contactId }, select: { channel: true, value: true } });
