@@ -48,6 +48,10 @@ jobs:
       - run: npm run typecheck
       - run: createdb optbook_test
       - run: npx prisma migrate deploy
+      # optbook (work item 2.12, D-071): the hand-written migrations must leave the database equal to the schema.
+      # Exit 2 means the database and prisma/schema differ. Prisma does not model CHECK constraints or triggers.
+      - name: Migrations match the schema
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code
       - name: RLS enforce leg — app role, system URL
         if: matrix.rls == 'enforce'
         run: |
@@ -61,6 +65,7 @@ jobs:
       - run: npm run consent:lint
       - run: npm run consent:eval
       - run: npm run fixtures:check
+      - run: npm run mocks:lint
       # Production build, served — the way it ships. login.spec.ts drives a real page.
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
