@@ -30,22 +30,23 @@ const record = (family: string, ok: boolean) => {
   tally[family]![1] += 1;
 };
 
-let orgId = '';
-let ctx = { orgId: '' };
-beforeAll(async () => {
-  await resetAuthTables();
-  ({ orgId, ctx } = await newOrg('golden-db'));
-});
+beforeAll(resetAuthTables);
 afterAll(() => {
   console.log(`golden-db: ${Object.entries(tally).map(([k, [ok, n]]) => `${k} ${ok}/${n}`).join(', ')}`);
 });
 
-/** Stores `events` and `sends` for a new contact in a seeded shuffled order and reads them back. */
+/**
+ * Stores `events` and `sends` for a new contact in a new org (golden event ids repeat across cases, and an event id is
+ * unique per org) in a seeded shuffled order, and reads them back.
+ */
 async function roundTrip(events: readonly ConsentEvent[], sends: readonly Send[], seed: number, identifiers: { channel: string; value: string }[] = []) {
+  const { orgId, ctx } = await newOrg();
   const contactId = await rawContact(orgId, identifiers);
   await insertEvents(orgId, contactId, shuffled(events, seed));
   for (const s of shuffled(sends, seed + 1)) await db.sendLog.create({ data: { orgId, contactId, channel: s.channel, purpose: s.purpose, sentAt: s.sent_at, adapter: 'golden' } });
   return withOrg(ctx, async (tx) => ({
+    orgId,
+    ctx,
     contactId,
     events: await loadEvents(tx, orgId, contactId),
     sends: (await tx.sendLog.findMany({ where: { orgId, contactId }, orderBy: [{ sentAt: 'asc' }, { id: 'asc' }] })).map(sendFromRow),
@@ -63,6 +64,7 @@ describe('2.6 decisions WE-01..WE-35 through the database', () => {
     const tombstoned = id === 'WE-29';
     const address = `${id.toLowerCase()}@example.com`;
     const stored = await roundTrip(c.input.events, c.input.recent_sends, SEED + i, tombstoned ? [{ channel: 'email', value: address }] : []);
+    const { orgId, ctx } = stored;
     if (tombstoned) {
       // a tombstone of the same address, written for a second contact's erasure, inserted with the repository
       const req = await db.erasureRequest.create({ data: { orgId, contactId: randomUUID(), requestedAt: '2026-11-01T00:00:00Z', dueAt: '2026-12-01T00:00:00Z', ruleSetId: 'RS-STRICT', ruleSetVersion: 1 } });
