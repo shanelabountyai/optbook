@@ -58,7 +58,7 @@ export async function requestErasure(
       });
       if (plan.tombstones.length) await tx.tombstone.createMany({ data: plan.tombstones.map((t) => tombstoneToRow(orgId, t)) });
       for (const t of plan.tasks) {
-        await tx.erasureTask.create({ data: { orgId, requestId, ...taskToRow(t), payload: payloadFor(t.system, ids) as unknown as Prisma.InputJsonValue } });
+        await tx.erasureTask.create({ data: { orgId, requestId, system: t.system, ...taskToRow(t), payload: payloadFor(t.system, ids) as unknown as Prisma.InputJsonValue } });
       }
       return { ok: true as const, requestId, dueAt: plan.due_at };
     }),
