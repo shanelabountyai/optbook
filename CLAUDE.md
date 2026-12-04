@@ -34,10 +34,11 @@ Read first, in order: `docs/optbook/DECISIONS.md` (authoritative; outranks the P
 
 - **Phase gate.** Do not start a phase until the previous phase's exit criteria pass. Phases: 0 clone setup, 1 pure engines, 2 schema and persistence, 3 UI and preference center, 4 demo seed, e2e and closeout. Write the next phase's plan at the gate and stop for review.
 - **Test first.** Write the failing test against a golden case, then the code.
-- **Branch and draft pull request. Never merge. Never force-push. Never commit to `main`.** Never mark a pull request ready for review.
+- **Branch and draft pull request. Never force-push. Never commit to `main`.** Merge if green (D-078): when every condition there holds, mark the PR ready and merge it with a merge commit; otherwise leave it for Shane.
 - Small commits, one concern each, naming files explicitly (never `git add -A`).
 - **Ask before adding a dependency.** In an unattended run, do not add it: write the small thing yourself and record the choice. Specifically not without asking: a CSV parser, a date or time-zone library, a state-machine library, a validation library other than `zod`, any provider SDK, any AI SDK.
 - **Judgment calls** go in `docs/optbook/DECISIONS.md` as the next `D-` row and in the pull request body.
+- **Decisions made in chat:** when Shane decides something outside this repo, the next session records it in `docs/optbook/DECISIONS.md` (who, when, the options) before building on it. A question already answered there is not asked again.
 - **Cloud sessions** may not be able to download Prisma engines or Playwright browsers, or start Postgres. Record exactly what could not run; CI decides.
 - End every session by updating `NEXT.md`: what was built, what was decided, what is open, and the gate output as printed.
 
@@ -56,3 +57,9 @@ TypeScript on a tree copy of saas-foundation v1.7.0 (Next.js 16, Prisma 7, Postg
 ## Definition of done (any task)
 
 Tests green, or recorded as "could not run here" with the command and error. `consent:eval` matches every golden case. `consent:lint` and `fixtures:check` clean. `DECISIONS.md` updated if a rule changed. `NEXT.md` updated. Numbers, not adjectives, in commit messages and the pull request.
+
+## Morning pickup (after an overnight cloud run)
+1. Read the run's PR and the top section of `NEXT.md`: what was built, decided and left open, and the gate output.
+2. **Clean, green, no open questions:** nothing to do; merge-if-green handles it (D-078). No need to pull it down.
+3. **Needs judgment, checks failed, or it touches deploy or secrets:** pick it up locally. `git fetch`, check out the PR branch in VS Code, start Claude Code. It reads this file and `NEXT.md`, so it continues on the same branch and PR.
+4. Make the decisions in that local session, not in chat, and record each one in `docs/optbook/DECISIONS.md` so tonight's run builds on it.
