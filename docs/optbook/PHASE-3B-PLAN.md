@@ -82,7 +82,7 @@ Goal: build the three things Shane decided at the Phase 4 start that change the 
   - The invariant harness and `admin-roles.test.ts` include `issueSignupLink` (a `member` is refused, no row changes).
   - `consent-public.spec.ts` covers `/j`: no write on GET (AC-c4), neutral for an unknown org (AC-c5), rate-limited (AC-c6).
   - One e2e flow: sign up, an admin issues the link, the link confirms.
-- [ ] **3b.11 Gate, review, stop.**
+- [x] **3b.11 Gate, review, stop.**
   - The local gate and CI on both RLS legs, an independent review of the diff, `NEXT.md`, the draft PR.
   - The PR and the README scope block say that the proof of control for a sign-up, and so a tombstone lift, is simulated: an admin who signs up an erased address can confirm it themselves (D-155).
   - Merge-if-green (D-078) does **not** apply, because this changes the engine and the golden set. Shane merges.
