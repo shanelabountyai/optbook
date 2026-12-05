@@ -2,6 +2,7 @@
 // filters by orgId explicitly (with RLS off, withOrg scopes nothing). recorded_at is set here, never by the caller
 // (D-074); event ids are random uuids (D-060); state is always a replay, never stored (D-062, L-3).
 import { randomUUID } from 'node:crypto';
+import { audit, type AuditTarget } from '@/core/audit';
 import { withOrg, type Tx } from '@/core/db/rls';
 import { checkAppend, replay, type ContactState } from '@/lib/consent/ledger';
 import type { ConsentEvent, EventDraft, EventError } from '@/lib/consent/schema';
@@ -12,6 +13,11 @@ import { lockContacts } from './lock';
 import { eventFromRow, eventToRow } from './repo';
 
 export type Ctx = { orgId: string };
+
+/** An org-scoped audit row written inside withOrg, as the v1.7.0 AuditEvent insert policy requires under RLS (D-156). */
+export function orgAudit(actor: { orgId: string; userId: string | null }, action: string, target: AuditTarget = {}) {
+  return withOrg(actor, (tx) => audit(actor, action, target, tx), { atomic: false });
+}
 export type Fail<E extends string> = { ok: false; error: E };
 export type ServiceCode = 'UNKNOWN_CONTACT' | 'IDENTIFIER_IN_USE' | 'UNKNOWN_BATCH' | 'BATCH_NOT_PREVIEWED' | 'UNKNOWN_TASK' | 'UNKNOWN_DECISION';
 

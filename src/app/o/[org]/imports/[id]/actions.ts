@@ -1,7 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { audit } from '@/core/audit';
+import { orgAudit } from '@/lib/optbook/ledger';
 import { orgAction, ref } from '@/core/authz/action';
 import { ownBatch, ownRow } from '@/app/_optbook/guards';
 import { toEpoch } from '@/lib/consent/time';
@@ -24,7 +24,7 @@ export const commitBatch = orgAction('org.update', z.object({ batchId: ref('impo
     if (r.error === 'LEDGER_CHANGED' && 'newBatchId' in r) return { error: `The ledger changed since this preview, so nothing was committed. A fresh preview was made: batch ${r.newBatchId}.` };
     return { error: r.error === 'BATCH_NOT_PREVIEWED' ? 'This batch is not a preview any more.' : `Refused: ${r.error}` };
   }
-  await audit(ctx, 'optbook.import.committed', { targetType: 'importBatch', targetId: i.batchId, data: { appended: r.appended, created: r.created } });
+  await orgAudit(ctx, 'optbook.import.committed', { targetType: 'importBatch', targetId: i.batchId, data: { appended: r.appended, created: r.created } });
   redirect(`/o/${ctx.slug}/imports/${i.batchId}`);
 });
 
@@ -32,7 +32,7 @@ export const discardBatch = orgAction('org.update', z.object({ batchId: ref('imp
   await ownBatch(ctx, i.batchId);
   const r = await discardImport(ctx, i.batchId);
   if (!r.ok) return { error: 'This batch is not a preview any more.' };
-  await audit(ctx, 'optbook.import.discarded', { targetType: 'importBatch', targetId: i.batchId });
+  await orgAudit(ctx, 'optbook.import.discarded', { targetType: 'importBatch', targetId: i.batchId });
   redirect(`/o/${ctx.slug}/imports/${i.batchId}`);
 });
 

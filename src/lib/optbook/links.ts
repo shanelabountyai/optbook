@@ -13,7 +13,7 @@ import { issueToken, lifetimeFor } from '@/lib/consent/tokens';
 import { toEpoch } from '@/lib/consent/time';
 import { OPTBOOK } from './config';
 import { orgKey } from './keys';
-import { contactExists, loadEvents, type Ctx, type Fail } from './ledger';
+import { contactExists, loadEvents, orgAudit, type Ctx, type Fail } from './ledger';
 import { sendMessage, type SendError } from './send';
 
 export type LinkError = 'UNKNOWN_CONTACT' | 'UNKNOWN_CHANNEL' | 'NO_IDENTIFIER' | 'UNKNOWN_PURPOSE' | 'PURPOSE_NOT_CONSENTABLE' | 'PURPOSE_REQUIRED';
@@ -103,10 +103,10 @@ export async function requestConfirmation(
   const messageId = randomUUID();
   const sent = await sendMessage(ctx, { contactId: args.contactId, channel: args.channel, purpose: 'transactional', messageId }, at);
   if (!sent.ok) return sent;
-  await audit({ orgId, userId }, 'optbook.send.mock', { targetType: 'contact', targetId: args.contactId, data: { channel: args.channel, purpose: 'transactional', outcome: sent.decision.outcome, decisionId: sent.decisionId } });
+  await orgAudit({ orgId, userId }, 'optbook.send.mock', { targetType: 'contact', targetId: args.contactId, data: { channel: args.channel, purpose: 'transactional', outcome: sent.decision.outcome, decisionId: sent.decisionId } });
   if (sent.decision.outcome !== 'allow') return { ok: true, decisionId: sent.decisionId, decision: sent.decision, url: null };
   const token = signFor(orgId, { contactId: args.contactId, scope: 'confirm', channel: args.channel, purpose: args.purpose, messageId }, at);
-  await audit({ orgId, userId }, 'optbook.link.issued', { targetType: 'contact', targetId: args.contactId, data: { scope: 'confirm', channel: args.channel, purpose: args.purpose } });
+  await orgAudit({ orgId, userId }, 'optbook.link.issued', { targetType: 'contact', targetId: args.contactId, data: { scope: 'confirm', channel: args.channel, purpose: args.purpose } });
   return { ok: true, decisionId: sent.decisionId, decision: sent.decision, url: linkUrl('confirm', token) };
 }
 
@@ -114,7 +114,7 @@ export async function requestConfirmation(
 export async function adminSend(ctx: Ctx, args: { contactId: string; channel: string; purpose: string }, userId: string, at: string) {
   const sent = await sendMessage(ctx, { contactId: args.contactId, channel: args.channel, purpose: args.purpose, messageId: randomUUID() }, at);
   if (sent.ok) {
-    await audit({ orgId: ctx.orgId, userId }, 'optbook.send.mock', { targetType: 'contact', targetId: args.contactId, data: { channel: args.channel, purpose: args.purpose, outcome: sent.decision.outcome, decisionId: sent.decisionId } });
+    await orgAudit({ orgId: ctx.orgId, userId }, 'optbook.send.mock', { targetType: 'contact', targetId: args.contactId, data: { channel: args.channel, purpose: args.purpose, outcome: sent.decision.outcome, decisionId: sent.decisionId } });
   }
   return sent;
 }

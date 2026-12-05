@@ -1,7 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { audit } from '@/core/audit';
+import { orgAudit } from '@/lib/optbook/ledger';
 import { orgAction } from '@/core/authz/action';
 import { normalizeIdentifier } from '@/lib/consent/identity';
 import { setFacts } from '@/lib/optbook/admin';
@@ -53,7 +53,7 @@ export const addContact = orgAction(
     const at = nowTs();
     const c = await createContact(ctx, { displayName: i.displayName, identifiers }, at);
     if (!c.ok) return { error: CREATE_ERRORS[c.error] ?? c.error };
-    await audit(ctx, 'optbook.contact.created', { targetType: 'contact', targetId: c.contactId, data: { channels: identifiers.map((x) => x.channel) } });
+    await orgAudit(ctx, 'optbook.contact.created', { targetType: 'contact', targetId: c.contactId, data: { channels: identifiers.map((x) => x.channel) } });
     if (i.region !== undefined || i.utcOffsetMinutes !== undefined) {
       const f = await setFacts(ctx, { contactId: c.contactId, region: i.region, utcOffsetMinutes: i.utcOffsetMinutes }, ctx.userId, at);
       if (!f.ok) return { error: `The contact was created, but its facts were refused (${f.error}). Set them on its page.` };
