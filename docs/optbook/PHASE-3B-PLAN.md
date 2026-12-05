@@ -7,17 +7,17 @@ Goal: build the three things Shane decided at the Phase 4 start that change the 
 ## Work items (one concern per commit, failing test first)
 
 - [x] **3b.0 RLS enforce leg (D-156).** Done 2026-12-05: `orgAudit` writes org-scoped audit rows inside `withOrg` (8 call sites), and `import.test.ts`'s trigger is `SECURITY DEFINER`. No template-owned path or policy changed.
-- [ ] **3b.1 PRD and fixture docs (D-145).**
+- [x] **3b.1 PRD and fixture docs (D-145).**
   - PRD §5b.5 gains the `confirmation_exempt_from` paragraph and the CF table below.
   - PRD §7 gains row LR-17 (the confirmation exemption) and notes the sign-up rules of D-152 under LR-7.
   - `fixtures/README.md` lists the new file. Docs only.
-- [ ] **3b.2 Golden confirmation cases.**
+- [x] **3b.2 Golden confirmation cases.**
   - `docs/optbook/GOLDEN-CONFIRMATIONS.md`: a fenced JSON block, extracted like `GOLDEN-DECISIONS.md`, holding CF-01 to CF-15 in full. Each case gives every event with all fields, and each expected value freezes `outcome`, `reasons`, `rule_set` and `basis`.
   - `fixtures/golden/confirmations.json` holds the extracted block.
   - `fixtures:check` is extended to compare this block and its SHA-256 too.
   - `decisions.json` and its SHA-256 (`63d21b97…bb64`) do not change.
   - If the engine disagrees with any expected value, stop and show Shane both derivations.
-- [ ] **3b.3 Engine (D-145, D-154).** `src/lib/consent/`:
+- [x] **3b.3 Engine (D-145, D-154).** `src/lib/consent/`:
   - `RuleSetSchema` gets an optional field `confirmation_exempt_from: Record<channel, Reason[]>`. Validation refuses three things:
     - an unknown channel (`UNKNOWN_CHANNEL`)
     - a never-exempt reason (`NEVER_EXEMPT_REASON`)
@@ -31,28 +31,28 @@ Goal: build the three things Shane decided at the Phase 4 start that change the 
     - A message without `confirms` fingerprints byte-identically to today's.
     - A stored proof made before this change still verifies (`verifyStoredDecision` gives `MATCH`).
   - The oracle (`tests/consent/oracle`) gets the same rule and the generator emits `confirms`. `oracle: 2000/2000 agree` must still hold. The seeded sequence shifts, so a different 2000 inputs are tested; `decide.test.ts:92` shares the seed (D-155).
-- [ ] **3b.4 Rule-set data (D-150).** A new version, `RS-STRICT` v3, effective `2026-12-04T00:00:00Z`: v2 plus `"confirmation_exempt_from": {"sms": ["CHANNEL_OPT_OUT"]}`. Illustrative, **[legal review]**. A test asserts two things:
+- [x] **3b.4 Rule-set data (D-150).** A new version, `RS-STRICT` v3, effective `2026-12-04T00:00:00Z`: v2 plus `"confirmation_exempt_from": {"sms": ["CHANNEL_OPT_OUT"]}`. Illustrative, **[legal review]**. A test asserts two things:
   - v3's effective date is later than every `at` in the decision, audit and erasure golden files, the ones that output a rule-set version. The latest are 2026-12-02T15:00Z, 2026-11-21T08:00Z and 2026-12-03T10:00Z.
   - v3 equals v2 on every field the preference engine reads, so preferences OC-03 and the token cases, whose `at` runs to 2027-12-25, are unaffected.
 
   `RS-BASELINE` is unchanged. No existing DB or e2e test asserts v2 as the current version (checked by grep, 2026-12-05).
-- [ ] **3b.5 Schema (one migration, hand-written SQL like migration 1).**
+- [x] **3b.5 Schema (one migration, hand-written SQL like migration 1).**
   - `PendingSignup` has id, orgId, channel, purpose, identifier (nullable; nulled at confirmation or expiry), status (`pending`, `confirmed`, `expired`), createdAt, expiresAt, confirmedAt, and contactId (nullable).
   - It gets an RLS policy like the other optbook tables, and `onDelete: Cascade` from `Org`, checked by the org-deletion invariant.
   - `seedApp` and `export-hooks.ts` are updated in the same commit (INV-29, INV-34). The back-relation on `Org` carries `// app` (D-056).
   - **No `confirms` column (D-154).** `DecisionRecord.inputs` already holds `message` as JSON (`repo.ts:110,122`), so `confirms` is stored and re-derived with no schema change. `SendLog` gets no column, and `sendFromRow` stays as it is, so `recent_sends` and later fingerprints don't change.
   - The D-087 migrations-vs-schema step must still name only `BillingAccount` and `StripeEvent`.
-- [ ] **3b.6 Confirmation sends use `confirms`.**
+- [x] **3b.6 Confirmation sends use `confirms`.**
   - `requestConfirmation` sends `{channel, purpose: 'transactional', confirms: <purpose>}`. The stored decision's `inputs.message` keeps it, and `proof` re-derives with it.
   - A DB test: after an SMS `STOP` and a new own opt-in, under v3 the confirmation SMS is allowed with `TRANSACTIONAL_EXEMPTION {exempted:[CHANNEL_OPT_OUT]}`; under v2 it is denied as before.
   - Known limit (D-155): `exposure()` (`audit.ts:84`) rebuilds messages from sends without `confirms`, so a confirmation send never appears in the late-opt-out report. The report page says so.
-- [ ] **3b.7 Late-confirm check (D-147, D-151).**
+- [x] **3b.7 Late-confirm check (D-147, D-151).**
   - `confirmOptIn` appends nothing and answers neutral unless the pending opt-in for the pair has both `occurred_at <= iat` and `recorded_at <= iat`. Equal timestamps confirm.
   - Tests:
     - a link issued, then an opt-out, then a new opt-in, then the old link used: nothing appended
     - an opt-in that occurred before `iat` but was recorded (imported) after it: nothing appended
     - `occurred_at == recorded_at == iat`: confirms
-- [ ] **3b.8 Sign-up services (D-136, D-097, D-152, D-153).** `src/lib/optbook/signup.ts`:
+- [x] **3b.8 Sign-up services (D-136, D-097, D-152, D-153).** `src/lib/optbook/signup.ts`:
   - **`createSignup(org, channel, identifier, purpose, at)`** stores a pending row. Marketing purposes only; the identifier is normalised as `createContact` does. It returns the same result whatever matches, so a caller learns nothing.
   - **`issueSignupLink(admin, signupId, at)`** returns a `confirm` token whose `cid` is the pending row's id and whose `ch` is its channel. The link is shown once and never stored (D-137, D-110). It writes an audit row and a mock-send row.
     - It refuses (`SIGNUP_SUPPRESSED`, shown to the admin only) when a live contact holding the identifier has a never-exempt state on that channel: a complaint or hard-bounce suppression, or an open erasure.
@@ -66,13 +66,13 @@ Goal: build the three things Shane decided at the Phase 4 start that change the 
     Afterwards the identifier is nulled and the row marked confirmed.
   - **`expireSignups(at)`** nulls identifiers past `expiresAt`. It runs from `cron-jobs.ts`.
   - Lifetime and caps come from config: the `token-policy.json` lifetime for `confirm`, and a `signup` family in `public-limits.json`. Values are illustrative.
-- [ ] **3b.9 Routes and pages.**
+- [x] **3b.9 Routes and pages.**
   - **Public `GET` and `POST /j/[org]`.** The org is found by slug; an unknown org gets the neutral 404. The form takes channel, address or number, and a topic. The POST always answers "If this can receive messages, a confirmation will follow." Rate-limited per IP; `sameOriginForm`; the `/s/` header set.
   - **`/c/[token]` and its confirm POST** resolve a `cid` that names a pending sign-up as well as one that names a contact, and stay neutral for everything else.
   - **Admin `/o/[org]/signups`** lists pending rows (channel, topic, masked identifier, age) and has an "issue link" action (`org.update`) that shows `SIGNUP_SUPPRESSED` in words.
   - **`LEGAL_REVIEW_FIELDS`** (`src/lib/optbook/rules.ts:7`) gains `confirmation_exempt_from`, so the rules page marks it **[legal review]**.
   - The closed list in `public-routes.ts`, the `mocks:lint` directories (D-124) and the org navigation are updated.
-- [ ] **3b.10 Tests and e2e.**
+- [x] **3b.10 Tests and e2e.**
   - Services:
     - `createSignup`: same result for known, unknown and tombstoned identifiers
     - `issueSignupLink`: refused for complaint, hard bounce and open erasure; allowed for a tombstone
