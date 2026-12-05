@@ -106,6 +106,13 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   const afterSave = Number((await db.query('SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1', [a.org])).rows[0].n);
   expect(afterSave).toBeGreaterThan(before);
 
+  // the new opt-in waits for confirmation on email; a confirm link for that pair confirms it
+  await page.goto(`/c/${token(a.org, a.cid, 'confirm', { ch: 'email', pur: 'promotional' })}`);
+  await page.getByRole('button', { name: /^Confirm / }).click();
+  await expect(page.getByRole('heading', { name: 'Confirmed', level: 1 })).toBeVisible();
+  const afterConfirm = Number((await db.query(`SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1 AND type = 'OPT_IN_CONFIRM' AND source = 'confirm_link'`, [a.org])).rows[0].n);
+  expect(afterConfirm).toBe(1);
+
   await page.goto(`/u/${token(a.org, a.cid, 'unsubscribe', { pur: 'newsletter' })}`);
   await page.getByRole('button', { name: 'Unsubscribe' }).click();
   await expect(page.getByRole('heading', { name: 'You are unsubscribed' })).toBeVisible();
