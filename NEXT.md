@@ -1,5 +1,32 @@
 # NEXT
 
+## ▶ 2026-12-04 (scheduled run, nobody watching): Phase 3 plan written on branch `phase-3-plan`, draft PR stacked on #6. Documents only. Not merged. Not deployed.
+
+**Written:** `docs/optbook/PHASE-3-PLAN.md` (what Phase 3 delivers mapped to PRD AC-c4 to AC-c6, AC-d6, AC-e6, AC-f4, AC-a5's Phase 3 part and §5e rule 14; no new table or migration by default; public routes `/p`, `/u`, `/c` and ten admin pages named; a service-contracts table; 12 work items in build order with files and acceptance; 16 exit criteria; Phase 2 items carried; 13 decisions for Shane). `docs/optbook/DECISIONS.md`: D-088 to D-107 and a review-log entry, appended. No PRD change was needed. The plan answers D-068 (proof of control before `resubscribeAfterErasure`: D-097, a `confirm` link tied to a short-lived `PendingSignup` row; not built in Phase 3 by default) and D-082 (keep Prisma's default timeout, keep each transaction to one contact or one capped batch: D-098).
+
+**Reviewed:** one fresh agent checked the draft against the PRD, `DECISIONS.md` and the Phase 2 code: 6 must-fix, 12 should-fix, 12 nits. All must-fix and should-fix items fixed; 10 nits fixed; what was kept is D-107.
+
+**Gate (this session, as printed):**
+
+| Command | Result |
+|---|---|
+| `npm ci` | exit 1: `postinstall` `prisma generate` refused, `binaries.prisma.sh … 403 Forbidden (agent proxy: no rule or network setting allows this host)` (D-041). Not worked around. |
+| `npm run lint` | exit 0: `✖ 1 problem (0 errors, 1 warning)` (template `src/app/org-hooks.ts`) |
+| everything else | not run: documents only. CI on the pull request is the gate. |
+
+**Not verified:** nothing in the plan was built or run. Claims about Next 16 behaviour (a page cannot answer `429`; page HTML embeds the route segment) come from reading `node_modules/next` and the template's `/s/[token]` page, not from a running server.
+
+**Decisions for Shane:** the 13 numbered items at the end of `PHASE-3-PLAN.md` ("Decisions for Shane"); each has a recommended default that the build uses if you say nothing.
+
+**You (Shane):**
+
+- You: merge #6 when you are ready; then retarget the Phase 3 plan PR to `main`.
+- You: answer the plan's 13 decisions (a reply naming letters is enough); the next run records them as rows before building.
+- You: if you approve `@axe-core/playwright` (Decision 5) or want RLS enforced (Decision 9), say so; neither happens otherwise.
+- Still yours: D-080 and D-087 (Decision 12), the optbook row in saas-foundation `CLONES.md`, port 8400 in your port table.
+
+---
+
 ## ▶ 2026-12-02 (scheduled run, nobody watching): Phase 2 built on branch `phase-2`, draft PR #6, CI green at `5287c2e`. Not merged. Not deployed.
 
 **Built** (one commit or more per work item, `docs/optbook/PHASE-2-PLAN.md`): 2.1 nine config files under `config/optbook/` validated at load; 2.2 `prisma/schema/optbook.prisma` (11 models), hand-written migration `20261128000000_optbook_init`, 11 `// app` lines on `Org`, export lists, `seedApp`; 2.3 migration `20261128000001_optbook_append_only` (4 append-only tables, strict TRUNCATE guard); 2.4 the D-075 engine addition in its own commit, then `repo`, `clock`, `keys`, `lock`, `orgs`, `tombstones`; 2.5 `createContact`, `appendDrafts`; 2.6 golden cases through Postgres; 2.7 `sendMessage`, mock email and SMS adapters, `inboundStop`; 2.8 `verifyStoredDecision`; 2.9 erasure request, scripted mock downstream, worker, requeue, `resubscribeAfterErasure`, one cron line; 2.10 import preview, commit, discard, expiry sweep, second cron line, AC-d4 scan; 2.11 generated RLS migration `20261128000002_rls_policies_optbook`, export test; 2.12 `npm run mocks:lint`, two CI steps. Code in `src/lib/optbook/`, tests in `tests/optbook/` (20 files).
