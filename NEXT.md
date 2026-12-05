@@ -1,8 +1,8 @@
 # NEXT
 
-## ▶ 2026-12-05 (scheduled run, nobody watching): Phase 3 built on branch `phase-3`, draft PR #8 (base `phase-3-plan`, stacked on #7 and #6). Not merged. Not deployed.
+## ▶ 2026-12-05 (scheduled run, nobody watching): Phase 3 built on branch `phase-3`, draft PR #8 (base `main`). Not merged. Not deployed.
 
-**Where it was cut (D-108):** #6 and #7 were both open at the start, so `phase-3` was cut from the `phase-3-plan` head (`61f1d82`) and PR #8 is based on `phase-3-plan`. It holds until #6 and #7 merge; then retarget it to `main`.
+**Where it was cut (D-108):** #6 and #7 were both open at the start, so `phase-3` was cut from the `phase-3-plan` head (`61f1d82`). Shane merged #6 and #7 later on 2026-12-05, and #8 was retargeted to `main`.
 
 **Built** (one commit or more per work item of `docs/optbook/PHASE-3-PLAN.md`):
 - 3.1 `config/optbook/public-limits.json` (illustrative, per IP per route family and per token hash) and `max_file_bytes`/`max_rows` in `import-policy.json`, validated with broken-copy tests; `orgExists`; `publicLimit` (the template's `hit()`; the token's SHA-256 is the key, never the token); `resolveToken`.
@@ -34,8 +34,8 @@
 | 9 | Held rows (rule 14) | met | `holds.test.ts` 4 tests |
 | 10 | Accessibility | met (no axe, D-113) | `e2e/a11y.spec.ts` 2 tests passed (6 public pages, 11 admin pages); checklist below |
 | 11 | Guards and tenancy | met (RLS off) | `tests/invariants/inv-01-04-22-actions.test.ts` green with the 13 new actions and the new pages; `admin-roles.test.ts` (a real `member` refused on all 12 admin actions, no row change); two-org test in `public-db.test.ts`; INV-34, INV-42, `tenancy.test.ts` green; no new model. RLS enforced: **unverified** (D-117) |
-| 12 | Phase 1 and 2 unchanged | met | local and CI: `test:consent` 196/196, `consent:eval` `93/93 OK`, `oracle: 2000/2000 agree`, `consent:lint` 0, `fixtures:check` clean; CI: `golden-db: decisions 35/35, preferences 11/11, audit 3/3`, `proof: audit 2/2`, `erasure 9/9`, `import 19/19`. `git diff --quiet origin/phase-3-plan -- src/lib/consent fixtures` exit 0 (against `main` the diff is Phase 2's D-075 change, not this branch's) |
-| 13 | Template intact | met | local: `foundation:drift: clean against v1.7.0 (modules removed: billing)` (tag fetched); `git diff --quiet origin/phase-3-plan -- src/core src/modules tests/invariants prisma` exit 0; no migration |
+| 12 | Phase 1 and 2 unchanged | met | local and CI: `test:consent` 196/196, `consent:eval` `93/93 OK`, `oracle: 2000/2000 agree`, `consent:lint` 0, `fixtures:check` clean; CI: `golden-db: decisions 35/35, preferences 11/11, audit 3/3`, `proof: audit 2/2`, `erasure 9/9`, `import 19/19`. `git diff --quiet origin/main -- src/lib/consent fixtures` exit 0 (after #6 and #7 merged) |
+| 13 | Template intact | met | local: `foundation:drift: clean against v1.7.0 (modules removed: billing)` (tag fetched); `git diff --quiet origin/main -- src/core src/modules tests/invariants prisma` exit 0; no migration |
 | 14 | Mocks and dependencies | met | `mocks:lint: 58 files, 0 problem(s)` (now covers optbook's app directories, D-124); `package.json` and lockfile unchanged |
 | 15 | Gates recorded | met in CI; locally partly could not run | table below |
 | 16 | Nothing from Phase 4 | met | no demo seed, no per-user Playwright paths, no README change |
@@ -66,7 +66,6 @@
 **Not verified:** RLS enforced (D-117); anything about timing (neutral responses are not timing-equalised), load or response time; a full accessibility audit or any assistive technology; any real provider (none exists: every "send" is a row written by a mock adapter, and every link a person "receives" is shown to an admin once). Passing these tests shows the pages render what the tested services return and the public routes behave as listed, on synthetic data. It does not show the rules are right, complete or lawful (PRD §10).
 
 **You (Shane):**
-- You: merge #6, then #7, then retarget #8 to `main` (or merge the stack in order).
 - You: confirm or change D-109 to D-121 (a reply naming letters is enough), and D-131 (1): may a confirm link confirm an opt-in made after it was issued? **[legal review]**
 - You: edit the sentences in `src/lib/optbook/words.ts` if you want different wording (D-099).
 - You: decide whether to set `RLS_ENFORCE=1` (D-117); RLS stays unverified until then.
