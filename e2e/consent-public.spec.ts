@@ -99,7 +99,8 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   await expect(page.getByRole('heading', { name: 'Your message preferences', level: 1 })).toBeVisible();
   await page.getByRole('checkbox', { name: /Offers and promotions by email/ }).check();
   await page.getByRole('button', { name: 'Save my choices' }).click();
-  await expect(page).toHaveURL(/\?saved=1$/);
+  await page.waitForURL(/\?(saved|error)=/);
+  expect(new URL(page.url()).search, await page.locator('main').innerText()).toBe('?saved=1');
   await expect(page.getByRole('status')).toHaveText('Your choices are saved.');
   const afterSave = Number((await db.query('SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1', [a.org])).rows[0].n);
   expect(afterSave).toBeGreaterThan(before);
