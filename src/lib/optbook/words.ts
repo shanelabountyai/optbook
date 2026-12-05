@@ -1,8 +1,8 @@
 // The sentences the admin pages show for a decision (work item 3.2, AC-f4, D-099). One per reason code (checked
 // against REASON_ORDER by tests/optbook/words.test.ts), per basis, per event not yet known and per late send. They are
 // data with placeholders; this code, not a page, picks and fills them, and each names the event it rests on.
-// The wording is first-draft copy for the owner to edit (D-099). No sentence names a statute, regulator or carrier
-// rule (CLAUDE.md honesty rule 6).
+// The wording is first-draft copy for the owner to edit (D-099). No sentence cites any law or carrier rule as its
+// source (CLAUDE.md honesty rule 6).
 import type { Decision, Reason } from '@/lib/consent/decide';
 import type { ReasonCode } from '@/lib/consent/schema';
 
