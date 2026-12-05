@@ -285,3 +285,37 @@ export async function lateOptOuts(ctx: Ctx, range?: Range): Promise<LateRow[]> {
   }
   return out;
 }
+
+export const CONTACTS_PAGE = 50;
+
+/** Contacts, newest first, a page at a time, with the channels they have an identifier on. */
+export async function contactList(ctx: Ctx, page: number): Promise<{ rows: { id: string; displayName: string | null; channels: string[]; createdAt: Date }[]; more: boolean }> {
+  return withOrg(
+    ctx,
+    async (tx) => {
+      const rows = await tx.contact.findMany({
+        where: { orgId: ctx.orgId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip: Math.max(0, page) * CONTACTS_PAGE,
+        take: CONTACTS_PAGE + 1,
+        select: { id: true, displayName: true, createdAt: true, identifiers: { select: { channel: true }, orderBy: { channel: 'asc' } } },
+      });
+      return {
+        rows: rows.slice(0, CONTACTS_PAGE).map((r) => ({ id: r.id, displayName: r.displayName, createdAt: r.createdAt, channels: r.identifiers.map((i) => i.channel) })),
+        more: rows.length > CONTACTS_PAGE,
+      };
+    },
+    READ,
+  );
+}
+
+/** The contact holding a normalized identifier in this org, or null. */
+export async function findByIdentifier(ctx: Ctx, channel: string, value: string): Promise<string | null> {
+  return withOrg(ctx, async (tx) => (await tx.contactIdentifier.findFirst({ where: { orgId: ctx.orgId, channel, value }, select: { contactId: true } }))?.contactId ?? null, READ);
+}
+
+/** True when the contact has a row in this org (an id from another org, or an erased contact, is not). */
+export async function contactInOrg(ctx: Ctx, contactId: string): Promise<boolean> {
+  if (!UUID.test(contactId)) return false;
+  return withOrg(ctx, (tx) => contactExists(tx, ctx.orgId, contactId), READ);
+}
