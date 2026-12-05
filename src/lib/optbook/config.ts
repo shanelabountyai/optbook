@@ -38,7 +38,7 @@ export type Downstream = { systems: { system: string; script: ScriptStep[] }[] }
 export type ImportPolicy = { preview_ttl_seconds: number; max_file_bytes: number; max_rows: number };
 export type Keys = { token: string; tombstone: string };
 /** The public route families (D-091). */
-export const PUBLIC_FAMILIES = ['preferences', 'unsubscribe', 'confirm'] as const;
+export const PUBLIC_FAMILIES = ['preferences', 'unsubscribe', 'confirm', 'signup'] as const;
 export type PublicFamily = (typeof PUBLIC_FAMILIES)[number];
 /** The template's `Limit` shape (`src/core/rate-limit.ts`), converted from `window_seconds` at load (D-102). */
 export type PublicLimit = { limit: number; windowMs: number };

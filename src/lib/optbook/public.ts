@@ -30,7 +30,7 @@ export type Resolved = {
 const NEUTRAL: Neutral = { kind: 'neutral' };
 
 /** The payload's `org`, read before verification only to choose the key (D-092). Null when it cannot be read. */
-function unverifiedOrg(token: string): string | null {
+export function unverifiedOrg(token: string): string | null {
   const body = token.split('.')[1];
   if (!body || !/^[A-Za-z0-9_-]+$/.test(body)) return null;
   try {

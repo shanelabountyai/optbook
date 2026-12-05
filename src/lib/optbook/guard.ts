@@ -13,3 +13,8 @@ export async function publicLimit(family: PublicFamily, ip: string, token: strin
   const byToken = await hit(`optbook:token:${tokenKey(token)}`, OPTBOOK.publicLimits.perToken);
   return byIp && byToken;
 }
+
+/** The sign-up form has no token: one hit per IP for the `signup` family (Phase 3b). */
+export async function publicIpLimit(family: PublicFamily, ip: string): Promise<boolean> {
+  return hit(`optbook:${family}:ip:${ip}`, OPTBOOK.publicLimits.perIp[family]);
+}

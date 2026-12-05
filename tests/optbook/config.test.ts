@@ -96,7 +96,7 @@ const BREAKERS: Breaker[] = [
 
 describe('3.1 public limits and import caps', () => {
   it('public limits load as the template Limit shape, one per route family plus one per token', () => {
-    expect(Object.keys(OPTBOOK.publicLimits.perIp).sort()).toEqual(['confirm', 'preferences', 'unsubscribe']);
+    expect(Object.keys(OPTBOOK.publicLimits.perIp).sort()).toEqual(['confirm', 'preferences', 'signup', 'unsubscribe']);
     const raw = SHIPPED['public-limits.json'] as { per_token: { limit: number; window_seconds: number } };
     expect(OPTBOOK.publicLimits.perToken).toEqual({ limit: raw.per_token.limit, windowMs: raw.per_token.window_seconds * 1000 });
   });

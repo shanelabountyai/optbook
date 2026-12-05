@@ -131,23 +131,33 @@ export async function resubscribeAfterErasure(
   if (cls !== 'marketing') return { ok: false, error: 'PURPOSE_NOT_CONSENTABLE' };
   const n = normalizeAll([{ channel: args.channel, raw: args.identifier }]);
   if (!n.ok) return n;
-  return asValue<{ ok: true; contactId: string; lifted: number }, ResubscribeError | string>(() =>
-    withOrg(ctx, async (tx) => {
-      const { orgId } = ctx;
-      const matches = await matchingTombstones(tx, orgId, n.value);
-      if (!matches.length) throw new Refusal('NO_TOMBSTONE'); // an ordinary sign-up goes through createContact (D-081)
-      await tx.tombstone.updateMany({ where: { orgId, id: { in: matches.map((m) => m.id) }, status: 'active' }, data: { status: 'lifted', liftedAt: at } });
-      const c = await createContactTx(tx, orgId, { identifiers: n.value }, at, { skipTombstoneCheck: true });
-      if (!c.ok) throw new Refusal(c.error);
-      await lockContacts(tx, orgId, [c.contactId]);
-      const base = { channel: args.channel, purpose: args.purpose, occurred_at: at, recorded_at: at, source: 'resubscribe', evidence_ref: args.evidenceRef, actor: { kind: 'contact' as const } };
-      const drafts: EventDraft[] = [
-        { ...base, type: 'OPT_IN', method: 'form', verified_channel: args.verifiedChannel },
-        { ...base, type: 'OPT_IN_CONFIRM', method: 'double_opt_in_confirm', verified_channel: null },
-      ];
-      const r = await appendDraftsTx(tx, orgId, c.contactId, drafts, at);
-      if (!r.ok) throw new Refusal(r.error);
-      return { ok: true as const, contactId: c.contactId, lifted: matches.length };
-    }),
-  );
+  return asValue<{ ok: true; contactId: string; lifted: number }, ResubscribeError | string>(() => withOrg(ctx, (tx) => resubscribeTx(tx, ctx.orgId, { ...args, identifier: n.value[0]!.value }, at)));
+}
+
+/**
+ * Inside an open transaction (D-160): `resubscribeAfterErasure` after its argument checks, with the identifier already
+ * normalized. Throws a Refusal on NO_TOMBSTONE or a failed create or append, so the caller's transaction rolls back.
+ * `confirmSignup` calls it so the lift, the contact and the sign-up row commit together.
+ */
+export async function resubscribeTx(
+  tx: Tx,
+  orgId: string,
+  args: { channel: string; identifier: string; purpose: string; evidenceRef: string; verifiedChannel: string },
+  at: string,
+): Promise<{ ok: true; contactId: string; lifted: number }> {
+  const ids = [{ channel: args.channel, value: args.identifier }];
+  const matches = await matchingTombstones(tx, orgId, ids);
+  if (!matches.length) throw new Refusal('NO_TOMBSTONE'); // an ordinary sign-up goes through createContact (D-081)
+  await tx.tombstone.updateMany({ where: { orgId, id: { in: matches.map((m) => m.id) }, status: 'active' }, data: { status: 'lifted', liftedAt: at } });
+  const c = await createContactTx(tx, orgId, { identifiers: ids }, at, { skipTombstoneCheck: true });
+  if (!c.ok) throw new Refusal(c.error);
+  await lockContacts(tx, orgId, [c.contactId]);
+  const base = { channel: args.channel, purpose: args.purpose, occurred_at: at, recorded_at: at, source: 'resubscribe', evidence_ref: args.evidenceRef, actor: { kind: 'contact' as const } };
+  const drafts: EventDraft[] = [
+    { ...base, type: 'OPT_IN', method: 'form', verified_channel: args.verifiedChannel },
+    { ...base, type: 'OPT_IN_CONFIRM', method: 'double_opt_in_confirm', verified_channel: null },
+  ];
+  const r = await appendDraftsTx(tx, orgId, c.contactId, drafts, at);
+  if (!r.ok) throw new Refusal(r.error);
+  return { ok: true as const, contactId: c.contactId, lifted: matches.length };
 }
