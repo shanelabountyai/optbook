@@ -1,5 +1,43 @@
 # NEXT
 
+## ▶ 2026-12-05 (local session with Shane): decisions recorded, Phase 3b planned on branch `phase-3b`. Nothing built yet. Not deployed.
+
+**Decided (D-134 to D-149, in `DECISIONS.md`).** The answers that change the build:
+- D-136/D-137: build public sign-up and `PendingSignup` now; the confirm link is shown once to an admin.
+- D-139: add `@axe-core/playwright`.
+- D-142: `RLS_ENFORCE=1`, set on the repository with `gh variable set` at 2026-12-05T13:29:05Z.
+- D-144: hide Projects from the nav.
+- D-145: reopen O-12 for double-opt-in confirmations, `CHANNEL_OPT_OUT` only, pair pending, as rule-set data. **[legal review]**
+- D-147: a confirm link confirms only an opt-in made at or before its `iat`. **[legal review]**
+- D-148/D-149: demo of one contact per golden case, at a fixed demo time.
+
+Everything else confirmed as built.
+
+**Where (D-141).** The engine and schema changes go in their own pull request on `phase-3b` (`docs/optbook/PHASE-3B-PLAN.md`); `phase-4` stacks on it.
+
+**Gate on `main` (`e42f23a`) before any change, local, as printed:**
+
+| Command | Result |
+|---|---|
+| `npm run lint` | exit 0, `✖ 1 problem (0 errors, 1 warning)` (template `org-hooks.ts`) |
+| `npm run typecheck` | exit 0 |
+| `npm test` | `Test Files 93 passed (93)`, `Tests 892 passed \| 31 skipped (923)` |
+| `npm run test:consent` | `Test Files 14 passed (14)`, `Tests 196 passed (196)` |
+| `npm run consent:lint` | `12 files, 0 problem(s)` |
+| `npm run consent:eval` | `decisions 35/35, tokens 9/9, preferences 11/11, identity 4/4, erasure 9/9, import 19/19, audit 6/6; 93/93 OK`; `oracle: 2000/2000 agree` |
+| `npm run fixtures:check` | `sha256 63d21b97…bb64; clean` |
+| `npm run mocks:lint` | `58 files, 0 problem(s)` |
+| `npm run foundation:drift` | first run exit 1, `fatal: bad revision 'v1.7.0'` (tag not fetched); after `git fetch --depth 1 https://github.com/shanelabountyai/saas-foundation.git tag v1.7.0`: `clean against v1.7.0 (modules removed: billing)` |
+| `npm run foundation:check-modules` | exit 0, `validate, generate, typecheck, unit tests, build and drift all pass` |
+| `npm run build` | exit 0, `Compiled successfully` |
+| `npm run test:e2e` | `20 passed` |
+
+**Next:** Shane reviews `PHASE-3B-PLAN.md`, especially the proposed golden cases CF-01 to CF-08 and their derivations, then says go. Then build 3b.1 to 3b.11, and after that Phase 4 on `phase-4` from `phase-3b`.
+
+**Still yours:** the optbook row in saas-foundation `CLONES.md`; port 8400 in your port table.
+
+---
+
 ## ▶ 2026-12-05 (scheduled run, nobody watching): Phase 3 built on branch `phase-3`, draft PR #8 (base `main`). Not merged. Not deployed.
 
 **Where it was cut (D-108):** #6 and #7 were both open at the start, so `phase-3` was cut from the `phase-3-plan` head (`61f1d82`). Shane merged #6 and #7 later on 2026-12-05, and #8 was retargeted to `main`.
