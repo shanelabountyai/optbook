@@ -34,6 +34,14 @@ Everything else confirmed as built.
 
 **Next:** Shane reviews `PHASE-3B-PLAN.md`, especially the proposed golden cases CF-01 to CF-08 and their derivations, then says go. Then build 3b.1 to 3b.11, and after that Phase 4 on `phase-4` from `phase-3b`.
 
+**Design (2026-12-05):**
+- Design brief (Claude Doc): https://claude.ai/artifact/5KGs3GuZbjaHPDEtnib8U4
+- Round 1 screens (Design canvas, Lab Intelligence Design System): https://claude.ai/artifact/DsbmYxwwf1GHwPbhmEKAoY. Seven artboards: preferences, unsubscribe, sign-up, contact detail, checker, import preview, erasure queue. Round 2 (eight screens) not drawn yet.
+
+**Open from this session:**
+- PR #9 CI: `ci (enforce)` failed on code identical to `main` (first RLS run, D-142). `ci (off)` and `modules-removed` passed. Not yet diagnosed.
+- The plan review (a fresh Opus agent) found 3 must-fix items in `PHASE-3B-PLAN.md`: give the CF ledger exact fields; v3's effective date is unreachable as written; `confirms` must be absent, not null/undefined, to keep fingerprints. It also found 8 should-fix items. Apply them before building.
+
 **Still yours:** the optbook row in saas-foundation `CLONES.md`; port 8400 in your port table.
 
 ---
