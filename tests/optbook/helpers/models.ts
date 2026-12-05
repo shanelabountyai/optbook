@@ -1,4 +1,4 @@
-// The eleven optbook models and a small parser of prisma/schema/optbook.prisma, shared by the schema and
+// The twelve optbook models (PendingSignup since Phase 3b) and a small parser of prisma/schema/optbook.prisma, shared by the schema and
 // append-only tests.
 import { readFileSync } from 'node:fs';
 
@@ -14,6 +14,7 @@ export const OPTBOOK_MODELS = [
   'Tombstone',
   'ImportBatch',
   'ImportRow',
+  'PendingSignup',
 ] as const;
 
 export type Field = { name: string; type: string; optional: boolean; list: boolean; uuid: boolean; tz: boolean; relation?: { fields: string[]; onDelete: string } };

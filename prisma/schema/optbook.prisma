@@ -208,3 +208,22 @@ model ImportRow {
   @@unique([batchId, rowNumber])
   @@index([orgId, batchId])
 }
+
+/// A public sign-up waiting for its confirm link (Phase 3b, D-136, D-097). `identifier` is the normalised address or
+/// number, held only while the row is pending and nulled at confirmation or expiry (CHECK in the migration). Not part
+/// of the ledger: no consent event is written until the link confirms.
+model PendingSignup {
+  id          String  @id @default(uuid()) @db.Uuid
+  orgId       String  @db.Uuid
+  org         Org     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  channel     String
+  purpose     String
+  identifier  String?
+  status      String
+  createdAt   String
+  expiresAt   String
+  confirmedAt String?
+  contactId   String? @db.Uuid
+
+  @@index([orgId, status, createdAt])
+}

@@ -4,7 +4,7 @@ import { dbSystem as db } from '@/core/db/system'; // fixtures run as the owner 
 // CLONE-OWNED. The INV-01..04 harness seeds these rows in both fixture orgs, so it can drive
 // actions whose inputs use ref('<model>') for the clone's own tables. Return { model: id } for
 // one row of each model, owned by `org.orgId`. INV-29 (RLS enforce) calls it too, so every org-owned clone table has rows to scope. The template has no app tables, so it seeds none.
-// optbook (work item 2.2): one synthetic row of each of the eleven optbook models. Addresses are on example.com.
+// optbook (work item 2.2): one synthetic row of each of the twelve optbook models (PendingSignup added in Phase 3b). Addresses are on example.com.
 // Phase 3 (D-126): row ids are derived from (org, key, n), so the same org gets the same ids on every seed. The harness
 // re-seeds before every call while the input it generated holds the ids of the first seed; with random ids an action's
 // own-org call would name rows that no longer exist. Different orgs still get different ids.
@@ -59,6 +59,9 @@ export async function seedApp(org: { orgId: string; userId: string }, key: 'a' |
     data: { ...id(10), orgId, sourceLabel: 'seed', mapping: {}, importTime: '2026-11-01T00:00:00Z', ledgerFingerprint: 'seed', status: 'committed', summary: {}, createdById: userId },
   });
   const row = await db.importRow.create({ data: { ...id(11), orgId, batchId: batch.id, rowNumber: 1, outcome: 'REJECT', reason: 'UNKNOWN_STATUS', notes: [], drafts: [] } });
+  const signup = await db.pendingSignup.create({
+    data: { ...id(12), orgId, channel: 'email', purpose: 'newsletter', identifier: `signup-${key}-${orgId.slice(0, 8)}@example.com`, status: 'pending', createdAt: '2026-11-01T00:00:00Z', expiresAt: '2099-01-01T00:00:00Z' },
+  });
   return {
     contact: contact.id,
     contactIdentifier: identifier.id,
@@ -71,6 +74,7 @@ export async function seedApp(org: { orgId: string; userId: string }, key: 'a' |
     tombstone: tombstone.id,
     importBatch: batch.id,
     importRow: row.id,
+    pendingSignup: signup.id,
   };
 }
 

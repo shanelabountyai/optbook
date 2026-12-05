@@ -115,6 +115,15 @@ export const exportTables: readonly ExportTable[] = [
         },
       }),
   },
+  {
+    name: 'PendingSignup', // never identifier (held only while pending, D-136)
+    rows: (tx, orgId) =>
+      tx.pendingSignup.findMany({
+        where: { orgId },
+        orderBy: { id: 'asc' },
+        select: { id: true, channel: true, purpose: true, status: true, createdAt: true, expiresAt: true, confirmedAt: true, contactId: true },
+      }),
+  },
 ];
 
 // An org-owned table left out on purpose, with the reason. INV-34 fails on any model with an orgId column that is in

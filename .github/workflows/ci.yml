@@ -55,7 +55,7 @@ jobs:
         run: |
           npx prisma migrate diff --from-config-datasource --to-schema prisma/schema --script > /tmp/schema-diff.sql
           cat /tmp/schema-diff.sql
-          if grep -E '"(Contact|ContactIdentifier|ConsentEvent|DecisionRecord|SendLog|EvidenceSnapshot|ErasureRequest|ErasureTask|Tombstone|ImportBatch|ImportRow)"' /tmp/schema-diff.sql; then
+          if grep -E '"(Contact|ContactIdentifier|ConsentEvent|DecisionRecord|SendLog|EvidenceSnapshot|ErasureRequest|ErasureTask|Tombstone|ImportBatch|ImportRow|PendingSignup)"' /tmp/schema-diff.sql; then
             echo "optbook tables differ from prisma/schema"; exit 1
           fi
       - name: RLS enforce leg — app role, system URL
