@@ -98,7 +98,8 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   await page.goto(`/p/${token(a.org, a.cid, 'preferences')}`);
   await expect(page.getByRole('heading', { name: 'Your message preferences', level: 1 })).toBeVisible();
   await page.getByRole('checkbox', { name: /Offers and promotions by email/ }).check();
-  await page.getByRole('button', { name: 'Save my choices' }).click();
+  const [posted] = await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST'), page.getByRole('button', { name: 'Save my choices' }).click()]);
+  expect(posted.status(), `${posted.status()} ${posted.headers()['location'] ?? ''} ${(await posted.text().catch(() => '')).slice(0, 400)}`).toBe(303);
   await page.waitForURL(/\?(saved|error)=/);
   expect(new URL(page.url()).search, await page.locator('main').innerText()).toBe('?saved=1');
   await expect(page.getByRole('status')).toHaveText('Your choices are saved.');
