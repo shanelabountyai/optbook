@@ -42,7 +42,7 @@ Everything else confirmed as built.
 - RLS enforce fixed (D-156, `d66711b`). PR #9 CI on `1b5a7ac`: `ci (off)` pass, `ci (enforce)` pass, `modules-removed` pass. Local `RLS_MODE=enforce` as `optbook_app_rw`: `Test Files 93 passed (93)`, `Tests 922 passed | 1 skipped (923)`; off: `892 passed | 31 skipped (923)`.
 - Plan review applied: 3 must-fix and 8 should-fix items (D-150 to D-155, `1b5a7ac`). CF table is now CF-01 to CF-15 with full events.
 
-**Next:** Shane reviews CF-01 to CF-15 in `PHASE-3B-PLAN.md` and says go. Then build 3b.1 to 3b.11 (3b.0 done).
+**Next (go = this):** CF-01 to CF-15 approved (D-157). Build `PHASE-3B-PLAN.md` items 3b.1 to 3b.11 on `phase-3b` (3b.0 done), one concern per commit, failing test first, in plan order. Push to draft PR #9. Stop at 3b.11's gate; Shane merges (D-078 does not apply). Model: Opus (engine and golden changes). Local enforce run: `RLS_MODE=enforce DATABASE_URL=<DATABASE_URL_APP_RW from .env.test> npx dotenv -e .env.test -e .env.local -- vitest run`.
 
 **Still yours:** the optbook row in saas-foundation `CLONES.md`; port 8400 in your port table.
 
