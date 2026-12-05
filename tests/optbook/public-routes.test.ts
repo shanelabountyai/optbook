@@ -2,7 +2,8 @@
 // action, the template's entrypoint guard check, the form parsers, and the README scope block on the public layout.
 import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { oneClickBody, toSubmission } from '@/app/_optbook/forms';
+import { oneClickBody, sameOriginForm, toSubmission } from '@/app/_optbook/forms';
+import { isSameOrigin } from '@/core/http';
 import { SCOPE_BLOCK } from '@/lib/optbook/scope-block';
 import { scanSource } from '../../scripts/optbook-lint';
 import { unguardedEntrypoints } from '../invariants/harness';
@@ -56,5 +57,19 @@ describe('3.6 form parsing (an unparseable body is neutral, D-092)', () => {
     expect(await oneClickBody(req('List-Unsubscribe=One-Click'))).toEqual({});
     expect(await oneClickBody(req('scope=global'))).toEqual({ scope: 'global' });
     expect(await oneClickBody(req('scope=everything'))).toBeNull();
+  });
+});
+
+describe('3.6 the same-origin check on the save and confirm forms (D-133)', () => {
+  const h = (o: Record<string, string>) => new Headers({ host: 'localhost:8400', ...o });
+  it('accepts this site, including a no-referrer page whose browser sends Origin: null', () => {
+    expect(sameOriginForm(h({ origin: 'http://localhost:8400' }), isSameOrigin)).toBe(true);
+    expect(sameOriginForm(h({ origin: 'null', 'sec-fetch-site': 'same-origin' }), isSameOrigin)).toBe(true);
+    expect(sameOriginForm(h({ 'sec-fetch-site': 'same-origin' }), isSameOrigin)).toBe(true);
+  });
+  it('refuses another site, a null origin from another site, and no evidence at all', () => {
+    expect(sameOriginForm(h({ origin: 'https://evil.example' }), isSameOrigin)).toBe(false);
+    expect(sameOriginForm(h({ origin: 'null', 'sec-fetch-site': 'cross-site' }), isSameOrigin)).toBe(false);
+    expect(sameOriginForm(h({}), isSameOrigin)).toBe(false);
   });
 });

@@ -61,3 +61,15 @@ export async function oneClickBody(request: Request): Promise<{ scope?: 'global'
   if (scope === null || scope === undefined) return {};
   return scope === 'global' ? { scope: 'global' } : null;
 }
+
+/**
+ * The same-origin check for the public save and confirm forms (D-133). The pages send `Referrer-Policy: no-referrer`
+ * (D-091), and with that policy a browser sends `Origin: null` on a form POST, which the template's `isSameOrigin`
+ * refuses. A null or absent Origin therefore falls back to `Sec-Fetch-Site: same-origin`; anything else, or no
+ * header at all, is refused (fail closed). A real Origin is checked by the template's `isSameOrigin`.
+ */
+export function sameOriginForm(h: Headers, isSameOrigin: (h: Headers) => boolean): boolean {
+  const origin = h.get('origin');
+  if (origin && origin !== 'null') return isSameOrigin(h);
+  return h.get('sec-fetch-site') === 'same-origin';
+}
