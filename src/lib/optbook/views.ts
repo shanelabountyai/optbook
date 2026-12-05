@@ -108,7 +108,7 @@ export async function decisionPage(ctx: Ctx, contactId: string, decisionId: stri
 }
 
 export type Explained = { decision: Decision; trace: Trace; sentences: Sentence[]; notYetKnown: Sentence[] };
-export type ExplainError = { ok: false; error: 'UNKNOWN_CONTACT' | 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' };
+export type ExplainError = { ok: false; error: 'UNKNOWN_CONTACT' | 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' | 'BAD_CONFIRMS' };
 
 /**
  * "Why" for a message at a chosen time (AC-f4, D-099): the engine's `explain` over the contact's events, its sends in
@@ -150,7 +150,7 @@ export type Audience = {
  * The eligibility checker (D-100): the decision for each contact in the org, or in a pasted list of ids, for one
  * message at one time. Stores nothing. Contacts are read a page at a time, each page its own read (D-098).
  */
-export async function checkAudience(ctx: Ctx, args: { contactIds?: readonly string[]; message: { channel: string; purpose: string }; at: string }): Promise<({ ok: true } & Audience) | { ok: false; error: 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' }> {
+export async function checkAudience(ctx: Ctx, args: { contactIds?: readonly string[]; message: { channel: string; purpose: string }; at: string }): Promise<({ ok: true } & Audience) | { ok: false; error: 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' | 'BAD_CONFIRMS' }> {
   const bad = checkMessage(args.message, OPTBOOK.config);
   if (bad) return { ok: false, error: bad };
   const { orgId } = ctx;

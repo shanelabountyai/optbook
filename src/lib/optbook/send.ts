@@ -20,7 +20,7 @@ import { tombstoneMatch } from './tombstones';
 /** One mock adapter per catalog channel, by name. A channel with no adapter is a configuration bug and throws. */
 const ADAPTERS: Readonly<Record<string, typeof sendEmail>> = { email: sendEmail, sms: sendSms };
 
-export type SendError = 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' | 'UNKNOWN_CONTACT' | 'NO_IDENTIFIER';
+export type SendError = 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' | 'BAD_CONFIRMS' | 'UNKNOWN_CONTACT' | 'NO_IDENTIFIER';
 export type SendResult = { ok: true; decisionId: string; decision: Decision; sendLogId: string | null };
 
 /** The contact's sends within the longest frequency window before `at` (`at - window < sent_at <= at`). */

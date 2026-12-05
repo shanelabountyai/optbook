@@ -1,5 +1,5 @@
 // The send-eligibility decision (PRD §5b). Pure: "now" is `at`; every reason is evaluated; none short-circuits.
-import { factValue, isConfirmed, knownAt, pairView, replay, suppressionInForce } from './ledger';
+import { factValue, isConfirmed, knownAt, pairStatus, pairView, replay, suppressionInForce } from './ledger';
 import { selectRuleSet } from './ruleset';
 import {
   NEVER_EXEMPT,
@@ -24,9 +24,15 @@ export type ReasonDetail =
   | { exempted: ReasonCode[] };
 export type Reason = { code: ReasonCode; detail: ReasonDetail };
 
+/**
+ * `confirms` (D-145): the marketing purpose a transactional confirmation is for. Omitted when unset, never `null` or
+ * `undefined` (D-154): it is part of the fingerprint.
+ */
+export type Message = { channel: string; purpose: string; confirms?: string };
+
 export type DecisionInput = {
   at: string;
-  message: { channel: string; purpose: string };
+  message: Message;
   events: readonly ConsentEvent[];
   recent_sends: readonly Send[];
   tombstone_match: boolean;
@@ -40,12 +46,17 @@ export type Decision = {
 };
 
 /**
- * A message must name a catalog channel and a catalog purpose. There is no reason code for a malformed message
- * (D-047): callers check with this first, and `decide` treats a bad message as a programming error.
+ * A message must name a catalog channel and a catalog purpose; `confirms`, when present, must name a marketing-class
+ * purpose on a transactional-class message. There is no reason code for a malformed message (D-047): callers check
+ * with this first, and `decide` treats a bad message as a programming error.
  */
-export function checkMessage(message: { channel: string; purpose: string }, config: Config): 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' | null {
+export function checkMessage(message: Message, config: Config): 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' | 'BAD_CONFIRMS' | null {
+  const { purposes } = config.catalog;
   if (!config.catalog.channels.includes(message.channel)) return 'UNKNOWN_CHANNEL';
-  if (!Object.hasOwn(config.catalog.purposes, message.purpose)) return 'UNKNOWN_PURPOSE';
+  if (!Object.hasOwn(purposes, message.purpose)) return 'UNKNOWN_PURPOSE';
+  if (message.confirms === undefined) return null;
+  if (!Object.hasOwn(purposes, message.confirms)) return 'UNKNOWN_PURPOSE';
+  if (purposes[message.purpose]!.class !== 'transactional' || purposes[message.confirms]!.class !== 'marketing') return 'BAD_CONFIRMS';
   return null;
 }
 
@@ -140,7 +151,11 @@ export function evaluate(input: DecisionInput, config: Config): Decision {
   // 13: transactional exemptions (PRD §5b.5)
   let reasons: Reason[] = REASON_ORDER.filter((c) => found.has(c)).map((code) => ({ code, detail: found.get(code)! }));
   if (config.catalog.purposes[purpose]?.class === 'transactional') {
-    const exemptable = (rs.transactional_exempt_from[channel] ?? []).filter((c) => !NEVER_EXEMPT.includes(c));
+    // D-145: a confirmation of a pending pair may also bypass the rule set's confirmation_exempt_from.
+    const confirming = message.confirms !== undefined && pairStatus(s, rs, channel, message.confirms) === 'pending';
+    const extra = confirming ? (rs.confirmation_exempt_from?.[channel] ?? []) : [];
+    // `exempted` is filtered from `reasons`, so a code both lists name is reported once, in reason order.
+    const exemptable = [...(rs.transactional_exempt_from[channel] ?? []), ...extra].filter((c) => !NEVER_EXEMPT.includes(c));
     const exempted = reasons.filter((r) => exemptable.includes(r.code)).map((r) => r.code);
     if (exempted.length) {
       reasons = reasons.filter((r) => !exempted.includes(r.code));
