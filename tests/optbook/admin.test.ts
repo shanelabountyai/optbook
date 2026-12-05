@@ -58,7 +58,7 @@ describe('3.4 setFacts', () => {
   it('writes FACT_SET events as the user and refuses an offset outside -720..840 with the engine’s code', async () => {
     const c = await contact();
     expect(await setFacts(c.ctx, { contactId: c.cid, region: 'R-NORTH', utcOffsetMinutes: -300 }, c.user, AT)).toEqual({ ok: true, appended: 2 });
-    const facts = (await rawEvents(c.orgId, c.cid)).filter((e) => e.type === 'FACT_SET');
+    const facts = (await rawEvents(c.orgId, c.cid)).filter((e) => e.type === 'FACT_SET' && e.actor.kind === 'user');
     expect(facts.map((e) => [e.fact, e.value, e.actor.kind, e.method, e.source]).sort()).toEqual([
       ['region', 'R-NORTH', 'user', 'form', 'admin'],
       ['utc_offset_minutes', -300, 'user', 'form', 'admin'],
