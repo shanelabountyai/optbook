@@ -5,7 +5,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { advanceClock } from '@/core/clock';
+import { identifierHash } from '@/lib/consent/identity';
 import type { ImportMapping } from '@/lib/consent/import';
+import { orgKey } from '@/lib/optbook/keys';
 import { OPTBOOK } from '@/lib/optbook/config';
 import { previewImport } from '@/lib/optbook/import';
 import { batchCsv, importBatchPage } from '@/lib/optbook/views';
@@ -14,7 +16,7 @@ import { uploadImport } from '@/app/o/[org]/imports/actions';
 import { loadGolden, ROOT } from '../consent/helpers/golden';
 import { resetAuthTables, signInAs } from '../helpers/auth';
 import { addMember, makeOrg } from '../helpers/org';
-import { count, insertEvents, rawContact } from './helpers/db';
+import { count, db, insertEvents, rawContact } from './helpers/db';
 
 beforeEach(resetAuthTables);
 afterEach(() => advanceClock(0));
@@ -48,6 +50,10 @@ describe('3.8 AC-e6: the preview page rows, the filter and the CSV', () => {
     const { org, owner, ctx } = await orgWithOwner();
     const ada = await rawContact(org.id, [{ channel: 'email', value: f.contacts[0].identifier }]);
     await insertEvents(org.id, ada, f.contacts[0].events);
+    // the PRD's starting state also has gone@example.com tombstoned (IM-10), as import.test.ts sets up
+    const req = await db.erasureRequest.create({ data: { orgId: org.id, contactId: randomUUID(), requestedAt: '2026-10-01T00:00:00Z', dueAt: '2026-10-31T00:00:00Z', ruleSetId: 'RS-STRICT', ruleSetVersion: 1 } });
+    const kid = OPTBOOK.keys.tombstone;
+    await db.tombstone.create({ data: { orgId: org.id, hash: identifierHash(orgKey(org.id, 'tombstone', kid), 'email', 'gone@example.com'), channel: 'email', kid, requestId: req.id, status: 'active' } });
     const p = await previewImport(ctx, { csv: CSV, mapping: MAPPING, userId: owner.id }, f.import_time);
     if (!p.ok) throw new Error(p.error);
     const all = await importBatchPage(ctx, p.batchId);
