@@ -1,0 +1,7 @@
+{
+  "map": {
+    "R-NORTH": "RS-STRICT",
+    "R-SOUTH": "RS-BASELINE"
+  },
+  "default": "RS-STRICT"
+}

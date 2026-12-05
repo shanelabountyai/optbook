@@ -1,6 +1,65 @@
 # NEXT
 
-## ▶ 2026-11-28: Shane confirmed the open decisions (O-8 to O-12 in `DECISIONS.md`)
+## ▶ 2026-12-02 (scheduled run, nobody watching): Phase 2 built on branch `phase-2`, draft PR #6, CI green at `5287c2e`. Not merged. Not deployed.
+
+**Built** (one commit or more per work item, `docs/optbook/PHASE-2-PLAN.md`): 2.1 nine config files under `config/optbook/` validated at load; 2.2 `prisma/schema/optbook.prisma` (11 models), hand-written migration `20261128000000_optbook_init`, 11 `// app` lines on `Org`, export lists, `seedApp`; 2.3 migration `20261128000001_optbook_append_only` (4 append-only tables, strict TRUNCATE guard); 2.4 the D-075 engine addition in its own commit, then `repo`, `clock`, `keys`, `lock`, `orgs`, `tombstones`; 2.5 `createContact`, `appendDrafts`; 2.6 golden cases through Postgres; 2.7 `sendMessage`, mock email and SMS adapters, `inboundStop`; 2.8 `verifyStoredDecision`; 2.9 erasure request, scripted mock downstream, worker, requeue, `resubscribeAfterErasure`, one cron line; 2.10 import preview, commit, discard, expiry sweep, second cron line, AC-d4 scan; 2.11 generated RLS migration `20261128000002_rls_policies_optbook`, export test; 2.12 `npm run mocks:lint`, two CI steps. Code in `src/lib/optbook/`, tests in `tests/optbook/` (20 files).
+
+**Exit criteria** (evidence: CI job "ci (off)" on `5287c2e`, unless "local"):
+
+| # | Criterion | Status | Evidence |
+|---|---|---|---|
+| 1 | Golden results through the database | met | `golden-db: decisions 35/35, preferences 11/11, audit 3/3`; `proof: audit 2/2`; `erasure 9/9` (ER-09 as the engine on the stored row); `import 19/19`. TK (9), ID (4), AU-06 not applicable. |
+| 2 | AC-a3 | met | `append-only.test.ts` 14 tests, including the org-deletion cascade |
+| 3 | AC-a5 | met | replay-vs-raw-SQL check after `appendDrafts`, `inboundStop`, `requestErasure`, completion, `commitImport`, `resubscribeAfterErasure`; schema test (no state column) |
+| 4 | AC-d4 | met | `erasure-scan.test.ts`: found in ContactIdentifier, ImportBatch, ErasureTask, EvidenceSnapshot before; nothing in any table after |
+| 5 | AC-d5 | met | `mocks:lint: 20 files, 0 problem(s)` (local and CI); `lint.test.ts` 6 tests |
+| 6 | AC-e4 | met | `import.test.ts` 12 tests |
+| 7 | Stored decisions | met | `send.test.ts`, `proof.test.ts`, import acceptance 6 |
+| 8 | Erasure worker on mocks only | met | `erasure-worker.test.ts` 16 tests |
+| 9 | Tombstones | met | `tombstone.test.ts`, `tombstones.test.ts`, old-kid import test, ER-01 in one transaction |
+| 10 | Concurrency | met | `concurrency.test.ts` |
+| 11 | Tenancy and export | met (RLS off) | INV-42 and INV-34 green; `tenancy.test.ts`; RLS migration regenerates clean; `export.test.ts`. RLS enforced: **unverified** (D-072) |
+| 12 | Configuration | met | `config.test.ts` 14 tests (local and CI) |
+| 13 | Phase 1 unchanged | met | local and CI: `test:consent` 196/196 (193 + 3 D-075 tests), `consent:eval 93/93 OK`, oracle 2000/2000, `consent:lint` 0, `fixtures:check` clean, `git diff --exit-code origin/main -- fixtures/` empty |
+| 14 | Template intact | met | local: `foundation:drift: clean against v1.7.0 (modules removed: billing)` (tag fetched); `core.prisma` diff only `// app` lines; CI invariants green; `modules-removed` green |
+| 15 | Gates recorded | met in CI; local partly could not run | see the table below |
+| 16 | Nothing from Phase 3 | met | `git diff --stat origin/main -- src/app`: `cron-jobs.ts`, `export-hooks.ts` only; dependencies unchanged (test-enforced) |
+
+### Gate output
+
+| Command | Local (this session) | CI (`5287c2e`) |
+|---|---|---|
+| `npm ci` | exit 1: `postinstall` `prisma generate` refused, `binaries.prisma.sh … 403 Forbidden (agent proxy …)` (D-041); not worked around | passed |
+| `npm run lint` | exit 0: `✖ 1 problem (0 errors, 1 warning)` (template `src/app/org-hooks.ts`) | passed |
+| `npm run typecheck` | could not run meaningfully: 247 errors, all from the missing generated client | passed |
+| `createdb optbook_test` + `npx prisma migrate deploy` | `migrate deploy` could not run (same 403). All 24 migration files applied with `psql` to a local Postgres 16 instead, without error | passed (Postgres 17) |
+| `npx prisma migrate diff …` (new step, D-087) | could not run (same 403) | ran: diff names only `BillingAccount`, `StripeEvent` (template); no optbook table |
+| `npx vitest run` | DB tests could not run (no client). `tests/consent` 196/196; `config` + `lint` 20/20 | `Test Files 77 passed (77)`, `Tests 775 passed \| 31 skipped (806)` |
+| `npm run consent:lint` / `consent:eval` / `fixtures:check` / `mocks:lint` | all exit 0 (values as in criterion 13 and 5) | passed, same values |
+| Playwright (`npx playwright test`, builds through `npm run e2e:server`) | not run | `13 passed` |
+| `npm test`, `npm run build` (as named) | could not run (no client, no `.env.test`) | not run as named; CI runs `npx vitest run` and the build inside Playwright's web server |
+
+**D-rows added:** D-079 to D-087 (`docs/optbook/DECISIONS.md`): how the run went (early draft PR, PHASE-3-PLAN not written), STOP from a tombstoned number, service details and codes, no transaction timeout (template-owned), worker locking and errors, lint details, import commit lock, the 2.3 assumption held, the scoped schema-diff CI step.
+
+**Reviewed:** one fresh agent read the diff against the plan (4 must-fix, 6 should-fix, 8 nits). Fixed: schema test order dependence, worker lock order and per-org errors, D-rows for the departures, batch-row lock on commit, explicit channel-to-adapter map, old-kid import test and dead function, lint resolving relative imports, `PURPOSE_NOT_CONSENTABLE` in resubscribe. The migrate-diff concern was right and is D-087. Recorded, not changed: D-082 (timeout), D-083 (late scripted answers, order test limit), D-085 (unswept expired preview); open nits: `inboundStop` racing on one unknown number throws P2002, a duplicate evidence ref throws, a preview inserted while a completion runs is not staled, `NEEDS` by system name in `erasure.ts`.
+
+**Not verified:** behaviour with RLS enforced (INV-29, 30, 33 skipped); anything under load or timing; any real provider (none exists; every "send" is a row written by a mock adapter). Passing these tests shows the engines give the same answers on stored rows as in memory, on synthetic data. It does not show the rules are right, complete or lawful (PRD §10).
+
+**Next:**
+
+1. Shane reviews draft PR #6 (merge-if-green is his call; this run did not merge).
+2. At the Phase 2 gate: write `docs/optbook/PHASE-3-PLAN.md` and stop for review. It must say how a route proves control of an address before calling `resubscribeAfterErasure` (D-068) and pick a transaction timeout approach (D-082).
+
+**You (Shane):**
+
+- You: review and merge PR #6 when satisfied; PR #5 (D-078) is separate and untouched.
+- You: decide whether to set `RLS_ENFORCE=1` so CI runs the enforce leg (D-072); until then RLS is unverified.
+- You: confirm or reverse D-080 (STOP from a tombstoned number records nothing) and D-087 (scoped schema-diff step).
+- Still yours from earlier: the optbook row in saas-foundation `CLONES.md`, port 8400 in your port table.
+
+---
+
+## Earlier: 2026-11-28: Shane confirmed the open decisions (O-8 to O-12 in `DECISIONS.md`)
 
 D-056 (the `// app` lines in `core.prisma`, now named in `CLAUDE.md` non-negotiable 12), D-058, D-061, D-066, D-067, D-069, D-074, D-075, D-047, D-048 and the five defaults stand as owner decisions. D-072 stands as written: `RLS_ENFORCE` is not set. PRD IM-17 now writes `OPT_IN_CONFIRM(email, newsletter)` (D-048). The Phase 2 plan (#3) is merged to `main`; the next run builds Phase 2 on branch `phase-2` from `main`.
 

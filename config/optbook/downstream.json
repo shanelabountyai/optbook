@@ -1,0 +1,48 @@
+{
+  "systems": [
+    {
+      "system": "esp_mock",
+      "script": [
+        {
+          "outcome": "ack",
+          "after_seconds": 5
+        }
+      ]
+    },
+    {
+      "system": "sms_gateway_mock",
+      "script": [
+        {
+          "outcome": "ack",
+          "after_seconds": 5
+        }
+      ]
+    },
+    {
+      "system": "crm_mock",
+      "script": [
+        {
+          "outcome": "nack",
+          "after_seconds": 5
+        },
+        {
+          "outcome": "ack",
+          "after_seconds": 5
+        }
+      ]
+    },
+    {
+      "system": "warehouse_mock",
+      "script": [
+        {
+          "outcome": "silent",
+          "after_seconds": 0
+        },
+        {
+          "outcome": "ack",
+          "after_seconds": 60
+        }
+      ]
+    }
+  ]
+}

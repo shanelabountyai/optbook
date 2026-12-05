@@ -1,0 +1,210 @@
+// optbook's own tables (Phase 2, docs/optbook/PHASE-2-PLAN.md). Clone-owned.
+// Every model has a uuid id, a required orgId related to Org (onDelete: Cascade) and an index that starts with orgId.
+// Decision-relevant times are text in the engine's format (YYYY-MM-DDTHH:MM:SSZ) with a CHECK on the pattern (D-059);
+// bookkeeping columns (createdAt) are timestamptz and never read by a decision.
+// The migrations are written by hand (D-071); ConsentEvent, DecisionRecord, SendLog and Tombstone are append-only by
+// trigger (D-061, migration 20261128000001_optbook_append_only).
+
+/// A person in an org. No state, status or subscription column, ever (L-3): state is a replay of ConsentEvent.
+/// Deleted at erasure completion.
+model Contact {
+  id          String              @id @default(uuid()) @db.Uuid
+  orgId       String              @db.Uuid
+  org         Org                 @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  displayName String?
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+  identifiers ContactIdentifier[]
+
+  @@index([orgId])
+}
+
+/// The only optbook column holding an address or number in clear (with ImportBatch.fileText and ErasureTask.payload
+/// while they are filled). `value` is normalized (D-029).
+model ContactIdentifier {
+  id        String  @id @default(uuid()) @db.Uuid
+  orgId     String  @db.Uuid
+  org       Org     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contactId String  @db.Uuid
+  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  channel   String
+  value     String
+
+  @@unique([orgId, channel, value])
+  @@unique([contactId, channel])
+}
+
+/// The consent ledger (PRD §4.4). Append-only (D-061). contactId has no foreign key: events outlive the contact row.
+model ConsentEvent {
+  id              String  @id @default(uuid()) @db.Uuid
+  orgId           String  @db.Uuid
+  org             Org     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  eventId         String
+  contactId       String  @db.Uuid
+  type            String
+  channel         String?
+  purpose         String?
+  occurredAt      String
+  recordedAt      String
+  source          String
+  method          String
+  evidenceRef     String?
+  actorKind       String
+  actorId         String?
+  verifiedChannel String?
+  kind            String?
+  choice          String?
+  fact            String?
+  value           Json?
+
+  @@unique([orgId, eventId])
+  @@index([orgId, contactId])
+}
+
+/// One per well-formed send attempt, allowed or denied (D-064): the fields of ProofRecord. Append-only (D-061).
+model DecisionRecord {
+  id             String    @id @default(uuid()) @db.Uuid
+  orgId          String    @db.Uuid
+  org            Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contactId      String    @db.Uuid
+  at             String
+  inputs         Json
+  fingerprint    String
+  outcome        String
+  reasons        Json
+  ruleSetId      String?
+  ruleSetVersion Int?
+  basis          Json
+  sends          SendLog[]
+
+  @@index([orgId, contactId])
+}
+
+/// Written only by the mock adapters, always with decisionId; nullable only so tests can store a golden case's sends
+/// (D-064). Append-only (D-061). "Sent" means "a mock adapter wrote this row".
+model SendLog {
+  id         String          @id @default(uuid()) @db.Uuid
+  orgId      String          @db.Uuid
+  org        Org             @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contactId  String          @db.Uuid
+  channel    String
+  purpose    String
+  sentAt     String
+  decisionId String?         @db.Uuid
+  decision   DecisionRecord? @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  messageId  String?
+  adapter    String
+
+  @@index([orgId, contactId, sentAt])
+}
+
+/// Evidence behind an event (an import row's outcome, a form submission). Deleted at erasure completion (Q-7).
+model EvidenceSnapshot {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @db.Uuid
+  org         Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contactId   String   @db.Uuid
+  evidenceRef String
+  body        Json
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([orgId, evidenceRef])
+}
+
+/// Status is computed by requestStatus, never stored. completedAt records that the completion step ran.
+model ErasureRequest {
+  id             String         @id @default(uuid()) @db.Uuid
+  orgId          String         @db.Uuid
+  org            Org            @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contactId      String         @db.Uuid
+  requestedAt    String
+  dueAt          String
+  ruleSetId      String
+  ruleSetVersion Int
+  completedAt    String?
+  tasks          ErasureTask[]
+  tombstones     Tombstone[]
+
+  @@index([orgId, contactId])
+}
+
+/// The erasure outbox (D-065): one task per downstream mock system. payload is nulled on acknowledgement and at
+/// completion.
+model ErasureTask {
+  id            String         @id @default(uuid()) @db.Uuid
+  orgId         String         @db.Uuid
+  org           Org            @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  requestId     String         @db.Uuid
+  request       ErasureRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  system        String
+  state         String
+  attempts      Int
+  requeues      Int
+  lastAttemptAt String?
+  nextAttemptAt String?
+  ackedAt       String?
+  payload       Json?
+
+  @@unique([requestId, system])
+  @@index([orgId, requestId])
+}
+
+/// Keyed hash of an erased identifier (D-018). Never deleted; the only update is active -> lifted (D-061).
+model Tombstone {
+  id        String         @id @default(uuid()) @db.Uuid
+  orgId     String         @db.Uuid
+  org       Org            @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  hash      String
+  channel   String
+  kid       String
+  requestId String         @db.Uuid
+  request   ErasureRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  status    String
+  liftedAt  String?
+
+  @@index([orgId, hash, status])
+}
+
+/// An uploaded import. fileText is kept only while the batch is previewed (D-066; CHECK in the migration).
+model ImportBatch {
+  id                String      @id @default(uuid()) @db.Uuid
+  orgId             String      @db.Uuid
+  org               Org         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  sourceLabel       String
+  mapping           Json
+  importTime        String
+  ledgerFingerprint String
+  status            String
+  fileText          String?
+  summary           Json
+  supersededById    String?     @db.Uuid
+  createdById       String      @db.Uuid
+  createdAt         DateTime    @default(now()) @db.Timestamptz(6)
+  rows              ImportRow[]
+
+  @@index([orgId, status])
+}
+
+/// What the engine's plan returns for a row, never a clear identifier or a cell (D-066, D-075). The four resolution
+/// columns are written in Phase 3 (D-067).
+model ImportRow {
+  id                    String      @id @default(uuid()) @db.Uuid
+  orgId                 String      @db.Uuid
+  org                   Org         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  batchId               String      @db.Uuid
+  batch                 ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  rowNumber             Int
+  outcome               String
+  reason                String?
+  notes                 String[]
+  drafts                Json
+  heldDrafts            Json?
+  identifierHash        String?
+  contactId             String?     @db.Uuid
+  resolution            String?
+  resolvedById          String?     @db.Uuid
+  resolvedAt            String?
+  resolutionEvidenceRef String?
+
+  @@unique([batchId, rowNumber])
+  @@index([orgId, batchId])
+}

@@ -110,3 +110,42 @@ describe('import: an import never turns a no into a yes (AC-e3)', () => {
     expect(noBefore).toBeGreaterThan(200);
   });
 });
+
+// D-075 (Phase 2 work item 2.4): two additive fields on the planned rows. Nothing else in a row changes.
+describe('import: identifier_hash and held_drafts (D-075)', () => {
+  const { f, args } = importSetup();
+  const r = planImport(args);
+  if (!r.ok) throw new Error(r.error);
+  const rows = r.plan.rows;
+  const at = (n: number) => rows.find((x) => x.row === n)!;
+  const hashOf = (raw: string) => identifierHash(f.key, 'email', raw.trim().toLowerCase());
+
+  it('every row whose identifier normalised carries its keyed hash; the others carry none', () => {
+    // rows 7 (BAD_IDENTIFIER) and 19 (MISSING_IDENTIFIER) never normalised
+    expect(rows.filter((x) => x.identifier_hash === undefined).map((x) => x.row)).toEqual([7, 19]);
+    expect(at(1).identifier_hash).toBe(hashOf('ada@example.com'));
+    expect(at(2).identifier_hash).toBe(hashOf('ada@example.com')); // "Ada@Example.com " normalises to the same address
+    expect(at(8).identifier_hash).toBe(hashOf('ada@example.com')); // REJECT UNKNOWN_STATUS
+    expect(at(10).identifier_hash).toBe(hashOf('gone@example.com')); // REJECT ERASED_IDENTIFIER
+    expect(at(11).identifier_hash).toBe(hashOf('gone@example.com')); // SKIP_ERASED
+    expect(at(16).identifier_hash).toBe(hashOf('ada@example.com')); // REJECT BAD_DATE
+    expect(at(18).identifier_hash).toBe(hashOf('di@example.com')); // APPEND
+  });
+
+  it('the HOLD_REVIEW row carries the drafts it would have appended; no other row has held_drafts', () => {
+    expect(rows.filter((x) => x.held_drafts !== undefined).map((x) => x.row)).toEqual([2]);
+    const held = at(2).held_drafts!;
+    expect(at(2).drafts).toEqual([]);
+    expect(held.map((d) => [d.type, d.channel, d.purpose, d.occurred_at, d.method, d.evidence_ref])).toEqual([
+      ['OPT_IN', 'email', 'newsletter', '2026-09-01T00:00:00Z', 'import', `import/${f.batch_id}#row2`],
+    ]);
+  });
+
+  it('a held row with a confirmation date holds both drafts', () => {
+    const csv = 'email,topic,status,date,confirmed\nada@example.com,newsletter,subscribed,2026-09-01,2026-09-02\n';
+    const p = planImport({ ...args, csv });
+    if (!p.ok) throw new Error(p.error);
+    expect(p.plan.rows[0]!.outcome).toBe('HOLD_REVIEW');
+    expect(p.plan.rows[0]!.held_drafts!.map((d) => d.type)).toEqual(['OPT_IN', 'OPT_IN_CONFIRM']);
+  });
+});

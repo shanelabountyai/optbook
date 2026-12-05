@@ -48,6 +48,16 @@ jobs:
       - run: npm run typecheck
       - run: createdb optbook_test
       - run: npx prisma migrate deploy
+      # optbook (work item 2.12, D-071, D-087): the hand-written optbook migrations must leave the optbook tables equal to
+      # the schema. The diff of the whole database is not empty for a template reason (billing's tables stay after
+      # removeModule), so this step fails only when the diff names an optbook table. Prisma does not model CHECKs or triggers.
+      - name: optbook migrations match the schema
+        run: |
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema --script > /tmp/schema-diff.sql
+          cat /tmp/schema-diff.sql
+          if grep -E '"(Contact|ContactIdentifier|ConsentEvent|DecisionRecord|SendLog|EvidenceSnapshot|ErasureRequest|ErasureTask|Tombstone|ImportBatch|ImportRow)"' /tmp/schema-diff.sql; then
+            echo "optbook tables differ from prisma/schema"; exit 1
+          fi
       - name: RLS enforce leg — app role, system URL
         if: matrix.rls == 'enforce'
         run: |
@@ -61,6 +71,7 @@ jobs:
       - run: npm run consent:lint
       - run: npm run consent:eval
       - run: npm run fixtures:check
+      - run: npm run mocks:lint
       # Production build, served — the way it ships. login.spec.ts drives a real page.
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
