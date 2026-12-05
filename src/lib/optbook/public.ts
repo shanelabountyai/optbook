@@ -6,7 +6,7 @@ import { withOrg, type Tx } from '@/core/db/rls';
 import { factValue, knownAt, pairStatus, replay, type ContactState } from '@/lib/consent/ledger';
 import { diffPreferences, oneClick, preferenceView, type PreferenceError, type PreferenceView, type Submission } from '@/lib/consent/preferences';
 import { selectRuleSet } from '@/lib/consent/ruleset';
-import { marketingPurposes, type EventDraft, type RuleSet, type TokenPayload } from '@/lib/consent/schema';
+import { marketingPurposes, type ConsentEvent, type EventDraft, type RuleSet, type TokenPayload } from '@/lib/consent/schema';
 import { verifyToken, type TokenAction, type TokenStatus } from '@/lib/consent/tokens';
 import { OPTBOOK } from './config';
 import { orgKey } from './keys';
@@ -110,7 +110,8 @@ export async function preferencePage(r: Resolved, at: string): Promise<Preferenc
   return { kind: 'full', view, purposes, channels: [...catalog.channels], tokenChannel: r.payload.ch, pending };
 }
 
-type Write<E extends string> = { ok: true; appended: number } | { ok: false; error: E } | Neutral;
+/** `events` are the appended events in the order appended, for the caller's tests; pages never render them. */
+export type Done = { ok: true; appended: number; events: ConsentEvent[] };
 
 /** Resolves the token, then runs `fn` in one transaction under the contact lock with the state known at `at`. */
 async function underLock<R, E extends string>(
@@ -131,22 +132,22 @@ async function underLock<R, E extends string>(
   );
 }
 
-async function append(tx: Tx, r: Resolved, drafts: EventDraft[], at: string): Promise<number> {
+async function append(tx: Tx, r: Resolved, drafts: EventDraft[], at: string): Promise<Done> {
   const a = await appendDraftsTx(tx, r.ctx.orgId, r.contactId, drafts, at);
   if (!a.ok) throw new Refusal(a.error);
-  return a.events.length;
+  return { ok: true, appended: a.events.length, events: a.events };
 }
 
 export type SaveError = PreferenceError | 'NO_RULE_SET_IN_FORCE';
 
 /** A preference-center save (PRD §5c rules 1–6): only the difference is appended; an empty difference appends nothing. */
-export async function savePreferences(token: string, submission: Submission, at: string): Promise<Write<SaveError | string>> {
-  return underLock<{ ok: true; appended: number } | { ok: false; error: SaveError }, string>(token, 'edit', at, async (tx, r, s) => {
+export async function savePreferences(token: string, submission: Submission, at: string): Promise<Done | Neutral | { ok: false; error: SaveError | string }> {
+  return underLock<Done | { ok: false; error: SaveError }, string>(token, 'edit', at, async (tx, r, s) => {
     const sel = selectRuleSet(OPTBOOK.config, factValue(s, 'region'), at);
     if (!sel.ok) return { ok: false, error: 'NO_RULE_SET_IN_FORCE' };
     const d = diffPreferences({ state: s, ruleSet: sel.ruleSet, catalog: OPTBOOK.config.catalog, identifierChannels: r.identifierChannels, submission, token: r.payload, at });
     if (!d.ok) return { ok: false, error: d.error };
-    return { ok: true, appended: await append(tx, r, d.drafts, at) };
+    return append(tx, r, d.drafts, at);
   });
 }
 
@@ -162,18 +163,18 @@ export function oneClickScope(ruleSet: RuleSet | null, token: TokenPayload): One
  * One-click unsubscribe (PRD §5c): the rule set's scope, or, when the person asks for the wider choice, a global
  * unsubscribe (D-122). Idempotent. Allowed for a valid or expired `preferences` or `unsubscribe` token (D-020).
  */
-export async function oneClickUnsubscribe(token: string, at: string, opts: { scope?: 'global' } = {}): Promise<{ ok: true; appended: number; scope: OneClickScope } | Neutral | { ok: false; error: string }> {
-  return underLock<{ ok: true; appended: number; scope: OneClickScope }, string>(token, 'unsubscribe', at, async (tx, r, s) => {
+export async function oneClickUnsubscribe(token: string, at: string, opts: { scope?: 'global' } = {}): Promise<(Done & { scope: OneClickScope }) | Neutral | { ok: false; error: string }> {
+  return underLock<Done & { scope: OneClickScope }, string>(token, 'unsubscribe', at, async (tx, r, s) => {
     const sel = selectRuleSet(OPTBOOK.config, factValue(s, 'region'), at);
     const ruleSet = sel.ok ? sel.ruleSet : null;
     if (opts.scope === 'global') {
       // the engine's own global path, with the scope overridden (D-122); oneClick reads nothing else of the rule set there
       const base = ruleSet ?? OPTBOOK.config.rule_sets[0]!;
       const drafts = oneClick(s, { ...base, one_click: { scope: 'global' } }, OPTBOOK.config.catalog, r.payload, at);
-      return { ok: true, appended: await append(tx, r, drafts, at), scope: 'global' };
+      return { ...(await append(tx, r, drafts, at)), scope: 'global' as const };
     }
     const drafts = oneClick(s, ruleSet, OPTBOOK.config.catalog, r.payload, at);
-    return { ok: true, appended: await append(tx, r, drafts, at), scope: oneClickScope(ruleSet, r.payload) };
+    return { ...(await append(tx, r, drafts, at)), scope: oneClickScope(ruleSet, r.payload) };
   });
 }
 
@@ -194,14 +195,15 @@ export function confirmDraft(p: TokenPayload, at: string): EventDraft {
 }
 
 /** A confirmation link (D-094): appends OPT_IN_CONFIRM(ch, pur) only while that pair is pending; otherwise nothing. */
-export async function confirmOptIn(token: string, at: string): Promise<{ ok: true; appended: number; channel: string; purpose: string | null } | Neutral | { ok: false; error: string }> {
-  return underLock<{ ok: true; appended: number; channel: string; purpose: string | null }, string>(token, 'confirm', at, async (tx, r, s) => {
+export async function confirmOptIn(token: string, at: string): Promise<(Done & { channel: string; purpose: string | null }) | Neutral | { ok: false; error: string }> {
+  return underLock<Done & { channel: string; purpose: string | null }, string>(token, 'confirm', at, async (tx, r, s) => {
     const p = r.payload;
-    const done = { ok: true as const, channel: p.ch, purpose: p.pur ?? null };
-    if (!p.pur) return { ...done, appended: 0 }; // a confirm token names one pair (D-094)
+    const subject = { channel: p.ch, purpose: p.pur ?? null };
+    const nothing = { ok: true as const, appended: 0, events: [], ...subject };
+    if (!p.pur) return nothing; // a confirm token names one pair (D-094)
     const sel = selectRuleSet(OPTBOOK.config, factValue(s, 'region'), at);
-    if (!sel.ok || pairStatus(s, sel.ruleSet, p.ch, p.pur) !== 'pending') return { ...done, appended: 0 };
-    return { ...done, appended: await append(tx, r, [confirmDraft(p, at)], at) };
+    if (!sel.ok || pairStatus(s, sel.ruleSet, p.ch, p.pur) !== 'pending') return nothing;
+    return { ...(await append(tx, r, [confirmDraft(p, at)], at)), ...subject };
   });
 }
 
