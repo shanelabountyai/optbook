@@ -69,7 +69,7 @@ async function check(page: Page, path: string) {
   expect(s.inlineColour, `${path}: inline colour styles`).toBe(0);
   const k = await keyboard(page);
   expect(k.problems, path).toEqual([]);
-  expect(k.reached, `${path}: Tab reached`).toBeGreaterThan(0);
+  if (k.total > 0) expect(k.reached, `${path}: Tab reached`).toBeGreaterThan(0); // the neutral page has nothing to focus
   console.log(`a11y ${path.replace(/v1\.[\w.-]+/g, '<token>').replace(/[0-9a-f-]{36}/g, '<id>')}: controls named, h1 ${s.h1}, main ${s.main}, Tab reached ${k.reached} of ${k.total}\n${await page.locator('body').ariaSnapshot()}`);
 }
 

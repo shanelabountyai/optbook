@@ -5,6 +5,7 @@ import { REASON_ORDER } from '@/lib/consent/schema';
 import { isTimestamp } from '@/lib/consent/time';
 import { nowTs } from '@/lib/optbook/clock';
 import { OPTBOOK } from '@/lib/optbook/config';
+import { UUID } from '@/lib/optbook/public';
 import { checkAudience } from '@/lib/optbook/views';
 import { fill, REASON_WORDS } from '@/lib/optbook/words';
 
@@ -21,11 +22,14 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
   const channel = one(q.channel);
   const purpose = one(q.purpose);
   const at = one(q.at) ?? nowTs();
-  const ids = (one(q.ids) ?? '')
+  // Only uuid-shaped lines are kept or echoed back: anything else (an address pasted by mistake) is counted, never
+  // shown, so it does not travel further than this request (D-107 kept identifiers out of URLs).
+  const lines = (one(q.ids) ?? '')
     .split(/[\s,]+/)
     .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 1000);
+    .filter(Boolean);
+  const ids = lines.filter((s) => UUID.test(s)).slice(0, 1000);
+  const dropped = lines.filter((s) => !UUID.test(s)).length;
   const asked = !!(channel && purpose);
   const badTime = asked && !isTimestamp(at);
   const r = asked && !badTime ? await checkAudience(ctx, { contactIds: ids.length ? ids : undefined, message: { channel: channel!, purpose: purpose! }, at }) : null;
@@ -71,6 +75,7 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
         <button type="submit">Check</button>
       </form>
       {badTime && <p role="alert">Write the time as YYYY-MM-DDTHH:MM:SSZ.</p>}
+      {dropped > 0 && <p role="alert">{dropped} line{dropped === 1 ? ' was' : 's were'} not a contact id and {dropped === 1 ? 'was' : 'were'} left out. Paste contact ids, not addresses or numbers.</p>}
       {r && !r.ok && <p role="alert">Cannot check that message: {r.error}.</p>}
       {r && r.ok && (
         <section aria-labelledby="result-h">

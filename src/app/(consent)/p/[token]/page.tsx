@@ -59,13 +59,13 @@ export default async function PreferencesPage({ params, searchParams }: { params
                   <li key={p}>
                     <input type="checkbox" id={id} name={`p.${c}.${p}`} defaultChecked={status !== 'off'} />{' '}
                     <label htmlFor={id}>
-                      {label(PURPOSE_LABEL, p)} (now {STATUS_WORDS[status]})
+                      {label(PURPOSE_LABEL, p)} by {label(CHANNEL_LABEL, c).toLowerCase()} (now {STATUS_WORDS[status]})
                     </label>
                   </li>
                 );
               })}
             </ul>
-            <label htmlFor={`f-${c}`}>How often</label>{' '}
+            <label htmlFor={`f-${c}`}>How often by {label(CHANNEL_LABEL, c).toLowerCase()}</label>{' '}
             <select id={`f-${c}`} name={`f.${c}`} defaultValue={page.view.channels[c]!.frequency}>
               {Object.keys(OPTBOOK.config.catalog.frequency_choices).map((f) => (
                 <option key={f} value={f}>

@@ -27,7 +27,7 @@ export default async function UnsubscribePage({ params, searchParams }: { params
     return (
       <main>
         <h1>You are unsubscribed</h1>
-        <p role="status">You will get no more {what}.</p>
+        <p role="status">You will no longer get {what}.</p>
         {done !== 'global' && (
           <form method="post" action={`/u/${token}/unsubscribe`}>
             <input type="hidden" name="scope" value="global" />
