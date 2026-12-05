@@ -4,6 +4,7 @@
 // erasure is reported by ERASURE_IN_PROGRESS only.
 import type { Tx } from '@/core/db/rls';
 import { identifierHash } from '@/lib/consent/identity';
+import { toEpoch } from '@/lib/consent/time';
 import { orgKey } from './keys';
 
 export type Identifier = { channel: string; value: string }; // value is normalized
@@ -36,4 +37,29 @@ export async function matchingTombstones(tx: Tx, orgId: string, identifiers: rea
 export async function tombstoneMatch(tx: Tx, orgId: string, contactId: string): Promise<boolean> {
   const identifiers = await tx.contactIdentifier.findMany({ where: { orgId, contactId }, select: { channel: true, value: true } });
   return (await matchingTombstones(tx, orgId, identifiers, contactId)).length > 0;
+}
+
+/**
+ * `tombstone_match` as it stood at `at` (work item 3.2, D-099): a tombstone written for another contact, whose
+ * request was recorded at or before `at` and which had not been lifted at or before `at`, matches one of the
+ * contact's identifiers under the tombstone's own kid. `tombstoneMatch` answers only "now" and is unchanged.
+ */
+export async function tombstoneMatchAt(tx: Tx, orgId: string, contactId: string, at: string): Promise<boolean> {
+  const identifiers = await tx.contactIdentifier.findMany({ where: { orgId, contactId }, select: { channel: true, value: true } });
+  if (!identifiers.length) return false;
+  const rows = await tx.tombstone.findMany({
+    where: { orgId },
+    select: { hash: true, channel: true, kid: true, liftedAt: true, request: { select: { contactId: true, requestedAt: true } } },
+    orderBy: { id: 'asc' },
+  });
+  const t = toEpoch(at);
+  const standing = rows.filter(
+    (r) => r.request.contactId !== contactId && toEpoch(r.request.requestedAt) <= t && (r.liftedAt === null || toEpoch(r.liftedAt) > t),
+  );
+  for (const kid of [...new Set(standing.map((r) => r.kid))].sort()) {
+    const key = orgKey(orgId, 'tombstone', kid);
+    const hashes = new Set(identifiers.map((i) => `${i.channel}|${identifierHash(key, i.channel, i.value)}`));
+    if (standing.some((r) => r.kid === kid && hashes.has(`${r.channel}|${r.hash}`))) return true;
+  }
+  return false;
 }
