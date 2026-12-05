@@ -97,7 +97,7 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   const before = Number((await db.query('SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1', [a.org])).rows[0].n);
   await page.goto(`/p/${token(a.org, a.cid, 'preferences')}`);
   await expect(page.getByRole('heading', { name: 'Your message preferences', level: 1 })).toBeVisible();
-  await page.getByRole('checkbox', { name: /Offers and promotions by email/ }).check();
+  await page.getByRole('checkbox', { name: /Offers and promotions by text messages/ }).check();
   const [posted] = await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST'), page.getByRole('button', { name: 'Save my choices' }).click()]);
   expect(posted.status(), `${posted.status()} ${posted.headers()['location'] ?? ''} ${(await posted.text().catch(() => '')).slice(0, 400)}`).toBe(303);
   await page.waitForURL(/\?(saved|error)=/);
@@ -106,8 +106,9 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   const afterSave = Number((await db.query('SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1', [a.org])).rows[0].n);
   expect(afterSave).toBeGreaterThan(before);
 
-  // the new opt-in waits for confirmation on email; a confirm link for that pair confirms it
-  await page.goto(`/c/${token(a.org, a.cid, 'confirm', { ch: 'email', pur: 'promotional' })}`);
+  // an SMS opt-in made from an email link waits for confirmation on SMS (PC-06); a confirm link sent by SMS confirms it
+  await expect(page.getByRole('heading', { name: 'Waiting for confirmation' })).toBeVisible();
+  await page.goto(`/c/${token(a.org, a.cid, 'confirm', { ch: 'sms', pur: 'promotional' })}`);
   await page.getByRole('button', { name: /^Confirm / }).click();
   await expect(page.getByRole('heading', { name: 'Confirmed', level: 1 })).toBeVisible();
   const afterConfirm = Number((await db.query(`SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1 AND type = 'OPT_IN_CONFIRM' AND source = 'confirm_link'`, [a.org])).rows[0].n);
