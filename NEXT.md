@@ -38,9 +38,11 @@ Everything else confirmed as built.
 - Design brief (Claude Doc): https://claude.ai/artifact/5KGs3GuZbjaHPDEtnib8U4
 - Round 1 screens (Design canvas, Lab Intelligence Design System): https://claude.ai/artifact/DsbmYxwwf1GHwPbhmEKAoY. Seven artboards: preferences, unsubscribe, sign-up, contact detail, checker, import preview, erasure queue. Round 2 (eight screens) not drawn yet.
 
-**Open from this session:**
-- PR #9 CI: `ci (enforce)` failed on code identical to `main` (first RLS run, D-142). `ci (off)` and `modules-removed` passed. Not yet diagnosed.
-- The plan review (a fresh Opus agent) found 3 must-fix items in `PHASE-3B-PLAN.md`: give the CF ledger exact fields; v3's effective date is unreachable as written; `confirms` must be absent, not null/undefined, to keep fingerprints. It also found 8 should-fix items. Apply them before building.
+**Done since:**
+- RLS enforce fixed (D-156, `d66711b`). PR #9 CI on `1b5a7ac`: `ci (off)` pass, `ci (enforce)` pass, `modules-removed` pass. Local `RLS_MODE=enforce` as `optbook_app_rw`: `Test Files 93 passed (93)`, `Tests 922 passed | 1 skipped (923)`; off: `892 passed | 31 skipped (923)`.
+- Plan review applied: 3 must-fix and 8 should-fix items (D-150 to D-155, `1b5a7ac`). CF table is now CF-01 to CF-15 with full events.
+
+**Next:** Shane reviews CF-01 to CF-15 in `PHASE-3B-PLAN.md` and says go. Then build 3b.1 to 3b.11 (3b.0 done).
 
 **Still yours:** the optbook row in saas-foundation `CLONES.md`; port 8400 in your port table.
 
