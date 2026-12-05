@@ -8,7 +8,7 @@
 // In the clone-owned src/app/ files, a line carrying the template's module marker `// notifications` is the template's
 // own module wiring (removed with the module by foundation:modules), not optbook code, and is not counted (D-084).
 // Prints the number of files scanned and every finding with its file and line.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -102,17 +102,30 @@ const walk = (dir: string): string[] =>
 
 /** Clone-owned files under src/app/ that optbook may touch (the template's own routes are drift-checked instead). */
 export const CLONE_APP_FILES = ['src/app/cron-jobs.ts', 'src/app/export-hooks.ts'];
+/** optbook's own directories under src/app/ (Phase 3, D-124): every file in them is scanned like src/lib/optbook/. */
+export const OPTBOOK_APP_DIRS = [
+  'src/app/(consent)',
+  'src/app/_optbook',
+  'src/app/o/[org]/contacts',
+  'src/app/o/[org]/check',
+  'src/app/o/[org]/imports',
+  'src/app/o/[org]/erasure',
+  'src/app/o/[org]/rules',
+  'src/app/o/[org]/reports',
+];
 
 export function run(root = '.'): { files: number; findings: Finding[] } {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const lib = walk(join(root, 'src/lib/optbook'));
   const app = CLONE_APP_FILES.map((f) => join(root, f));
+  const own = OPTBOOK_APP_DIRS.map((d) => join(root, d)).filter((d) => existsSync(d)).flatMap(walk);
   const findings = [
     ...scanPackage(pkg),
     ...lib.map((f) => scanSource(f.replace(/^\.\//, ''), readFileSync(f, 'utf8'), f.includes('src/lib/optbook/adapters/'))).flat(),
     ...app.map((f) => scanSource(f.replace(/^\.\//, ''), readFileSync(f, 'utf8'), false, { moduleMarkers: true })).flat(),
+    ...own.map((f) => scanSource(f.replace(/^\.\//, ''), readFileSync(f, 'utf8'), false)).flat(),
   ];
-  return { files: lib.length + app.length + 1, findings };
+  return { files: lib.length + app.length + own.length + 1, findings };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

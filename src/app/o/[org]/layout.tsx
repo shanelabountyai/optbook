@@ -10,8 +10,11 @@ export default async function OrgLayout({ children, params }: { children: React.
   const base = `/o/${ctx.slug}`;
   return (
     <>
-      <nav>
-        <strong>{org.name}</strong> · <Link href={base}>Home</Link> · <Link href={`${base}/projects`}>Projects</Link> · <Link href={`${base}/settings/members`}>Members</Link>
+      <nav aria-label="Org">
+        <strong>{org.name}</strong> · <Link href={base}>Home</Link>
+        {/* optbook (work item 3.9) */}
+        {' · '}<Link href={`${base}/contacts`}>Contacts</Link> · <Link href={`${base}/check`}>Eligibility check</Link> · <Link href={`${base}/imports`}>Imports</Link> · <Link href={`${base}/erasure`}>Erasure queue</Link> · <Link href={`${base}/rules`}>Rule sets</Link> · <Link href={`${base}/reports`}>Reports</Link>
+        {' · '}<Link href={`${base}/projects`}>Projects</Link> · <Link href={`${base}/settings/members`}>Members</Link>
         {can(ctx.role, 'audit.read') && <> · <Link href={`${base}/settings/audit`}>Audit log</Link> · <Link href={`${base}/settings/security`}>Security</Link></>}
         {ctx.role === 'owner' && <> · <Link href={`${base}/settings/sso`}>SSO</Link></>} {/* sso */}
         {can(ctx.role, 'apikeys.manage') && <> · <Link href={`${base}/settings/apikeys`}>API keys</Link></>} {/* apikeys */}

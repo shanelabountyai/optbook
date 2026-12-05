@@ -1,4 +1,4 @@
-// optbook's shipped configuration (D-024, D-070): nine JSON files under config/optbook/, imported statically and
+// optbook's shipped configuration (D-024, D-070): ten JSON files under config/optbook/, imported statically and
 // validated when this module loads. An invalid file throws an error that names the file and the field. Every value in
 // them is illustrative (config/optbook/README.md).
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import downstream from '../../../config/optbook/downstream.json';
 import fanoutPolicy from '../../../config/optbook/fanout-policy.json';
 import importPolicy from '../../../config/optbook/import-policy.json';
 import keys from '../../../config/optbook/keys.json';
+import publicLimits from '../../../config/optbook/public-limits.json';
 import regionMap from '../../../config/optbook/region-map.json';
 import ruleSets from '../../../config/optbook/rule-sets.json';
 import statusVocabulary from '../../../config/optbook/status-vocabulary.json';
@@ -26,6 +27,7 @@ export const CONFIG_FILES = [
   'token-policy.json',
   'import-policy.json',
   'keys.json',
+  'public-limits.json',
 ] as const;
 export type ConfigFile = (typeof CONFIG_FILES)[number];
 export type RawConfig = Record<ConfigFile, unknown>;
@@ -33,8 +35,14 @@ export type RawConfig = Record<ConfigFile, unknown>;
 export const SCRIPT_OUTCOMES = ['ack', 'nack', 'silent'] as const;
 export type ScriptStep = { outcome: (typeof SCRIPT_OUTCOMES)[number]; after_seconds: number };
 export type Downstream = { systems: { system: string; script: ScriptStep[] }[] };
-export type ImportPolicy = { preview_ttl_seconds: number };
+export type ImportPolicy = { preview_ttl_seconds: number; max_file_bytes: number; max_rows: number };
 export type Keys = { token: string; tombstone: string };
+/** The public route families (D-091). */
+export const PUBLIC_FAMILIES = ['preferences', 'unsubscribe', 'confirm'] as const;
+export type PublicFamily = (typeof PUBLIC_FAMILIES)[number];
+/** The template's `Limit` shape (`src/core/rate-limit.ts`), converted from `window_seconds` at load (D-102). */
+export type PublicLimit = { limit: number; windowMs: number };
+export type PublicLimits = { perIp: Record<PublicFamily, PublicLimit>; perToken: PublicLimit };
 
 export type OptbookConfig = {
   config: Config;
@@ -44,6 +52,7 @@ export type OptbookConfig = {
   tokenPolicy: TokenPolicy;
   importPolicy: ImportPolicy;
   keys: Keys;
+  publicLimits: PublicLimits;
 };
 
 export class ConfigFileError extends Error {
@@ -72,7 +81,13 @@ const VocabularySchema = z.strictObject({
 const TokenPolicySchema = z.strictObject({
   lifetime_seconds: z.strictObject(Object.fromEntries(TOKEN_SCOPES.map((s) => [s, int.min(1)])) as Record<(typeof TOKEN_SCOPES)[number], z.ZodNumber>),
 });
-const ImportPolicySchema = z.strictObject({ preview_ttl_seconds: int.min(1) });
+const ImportPolicySchema = z.strictObject({ preview_ttl_seconds: int.min(1), max_file_bytes: int.min(1), max_rows: int.min(1) });
+const LimitSchema = z.strictObject({ limit: int.min(1), window_seconds: int.min(1) });
+const PublicLimitsSchema = z.strictObject({
+  per_ip: z.strictObject(Object.fromEntries(PUBLIC_FAMILIES.map((f) => [f, LimitSchema])) as Record<PublicFamily, typeof LimitSchema>),
+  per_token: LimitSchema,
+});
+const toLimit = (l: { limit: number; window_seconds: number }): PublicLimit => ({ limit: l.limit, windowMs: l.window_seconds * 1000 });
 const KeysSchema = z.strictObject({ token: word, tombstone: word });
 
 const fieldOf = (path: readonly PropertyKey[]) =>
@@ -97,7 +112,7 @@ function engineFile(field: string): { file: ConfigFile; field: string } {
   return { file: 'rule-sets.json', field: field.replace(/^rule_sets\.?/, '') };
 }
 
-/** Validates the nine files. Throws `ConfigFileError` naming the file and field of the first problem. */
+/** Validates the ten files. Throws `ConfigFileError` naming the file and field of the first problem. */
 export function loadOptbookConfig(raw: RawConfig): OptbookConfig {
   const checked = validateConfig({ catalog: raw['catalog.json'], region_map: raw['region-map.json'], rule_sets: raw['rule-sets.json'] });
   if (!checked.ok) {
@@ -139,6 +154,14 @@ export function loadOptbookConfig(raw: RawConfig): OptbookConfig {
     tokenPolicy: parse('token-policy.json', TokenPolicySchema, raw['token-policy.json']),
     importPolicy: parse('import-policy.json', ImportPolicySchema, raw['import-policy.json']),
     keys: parse('keys.json', KeysSchema, raw['keys.json']),
+    publicLimits: publicLimitsOf(parse('public-limits.json', PublicLimitsSchema, raw['public-limits.json'])),
+  };
+}
+
+function publicLimitsOf(p: z.infer<typeof PublicLimitsSchema>): PublicLimits {
+  return {
+    perIp: Object.fromEntries(PUBLIC_FAMILIES.map((f) => [f, toLimit(p.per_ip[f])])) as Record<PublicFamily, PublicLimit>,
+    perToken: toLimit(p.per_token),
   };
 }
 
@@ -152,6 +175,7 @@ export const SHIPPED: RawConfig = {
   'token-policy.json': tokenPolicy,
   'import-policy.json': importPolicy,
   'keys.json': keys,
+  'public-limits.json': publicLimits,
 };
 
 /** The validated shipped configuration. Loading this module throws if any file is invalid. */

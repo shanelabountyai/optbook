@@ -1,5 +1,78 @@
 # NEXT
 
+## ▶ 2026-12-05 (scheduled run, nobody watching): Phase 3 built on branch `phase-3`, draft PR #8 (base `main`). Not merged. Not deployed.
+
+**Where it was cut (D-108):** #6 and #7 were both open at the start, so `phase-3` was cut from the `phase-3-plan` head (`61f1d82`). Shane merged #6 and #7 later on 2026-12-05, and #8 was retargeted to `main`.
+
+**Built** (one commit or more per work item of `docs/optbook/PHASE-3-PLAN.md`):
+- 3.1 `config/optbook/public-limits.json` (illustrative, per IP per route family and per token hash) and `max_file_bytes`/`max_rows` in `import-policy.json`, validated with broken-copy tests; `orgExists`; `publicLimit` (the template's `hit()`; the token's SHA-256 is the key, never the token); `resolveToken`.
+- 3.2 `tombstoneMatchAt`; read services in `views.ts` (contact page, decision page, `explainAt`, `checkAudience`, `erasureQueue`, `exemptionUse`, `lateOptOuts`); `words.ts` (one sentence per reason code, checked against `REASON_ORDER`; first-draft copy for Shane to edit, D-099).
+- 3.3 `savePreferences`, `oneClickUnsubscribe` (with the wider global choice, D-122), `confirmOptIn` (only while the pair is pending, D-094), `preferencePage`.
+- 3.4 `resolveHeldRow` (D-096), `recordRestrictive` and `setFacts` (D-101, D-123). No admin path writes an opt-in.
+- 3.5 `issueLink`, `requestConfirmation`, `adminSend`: URLs are returned once and stored nowhere (D-093, D-104).
+- 3.6 Public routes `/p/[token]`, `/p/[token]/save`, `/u/[token]`, `/u/[token]/unsubscribe`, `/c/[token]`, `/c/[token]/confirm` under `src/app/(consent)/`, with the neutral 404 (D-092), rate limits, the `/s/` header set and the README scope block; the closed list in `tests/optbook/helpers/public-routes.ts`; `mocks:lint` now covers optbook's app directories (D-124).
+- 3.7 to 3.9 Admin pages: contacts (lookup by POST, create), contact detail (consent table, timeline with `#event-` anchors, the "why" form, admin forms), stored decision, eligibility check (GET, D-125), imports (upload as text, preview, commit with `PREVIEW_EXPIRED`, discard, held rows, CSV with no file cell), erasure queue with requeue, rule sets with **[legal review]** marks, reports; org navigation and index; page titles and footer name optbook and Lab Intelligence.
+- 3.10 `e2e/consent-public.spec.ts` (AC-c4, AC-c5, AC-c6, headers, scope block, a person's flow). 3.11 `e2e/a11y.spec.ts` (no axe, D-113). 3.12 `docs/optbook/PHASE-4-PLAN.md`.
+- `tests/fixtures/app.ts`: seed ids derived from (org, key) so the action harness can drive the new actions (D-126). `e2e/onboarding.spec.ts`: the org home heading is now `optbook` (D-127).
+
+**The 13 "Decisions for Shane", as recorded (you had not answered; each is the plan's default):** D-109 (1) A: `org.update` for admin writes; D-110 (2) A: links shown once to an admin; D-111 (3) B: no sign-up or `PendingSignup` now; D-112 (4) A: default timeout, small transactions, import caps; D-113 (5) B: no axe, hand-written checks (the run prompt said no new dependency); D-114 (6) A: 404 neutral page; D-115 (7) A: optbook's own limits; D-116 (8) A: whole org or pasted ids; D-117 (9) B: RLS stays off, unverified (the run prompt said no change); D-118 (10) A: restrictive admin writes, never an opt-in; D-119 (11) A: Projects example left; D-120 (12) A: D-080 and D-087 stand; D-121 (13) A: a confirmation SMS after an SMS opt-out is denied, reason shown. **[legal review]**
+
+**Other D-rows:** D-108 (the cut), D-122 to D-133 (wider choice, admin evidence ref, lint scope, checker as GET, seed ids, onboarding heading, service and page details, erased contacts have no page, review notes kept, a11y checklist source, `Origin: null` on no-referrer forms).
+
+### Exit criteria (evidence: CI job `ci (off)` on the PR head unless "local")
+
+| # | Criterion | Status | Evidence |
+|---|---|---|---|
+| 1 | Token-driven paths | met | `public-db.test.ts` printed `preferences 11/11 (services)` (20 tests: PC-01..07, OC-01..04, confirm cases, expiry, neutral tokens, two orgs); `resolve-token.test.ts` 4 tests |
+| 2 | AC-a5 (Phase 3 part) | met | `public-a5.test.ts` (save, confirm, one-click), `holds.test.ts` (approval), `admin.test.ts` (restrictive, facts): `contactState` equals the raw-SQL replay; the preference page shows its view |
+| 3 | AC-c4 | met | `e2e/consent-public.spec.ts` AC-c4 passed (valid, expired and bad tokens of every accepted scope on every public GET; optbook tables and `AuditEvent` unchanged); `public-routes.test.ts` (9 tests) holds the closed list |
+| 4 | AC-c5 | met | same spec: 404 and the same visible text on every GET and POST route for bad signature, malformed, unknown contact, another org's contact, another org's key, erased contact. Bodies not compared byte for byte; timing not compared (D-092) |
+| 5 | AC-c6 | met | same spec: after the configured per-IP limit, `429` on POST and the too-many-requests page on GET; another address got through |
+| 6 | AC-d6 | met | `erasure-queue.test.ts` (rendered page: overdue, at risk, in progress, states and flags in words); `views.test.ts` (ER-06's four times) |
+| 7 | AC-e6 | met | `import-ui.test.ts`: 19 rows, `REJECT` filter 8, CSV 19 data rows with no address or status cell; caps and `PREVIEW_EXPIRED` |
+| 8 | AC-f4 | met | `explain-db.test.ts` printed `explain-db: decisions 35/35 (explainAt as known)` plus AU-01, AU-02, AU-03; `admin-actions.test.ts` (rendered sentences link to timeline anchors); `words.test.ts` 5 tests |
+| 9 | Held rows (rule 14) | met | `holds.test.ts` 4 tests |
+| 10 | Accessibility | met (no axe, D-113) | `e2e/a11y.spec.ts` 2 tests passed (6 public pages, 11 admin pages); checklist below |
+| 11 | Guards and tenancy | met (RLS off) | `tests/invariants/inv-01-04-22-actions.test.ts` green with the 13 new actions and the new pages; `admin-roles.test.ts` (a real `member` refused on all 12 admin actions, no row change); two-org test in `public-db.test.ts`; INV-34, INV-42, `tenancy.test.ts` green; no new model. RLS enforced: **unverified** (D-117) |
+| 12 | Phase 1 and 2 unchanged | met | local and CI: `test:consent` 196/196, `consent:eval` `93/93 OK`, `oracle: 2000/2000 agree`, `consent:lint` 0, `fixtures:check` clean; CI: `golden-db: decisions 35/35, preferences 11/11, audit 3/3`, `proof: audit 2/2`, `erasure 9/9`, `import 19/19`. `git diff --quiet origin/main -- src/lib/consent fixtures` exit 0 (after #6 and #7 merged) |
+| 13 | Template intact | met | local: `foundation:drift: clean against v1.7.0 (modules removed: billing)` (tag fetched); `git diff --quiet origin/main -- src/core src/modules tests/invariants prisma` exit 0; no migration |
+| 14 | Mocks and dependencies | met | `mocks:lint: 58 files, 0 problem(s)` (now covers optbook's app directories, D-124); `package.json` and lockfile unchanged |
+| 15 | Gates recorded | met in CI; locally partly could not run | table below |
+| 16 | Nothing from Phase 4 | met | no demo seed, no per-user Playwright paths, no README change |
+
+### Gate
+
+| Command | Local (this session) | CI (`ci (off)`, `modules-removed`) on `d0c6839` |
+|---|---|---|
+| `npm ci` | exit 1: `postinstall` `prisma generate` refused, `binaries.prisma.sh … 403 Forbidden (agent proxy: no rule or network setting allows this host)` (D-041). Not worked around | passed |
+| `npm run lint` | exit 0: `✖ 1 problem (0 errors, 1 warning)` (template `src/app/org-hooks.ts`) | passed |
+| `npm run typecheck` | exit 1: 274 errors, from the missing generated client (`@/generated/prisma/*` and the types that flow from it); new files checked with those filtered out: none | passed |
+| `npm test` | exit 1: `Test Files 73 failed \| 20 passed (93)`, `Tests 321 passed (321)`; the failures are files that cannot load without the generated client and `.env.test` | `npx vitest run`: `Test Files 93 passed (93)`, `Tests 892 passed \| 31 skipped (923)` |
+| `npm run test:consent` | exit 0: `Test Files 14 passed (14)`, `Tests 196 passed (196)` | (inside vitest) |
+| `npm run consent:lint` | exit 0: `12 files, 0 problem(s)` | passed |
+| `npm run consent:eval` | exit 0: `93/93 OK`; `oracle: 2000/2000 agree` | passed, same |
+| `npm run fixtures:check` | exit 0: `sha256 63d21b97…bb64; clean` | passed |
+| `npm run mocks:lint` | exit 0: `58 files, 0 problem(s)` | passed |
+| `npm run foundation:drift` | exit 0: `clean against v1.7.0 (modules removed: billing)` | — |
+| `npm run foundation:check-modules` | could not run: `spawnSync rsync ENOENT` (no rsync here) | `modules-removed` passed |
+| `npm run build` | exit 1: `Turbopack build failed with 8 errors`, `Module not found: Can't resolve '@/generated/prisma/client'` | built inside Playwright's web server |
+| `npm run test:e2e` | not run: needs the build | `npx playwright test`: `20 passed` |
+| migrations vs schema (D-087 step) | not run (same 403) | passed; diff names only `BillingAccount`, `StripeEvent` |
+
+**Reviewed:** a fresh agent read the diff against the plan, the PRD and CLAUDE.md: 1 must-fix (the a11y spec's Tab check on the neutral page, which has nothing to focus: fixed), 3 should-fix (pasted non-ids echoed into the checker's URL and page: now dropped and counted; six D-rows cited but missing: added; preference controls sharing names: channel added to each label), 4 notes kept as D-131. It found no leak across contacts or orgs on `/p`, `/u`, `/c`, no consent write outside `appendDraftsTx`, and no unnamed control.
+
+**Accessibility checklist** (read from the accessibility trees `e2e/a11y.spec.ts` printed in CI, D-132; not a full audit): every public and optbook admin page has one `h1` and one `main`; every input, select, textarea and button has a name, and the preference center names each control with purpose, channel and current state ("Offers and promotions by text messages (sms) (now off)"); Tab reached every focusable element in document order with a visible focus style (the checker's closed `details` hide 2 links until opened); statuses are words ("waiting for confirmation", "OVERDUE", "AT RISK", "gave up"), no inline colour; the scope block is a named `complementary` region; the neutral page has nothing to focus.
+
+**Not verified:** RLS enforced (D-117); anything about timing (neutral responses are not timing-equalised), load or response time; a full accessibility audit or any assistive technology; any real provider (none exists: every "send" is a row written by a mock adapter, and every link a person "receives" is shown to an admin once). Passing these tests shows the pages render what the tested services return and the public routes behave as listed, on synthetic data. It does not show the rules are right, complete or lawful (PRD §10).
+
+**You (Shane):**
+- You: confirm or change D-109 to D-121 (a reply naming letters is enough), and D-131 (1): may a confirm link confirm an opt-in made after it was issued? **[legal review]**
+- You: edit the sentences in `src/lib/optbook/words.ts` if you want different wording (D-099).
+- You: decide whether to set `RLS_ENFORCE=1` (D-117); RLS stays unverified until then.
+- Still yours: the optbook row in saas-foundation `CLONES.md`; port 8400 in your port table.
+
+---
+
 ## ▶ 2026-12-04 (scheduled run, nobody watching): Phase 3 plan written on branch `phase-3-plan`, draft PR stacked on #6. Documents only. Not merged. Not deployed.
 
 **Written:** `docs/optbook/PHASE-3-PLAN.md` (what Phase 3 delivers mapped to PRD AC-c4 to AC-c6, AC-d6, AC-e6, AC-f4, AC-a5's Phase 3 part and §5e rule 14; no new table or migration by default; public routes `/p`, `/u`, `/c` and ten admin pages named; a service-contracts table; 12 work items in build order with files and acceptance; 16 exit criteria; Phase 2 items carried; 13 decisions for Shane). `docs/optbook/DECISIONS.md`: D-088 to D-107 and a review-log entry, appended. No PRD change was needed. The plan answers D-068 (proof of control before `resubscribeAfterErasure`: D-097, a `confirm` link tied to a short-lived `PendingSignup` row; not built in Phase 3 by default) and D-082 (keep Prisma's default timeout, keep each transaction to one contact or one capped batch: D-098).

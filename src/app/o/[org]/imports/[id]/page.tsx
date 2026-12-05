@@ -1,0 +1,119 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { requireOrg } from '@/core/authz/guards';
+import { can } from '@/core/authz/permissions';
+import { ActionForm } from '@/core/ui/action-form';
+import { IMPORT_OUTCOMES } from '@/lib/consent/import';
+import { importBatchPage } from '@/lib/optbook/views';
+import { commitBatch, discardBatch, resolveHold } from './actions';
+
+export const metadata = { title: 'Import batch' };
+
+// One batch (AC-e6): every row with its outcome, reason and notes, filterable by outcome; the summary; commit and
+// discard while previewed; held rows resolved once committed (rule 14). No cell of the file is shown (D-105).
+export default async function ImportBatch({ params, searchParams }: { params: Promise<{ org: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const ctx = await requireOrg((await params).org);
+  const { id } = await params;
+  const q = await searchParams;
+  const filter = typeof q.outcome === 'string' && (IMPORT_OUTCOMES as readonly string[]).includes(q.outcome) ? q.outcome : undefined;
+  const page = await importBatchPage(ctx, id, filter);
+  if (!page) notFound();
+  const { batch, rows } = page;
+  const admin = can(ctx.role, 'org.update');
+  const base = `/o/${ctx.slug}/imports/${id}`;
+  return (
+    <main>
+      <h1>Import batch</h1>
+      <p>
+        <Link href={`/o/${ctx.slug}/imports`}>All imports</Link> · <a href={`${base}/csv`}>Download the rows as CSV</a>
+      </p>
+      <p>
+        Source {batch.sourceLabel} · status <strong>{batch.status}</strong> · import time {batch.importTime}
+        {batch.status === 'previewed' && ` · the preview can be committed until ${batch.previewExpiresAt}`}
+        {batch.supersededById && (
+          <>
+            {' '}
+            · replaced by <Link href={`/o/${ctx.slug}/imports/${batch.supersededById}`}>a fresh preview</Link>
+          </>
+        )}
+      </p>
+      <h2>Summary</h2>
+      <ul>
+        {IMPORT_OUTCOMES.map((o) => (
+          <li key={o}>
+            {o}: {batch.summary[o] ?? 0}
+          </li>
+        ))}
+      </ul>
+      {admin && batch.status === 'previewed' && (
+        <section aria-labelledby="commit-h">
+          <h2 id="commit-h">Commit or discard</h2>
+          <ActionForm action={commitBatch.bind(null, ctx.slug)}>
+            <input type="hidden" name="batchId" value={batch.id} />
+            <button type="submit">Commit this preview</button>
+          </ActionForm>
+          <ActionForm action={discardBatch.bind(null, ctx.slug)}>
+            <input type="hidden" name="batchId" value={batch.id} />
+            <button type="submit">Discard this preview</button>
+          </ActionForm>
+        </section>
+      )}
+      <h2>Rows</h2>
+      <nav aria-label="Filter rows by outcome">
+        <Link href={base}>All</Link>
+        {IMPORT_OUTCOMES.map((o) => (
+          <span key={o}>
+            {' · '}
+            <Link href={`${base}?outcome=${o}`} aria-current={filter === o ? 'page' : undefined}>
+              {o}
+            </Link>
+          </span>
+        ))}
+      </nav>
+      <table>
+        <caption>{filter ? `Rows with outcome ${filter}` : 'Every row'}: {rows.length}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Row</th>
+            <th scope="col">Outcome</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Notes</th>
+            <th scope="col">Planned events</th>
+            <th scope="col">Review</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <td>{r.rowNumber}</td>
+              <td>{r.outcome}</td>
+              <td>{r.reason ?? ''}</td>
+              <td>{r.notes.join(', ')}</td>
+              <td>{(r.outcome === 'HOLD_REVIEW' ? r.held : r.planned).map((d) => [d.type, d.channel, d.purpose, d.occurred_at].filter(Boolean).join(' ')).join('; ')}</td>
+              <td>
+                {r.outcome !== 'HOLD_REVIEW' ? (
+                  ''
+                ) : r.resolution ? (
+                  `${r.resolution} at ${r.resolvedAt}`
+                ) : admin && batch.status === 'committed' ? (
+                  <ActionForm action={resolveHold.bind(null, ctx.slug)}>
+                    <input type="hidden" name="rowId" value={r.id} />
+                    <label htmlFor={`note-${r.id}`}>Evidence note for row {r.rowNumber}</label> <input id={`note-${r.id}`} name="note" maxLength={500} />{' '}
+                    <button type="submit" name="decision" value="approve">
+                      Approve row {r.rowNumber}
+                    </button>{' '}
+                    <button type="submit" name="decision" value="decline">
+                      Decline row {r.rowNumber}
+                    </button>
+                  </ActionForm>
+                ) : (
+                  'held for review'
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </main>
+  );
+}

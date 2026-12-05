@@ -35,5 +35,6 @@ test('new email → org created → lands in /o/[slug]', async ({ page }) => {
 
   await page.getByRole('link', { name: /^Acme / }).click();
   await expect(page).toHaveURL(/\/o\/acme-\d+$/);
-  await expect(page.getByRole('heading', { name: 'Nothing here yet' })).toBeVisible();
+  // optbook replaced the template's empty org home with its own index (work item 3.9, D-127): same check, new heading.
+  await expect(page.getByRole('heading', { name: 'optbook', level: 1 })).toBeVisible();
 });

@@ -64,7 +64,26 @@ const BREAKERS: Breaker[] = [
   ['token-policy.json', 'a negative lifetime', (r) => ((r['token-policy.json'] as { lifetime_seconds: Record<string, number> }).lifetime_seconds.confirm = -1), 'lifetime_seconds.confirm'],
   ['import-policy.json', 'a non-integer preview_ttl_seconds', (r) => ((r['import-policy.json'] as { preview_ttl_seconds: number }).preview_ttl_seconds = 1.5), 'preview_ttl_seconds'],
   ['keys.json', 'a purpose missing', (r) => delete (r['keys.json'] as Record<string, unknown>).tombstone, 'tombstone'],
+  // Phase 3, work item 3.1 (D-098, D-102)
+  ['import-policy.json', 'max_rows of zero', (r) => ((r['import-policy.json'] as { max_rows: number }).max_rows = 0), 'max_rows'],
+  ['import-policy.json', 'max_file_bytes missing', (r) => delete (r['import-policy.json'] as Record<string, unknown>).max_file_bytes, 'max_file_bytes'],
+  ['public-limits.json', 'a route family missing', (r) => delete (r['public-limits.json'] as { per_ip: Record<string, unknown> }).per_ip.confirm, 'per_ip.confirm'],
+  ['public-limits.json', 'a zero window', (r) => ((r['public-limits.json'] as { per_token: { window_seconds: number } }).per_token.window_seconds = 0), 'per_token.window_seconds'],
+  ['public-limits.json', 'an unknown key', (r) => ((r['public-limits.json'] as Record<string, unknown>).per_user = { limit: 1, window_seconds: 1 }), ''],
 ];
+
+describe('3.1 public limits and import caps', () => {
+  it('public limits load as the template Limit shape, one per route family plus one per token', () => {
+    expect(Object.keys(OPTBOOK.publicLimits.perIp).sort()).toEqual(['confirm', 'preferences', 'unsubscribe']);
+    const raw = SHIPPED['public-limits.json'] as { per_token: { limit: number; window_seconds: number } };
+    expect(OPTBOOK.publicLimits.perToken).toEqual({ limit: raw.per_token.limit, windowMs: raw.per_token.window_seconds * 1000 });
+  });
+
+  it('import caps are present', () => {
+    expect(OPTBOOK.importPolicy.max_file_bytes).toBeGreaterThan(0);
+    expect(OPTBOOK.importPolicy.max_rows).toBeGreaterThan(0);
+  });
+});
 
 describe('2.1 each broken copy is refused with its file and field', () => {
   it.each(BREAKERS)('%s: %s', (file, _what, mutate, field) => {
