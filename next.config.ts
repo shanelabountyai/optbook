@@ -8,6 +8,14 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 ];
 
+// The share-page header set, for /s/ and for optbook's public consent pages (D-091): the token in the URL must never
+// leave in a Referer header, be indexed or be cached.
+const tokenPageHeaders = [
+  { key: 'Referrer-Policy', value: 'no-referrer' },
+  { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+  { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+];
+
 const config: NextConfig = {
   // The generated Prisma client and the pg driver stay on the server.
   serverExternalPackages: ['@prisma/client', 'pg'],
@@ -16,14 +24,11 @@ const config: NextConfig = {
     { source: '/:path*', headers: securityHeaders },
     // Share pages (spec §7c). Listed last, so its Referrer-Policy overrides the global one:
     // the token in the URL must never leave in a Referer header.
-    {
-      source: '/s/:path*',
-      headers: [
-        { key: 'Referrer-Policy', value: 'no-referrer' },
-        { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
-        { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
-      ],
-    },
+    { source: '/s/:path*', headers: tokenPageHeaders },
+    // optbook's public routes (work item 3.6): preferences, one-click unsubscribe, confirm. Listed after the global block.
+    { source: '/p/:path*', headers: tokenPageHeaders },
+    { source: '/u/:path*', headers: tokenPageHeaders },
+    { source: '/c/:path*', headers: tokenPageHeaders },
   ],
 };
 
