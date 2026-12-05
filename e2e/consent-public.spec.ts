@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { SCOPE_TEXT } from '@/lib/optbook/scope-block';
 import { PUBLIC_ROUTES } from '../tests/optbook/helpers/public-routes';
 import { counts, db, LIMITS, mainText, seedOrg, tamper, token } from './helpers-optbook';
@@ -12,14 +12,21 @@ const NEUTRAL = 'This link cannot be used Check that you opened the whole link f
 const BASE = `http://localhost:${process.env.PORT ?? 8400}`;
 const ip = (n: number) => ({ 'x-forwarded-for': `203.0.113.${n}` }); // TEST-NET-3 addresses, one bucket per test
 
-async function call(request: APIRequestContext, method: 'GET' | 'POST', path: string, headers: Record<string, string>) {
-  const r = method === 'GET' ? await request.get(path, { headers }) : await request.post(path, { headers: { ...headers, origin: BASE }, form: { c: 'email', 'p.email.newsletter': 'on' } });
-  return { status: r.status(), text: mainText(await r.text()), headers: r.headers() };
+/** A GET is opened in the browser (a page's 404 body is streamed, so its text is read from the rendered `main`); a POST
+ * is sent as a form from this site's origin and its own HTML is read. */
+async function call(page: Page, request: APIRequestContext, method: 'GET' | 'POST', path: string, headers: Record<string, string>) {
+  if (method === 'GET') {
+    await page.setExtraHTTPHeaders(headers);
+    const res = await page.goto(path);
+    return { status: res!.status(), text: (await page.locator('main').innerText()).replace(/\s+/g, ' ').trim() };
+  }
+  const r = await request.post(path, { headers: { ...headers, origin: BASE }, form: { c: 'email', 'p.email.newsletter': 'on' } });
+  return { status: r.status(), text: mainText(await r.text()) };
 }
 
 test('AC-c4: no public GET changes an optbook table or AuditEvent, for valid, expired and bad tokens of every scope', async ({ request }) => {
   const a = await seedOrg('c4');
-  const before = await counts();
+  const before = await counts(a.org);
   for (const route of PUBLIC_ROUTES.filter((r) => r.method === 'GET')) {
     for (const scope of route.scopes) {
       for (const t of [token(a.org, a.cid, scope), token(a.org, a.cid, scope, { expired: true }), tamper(token(a.org, a.cid, scope))]) {
@@ -28,13 +35,13 @@ test('AC-c4: no public GET changes an optbook table or AuditEvent, for valid, ex
       }
     }
   }
-  expect(await counts()).toEqual(before);
+  expect(await counts(a.org)).toEqual(before);
 });
 
-test('AC-c5: bad, malformed, unknown, other-org and erased tokens get 404 and the same visible text on every route', async ({ request }) => {
+test('AC-c5: bad, malformed, unknown, other-org and erased tokens get 404 and the same visible text on every route', async ({ page, request }) => {
   const a = await seedOrg('c5a');
   const b = await seedOrg('c5b');
-  const before = await counts();
+  const before = await counts(a.org, b.org);
   for (const route of PUBLIC_ROUTES) {
     const scope = route.scopes[0]!;
     const cases: [string, string][] = [
@@ -46,26 +53,26 @@ test('AC-c5: bad, malformed, unknown, other-org and erased tokens get 404 and th
       ['erased contact', token(a.org, a.erased, scope)],
     ];
     for (const [what, t] of cases) {
-      const r = await call(request, route.method, route.path(t), ip(20));
+      const r = await call(page, request, route.method, route.path(t), ip(20));
       expect(r.status, `${route.method} ${route.path('…')}: ${what}`).toBe(404);
       expect(r.text, `${route.method} ${route.path('…')}: ${what}`).toBe(NEUTRAL);
     }
   }
-  expect(await counts()).toEqual(before);
+  expect(await counts(a.org, b.org)).toEqual(before);
 });
 
-test('AC-c6: past the per-IP limit a POST gets 429 and a GET the too-many-requests page; another address still gets through', async ({ request }) => {
+test('AC-c6: past the per-IP limit a POST gets 429 and a GET the too-many-requests page; another address still gets through', async ({ page, request }) => {
   const a = await seedOrg('c6');
   const limit = LIMITS.per_ip.confirm!.limit;
   for (let i = 0; i < limit; i += 1) {
-    const r = await call(request, 'POST', `/c/${tamper(token(a.org, a.cid, 'confirm'))}/confirm`, ip(30));
+    const r = await call(page, request, 'POST', `/c/${tamper(token(a.org, a.cid, 'confirm'))}/confirm`, ip(30));
     expect(r.status).toBe(404);
   }
-  expect((await call(request, 'POST', `/c/${token(a.org, a.cid, 'confirm')}/confirm`, ip(30))).status).toBe(429);
-  const page = await call(request, 'GET', `/c/${token(a.org, a.cid, 'confirm')}`, ip(30));
-  expect(page.status).toBe(200);
-  expect(page.text).toBe('Too many requests Wait a few minutes and try again.');
-  expect((await call(request, 'GET', `/c/${token(a.org, a.cid, 'confirm')}`, ip(31))).text).toContain('Confirm your subscription');
+  expect((await call(page, request, 'POST', `/c/${token(a.org, a.cid, 'confirm')}/confirm`, ip(30))).status).toBe(429);
+  const limited = await call(page, request, 'GET', `/c/${token(a.org, a.cid, 'confirm')}`, ip(30));
+  expect(limited.status).toBe(200);
+  expect(limited.text).toBe('Too many requests Wait a few minutes and try again.');
+  expect((await call(page, request, 'GET', `/c/${token(a.org, a.cid, 'confirm')}`, ip(31))).text).toContain('Confirm your subscription');
 });
 
 test('the public families carry the share-page headers and the README scope block', async ({ page }) => {
@@ -92,6 +99,7 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   await expect(page.getByRole('heading', { name: 'Your message preferences', level: 1 })).toBeVisible();
   await page.getByRole('checkbox', { name: /Offers and promotions by email/ }).check();
   await page.getByRole('button', { name: 'Save my choices' }).click();
+  await expect(page).toHaveURL(/\?saved=1$/);
   await expect(page.getByRole('status')).toHaveText('Your choices are saved.');
   const afterSave = Number((await db.query('SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1', [a.org])).rows[0].n);
   expect(afterSave).toBeGreaterThan(before);

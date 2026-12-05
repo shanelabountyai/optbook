@@ -16,9 +16,10 @@ const WE01 = (JSON.parse(readFileSync('fixtures/golden/decisions.json', 'utf8'))
 
 export const OPTBOOK_TABLES = ['Contact', 'ContactIdentifier', 'ConsentEvent', 'DecisionRecord', 'SendLog', 'EvidenceSnapshot', 'ErasureRequest', 'ErasureTask', 'Tombstone', 'ImportBatch', 'ImportRow'];
 
-export async function counts(): Promise<Record<string, number>> {
+/** Row counts of the eleven optbook tables and AuditEvent for the given orgs (specs run in parallel workers). */
+export async function counts(...orgs: string[]): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
-  for (const t of [...OPTBOOK_TABLES, 'AuditEvent']) out[t] = Number((await db.query(`SELECT count(*)::int AS n FROM "${t}"`)).rows[0].n);
+  for (const t of [...OPTBOOK_TABLES, 'AuditEvent']) out[t] = Number((await db.query(`SELECT count(*)::int AS n FROM "${t}" WHERE "orgId" = ANY($1::uuid[])`, [orgs])).rows[0].n);
   return out;
 }
 
