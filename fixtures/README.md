@@ -8,7 +8,7 @@ On the `prd` branch this directory holds only this file. Phase 1 creates the fil
 
 1. **Never edit an expected value to make a test pass.** If the engine and a golden case disagree, stop and show the owner both derivations.
 2. To change a golden case: change `docs/optbook/DECISIONS.md` first, then the PRD table, then the fixture, in one pull request that says why.
-3. `npm run fixtures:check` must pass in CI: the decisions file matches the block in `docs/optbook/GOLDEN-DECISIONS.md` and its SHA-256, and nothing under `fixtures/` is modified or untracked after the tests run.
+3. `npm run fixtures:check` must pass in CI: the decisions and confirmations files match the blocks in `docs/optbook/GOLDEN-DECISIONS.md` and `GOLDEN-CONFIRMATIONS.md` and their SHA-256s, and nothing under `fixtures/` is modified or untracked after the tests run.
 
 ## Files
 
@@ -21,6 +21,7 @@ On the `prd` branch this directory holds only this file. Phase 1 creates the fil
 | `golden/erasure.json` | PRD §5d | ER-01 to ER-09 | Transcribed, including the fan-out policy values. |
 | `golden/import.json` and `import/im-sample.csv` | PRD §5e | IM-01 to IM-18 (19 rows) | The CSV is the block below, byte for byte. The JSON holds the ledger before the import, the tombstoned address, the mapping, the import time, the expected outcome, notes and events per row, and the summary counts. |
 | `golden/audit.json` | PRD §5f | AU-01 to AU-06 | Transcribed. AU-06's hash is a known-answer value. |
+| `golden/confirmations.json` | `docs/optbook/GOLDEN-CONFIRMATIONS.md` (the fenced JSON block) | CF-01 to CF-15 | Extracted byte for byte like the decisions file; SHA-256 checked by `fixtures:check`. Carries `RS-STRICT` v3, which the runner adds to the decisions config (D-145, D-150, D-157). |
 
 Each transcribed file has the shape `{ "schema": "optbook.golden.<name>/1", "cases": [ { "id", "title", "input", "expected" } ] }`. A test asserts the ids present in each file are exactly the ids listed above, so a case cannot be dropped quietly.
 
