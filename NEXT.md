@@ -29,7 +29,9 @@
 
 **Not verified:** anything about timing, load, or a real delivery (every send is a row or an audit row; every link a person "receives" is shown to an admin once). The sign-up proof of control is simulated: an admin who signs up an erased address can confirm it (D-155, in the README). The erasure-vs-confirm race is fixed by lock order and reasoned about, not tested deterministically.
 
-**Next (go = this):** Shane reviews and merges PR #9 when CI is green on both RLS legs. Then Phase 4 on `phase-4`, cut from `phase-3b` (D-141), starting with `PHASE-4-PLAN.md` revised for 3b. Model: Sonnet fits most of Phase 4 (seed and docs); Opus for anything that touches the engine.
+**CI on PR #9 (`b8bb3dc`):** `ci (off)` pass, `ci (enforce)` pass, `modules-removed` pass.
+
+**Next (go = this):** Shane reviews and merges PR #9 (CI green on both RLS legs). Then Phase 4 on `phase-4`, cut from `phase-3b` (D-141), starting with `PHASE-4-PLAN.md` revised for 3b. Model: Sonnet fits most of Phase 4 (seed and docs); Opus for anything that touches the engine.
 
 **Still yours:** the optbook row in saas-foundation `CLONES.md`; port 8400 in your port table.
 
