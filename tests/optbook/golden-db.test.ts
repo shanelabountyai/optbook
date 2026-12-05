@@ -19,7 +19,7 @@ import { orgKey } from '@/lib/optbook/keys';
 import { loadEvents } from '@/lib/optbook/ledger';
 import { sendFromRow } from '@/lib/optbook/repo';
 import { tombstoneMatch } from '@/lib/optbook/tombstones';
-import { CONFIG, decisionCase, loadGolden, subsetEqual } from '../consent/helpers/golden';
+import { CONFIG_V3, decisionCase, loadGolden, subsetEqual } from '../consent/helpers/golden';
 import { resetAuthTables } from '../helpers/auth';
 import { db, insertEvents, newOrg, rawContact, shuffled } from './helpers/db';
 
@@ -56,8 +56,8 @@ async function roundTrip(events: readonly ConsentEvent[], sends: readonly Send[]
 const decisions = loadGolden('decisions');
 
 describe('2.6 decisions WE-01..WE-35 through the database', () => {
-  it('the shipped configuration is the golden configuration', () => {
-    expect(OPTBOOK.config).toEqual(CONFIG);
+  it('the shipped configuration is the golden configuration (decisions plus RS-STRICT v3, D-150)', () => {
+    expect(OPTBOOK.config).toEqual(CONFIG_V3);
   });
 
   it.each(decisions.cases.map((c, i) => [c.id, c, i] as const))('%s', async (id, c, i) => {

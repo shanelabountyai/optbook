@@ -3,7 +3,7 @@ import { can } from '@/core/authz/permissions';
 import { ActionForm } from '@/core/ui/action-form';
 import { CHANNEL_LABEL, label, PURPOSE_LABEL } from '@/app/_optbook/labels';
 import { nowTs } from '@/lib/optbook/clock';
-import { pendingSignups } from '@/lib/optbook/signup';
+import { pendingSignups, SIGNUP_LIST_LIMIT } from '@/lib/optbook/signup';
 import { issueSignupLinkAction } from './actions';
 
 export const metadata = { title: 'Pending sign-ups' };
@@ -22,6 +22,7 @@ export default async function SignupsPage({ params }: { params: Promise<{ org: s
       <p>
         People who used the public sign-up form at <code>/j/{ctx.slug}</code> and have not confirmed. Nothing is delivered: an admin passes the link on, so the proof of control is simulated <strong>[legal review]</strong>. As of {at}.
       </p>
+      {rows.length === SIGNUP_LIST_LIMIT && <p>Showing the oldest {SIGNUP_LIST_LIMIT}; more are waiting.</p>}
       {rows.length === 0 ? (
         <p>No pending sign-ups.</p>
       ) : (

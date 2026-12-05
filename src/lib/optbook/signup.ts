@@ -3,6 +3,7 @@
 // nowhere) and the link is used, or the row expires. No consent event exists until the link confirms. The proof of
 // control is simulated: every "send" is an audit row, and the admin passes the link on (D-155). **[legal review]** (LR-7)
 import { randomUUID } from 'node:crypto';
+import { audit } from '@/core/audit';
 import { withOrg, type Tx } from '@/core/db/rls';
 import { knownAt, replay, suppressionInForce } from '@/lib/consent/ledger';
 import type { EventDraft, TokenPayload } from '@/lib/consent/schema';
@@ -11,7 +12,7 @@ import { lifetimeFor, verifyToken } from '@/lib/consent/tokens';
 import { OPTBOOK } from './config';
 import { createContactTx, normalizeAll } from './contacts';
 import { resubscribeTx } from './erasure';
-import { appendDraftsTx, asValue, loadEvents, orgAudit, Refusal, type Ctx, type Fail } from './ledger';
+import { appendDraftsTx, asValue, loadEvents, Refusal, type Ctx, type Fail } from './ledger';
 import { linkUrl, signFor } from './links';
 import { lockContacts } from './lock';
 import { listOrgIds, orgExists } from './orgs';
@@ -32,11 +33,21 @@ export async function createSignup(ctx: Ctx, args: { channel: string; identifier
   const n = normalizeAll([{ channel: args.channel, raw: args.identifier }]);
   if (!n.ok) return n;
   const expiresAt = addSeconds(at, lifetimeFor('confirm', OPTBOOK.tokenPolicy));
-  await withOrg(ctx, (tx) =>
-    tx.pendingSignup.create({ data: { orgId: ctx.orgId, channel: args.channel, purpose: args.purpose, identifier: n.value[0]!.value, status: 'pending', createdAt: at, expiresAt } }),
-  );
+  const key = { orgId: ctx.orgId, channel: args.channel, purpose: args.purpose, identifier: n.value[0]!.value };
+  // One pending row per (org, channel, identifier, purpose): a repeat only extends it, so repeats cannot pile up.
+  await withOrg(ctx, async (tx) => {
+    await lockContacts(tx, ctx.orgId, [identifierLock(args.channel, key.identifier)]);
+    const repeat = await tx.pendingSignup.updateMany({ where: { ...key, status: 'pending' }, data: { expiresAt } });
+    if (!repeat.count) await tx.pendingSignup.create({ data: { ...key, status: 'pending', createdAt: at, expiresAt } });
+  });
   return { ok: true };
 }
+
+/** The advisory-lock key for one identifier: serialises sign-ups and confirmations of the same address or number. */
+const identifierLock = (channel: string, value: string) => `id:${channel}:${value}`;
+
+/** The most rows the admin list shows at once (oldest first). */
+export const SIGNUP_LIST_LIMIT = 200;
 
 /** A pending, unexpired row, or null. */
 async function pendingRow(tx: Tx, orgId: string, id: string, at: string) {
@@ -82,8 +93,8 @@ export async function issueSignupLink(ctx: Ctx, signupId: string, userId: string
     }
     const token = signFor(orgId, { contactId: row.id, scope: 'confirm', channel: row.channel, purpose: row.purpose, messageId: randomUUID() }, at);
     const target = { targetType: 'pending_signup', targetId: row.id };
-    await orgAudit({ orgId, userId }, 'optbook.send.mock', { ...target, data: { channel: row.channel, purpose: 'transactional', confirms: row.purpose, signup: true } });
-    await orgAudit({ orgId, userId }, 'optbook.link.issued', { ...target, data: { scope: 'confirm', channel: row.channel, purpose: row.purpose } });
+    await audit({ orgId, userId }, 'optbook.send.mock', { ...target, data: { channel: row.channel, purpose: 'transactional', confirms: row.purpose, signup: true } }, tx);
+    await audit({ orgId, userId }, 'optbook.link.issued', { ...target, data: { scope: 'confirm', channel: row.channel, purpose: row.purpose } }, tx);
     return { ok: true as const, url: linkUrl('confirm', token) };
   });
 }
@@ -131,7 +142,12 @@ export async function confirmSignup(token: string, at: string): Promise<SignupCo
       const row = await pendingRow(tx, orgId, p.cid, at); // confirmed or expired since resolving
       if (!row || row.channel !== p.ch) return NEUTRAL;
       const ids = [{ channel: row.channel, value: row.identifier }];
-      const h = await holder(tx, orgId, row.channel, row.identifier, at);
+      // Lock the identifier, then the holder's contact, and only then read its state: an erasure request takes the
+      // contact lock, so one committed before this point is seen and one after it waits (review should-fix 1).
+      await lockContacts(tx, orgId, [identifierLock(row.channel, row.identifier)]);
+      const found = await holder(tx, orgId, row.channel, row.identifier, at);
+      if (found) await lockContacts(tx, orgId, [found.contactId]);
+      const h = found && (await holder(tx, orgId, row.channel, row.identifier, at));
       let out: SignupConfirmed;
       if (h && h.state.erasure.requested !== null && h.state.erasure.completed === null) return NEUTRAL;
       if (!h && (await matchingTombstones(tx, orgId, ids)).length) {
@@ -154,7 +170,8 @@ export async function confirmSignup(token: string, at: string): Promise<SignupCo
         if (!a.ok) throw new Refusal(a.error);
         out = { ok: true, contactId, branch: h ? 'existing' : 'created' };
       }
-      await tx.pendingSignup.update({ where: { id: row.id }, data: { status: 'confirmed', identifier: null, confirmedAt: at, contactId: out.contactId } });
+      const done = await tx.pendingSignup.updateMany({ where: { orgId, id: row.id, status: 'pending' }, data: { status: 'confirmed', identifier: null, confirmedAt: at, contactId: out.contactId } });
+      if (!done.count) throw new Refusal('NOT_PENDING'); // expired by the cron meanwhile: roll everything back
       return out;
     }),
   );
@@ -172,7 +189,7 @@ export async function expireSignups(at: string): Promise<{ expired: number }> {
 
 /** The admin list (D-137): pending rows with a masked identifier, oldest first. */
 export async function pendingSignups(ctx: Ctx, at: string) {
-  const rows = await withOrg(ctx, (tx) => tx.pendingSignup.findMany({ where: { orgId: ctx.orgId, status: 'pending', expiresAt: { gt: at } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }), { atomic: false });
+  const rows = await withOrg(ctx, (tx) => tx.pendingSignup.findMany({ where: { orgId: ctx.orgId, status: 'pending', expiresAt: { gt: at } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: SIGNUP_LIST_LIMIT }), { atomic: false });
   return rows.map((r) => ({ id: r.id, channel: r.channel, purpose: r.purpose, masked: maskIdentifier(r.identifier ?? ''), createdAt: r.createdAt, ageSeconds: toEpoch(at) - toEpoch(r.createdAt) }));
 }
 

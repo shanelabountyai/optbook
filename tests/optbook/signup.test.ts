@@ -57,6 +57,29 @@ describe('3b.8 createSignup', () => {
   });
 });
 
+describe('3b.11 review fixes', () => {
+  it('a repeat sign-up for the same channel, address and topic extends the one pending row instead of adding another', async () => {
+    const { ctx, orgId } = await newOrg();
+    await signup(ctx, ADDR, T);
+    await signup(ctx, ` ${ADDR.toUpperCase()}`, '2026-11-22T10:00:00Z');
+    const rows = await db.pendingSignup.findMany({ where: { orgId } });
+    expect(rows.map((r) => [r.createdAt, r.expiresAt])).toEqual([[T, '2026-11-29T10:00:00Z']]);
+    expect(await createSignup(ctx, { channel: 'email', identifier: ADDR, purpose: 'promotional' }, T)).toEqual({ ok: true });
+    expect(await count('PendingSignup', `"orgId" = $1::uuid`, orgId)).toBe(2); // another topic is its own row
+  });
+  it('two confirmations of one new address at once: one contact, both rows confirmed, no error', async () => {
+    const { ctx, orgId } = await newOrg();
+    await createSignup(ctx, { channel: 'email', identifier: ADDR, purpose: 'newsletter' }, T);
+    await createSignup(ctx, { channel: 'email', identifier: ADDR, purpose: 'promotional' }, T);
+    const ids = (await db.pendingSignup.findMany({ where: { orgId }, orderBy: { purpose: 'asc' } })).map((r) => r.id);
+    const tokens = await Promise.all(ids.map((id) => link(ctx, id)));
+    const results = await Promise.all(tokens.map((t) => confirmSignup(t, LATER)));
+    expect(results.map((r) => ('branch' in r ? r.branch : 'neutral')).sort()).toEqual(['created', 'existing']);
+    expect(await count('Contact', `"orgId" = $1::uuid`, orgId)).toBe(1);
+    expect(await count('PendingSignup', `"orgId" = $1::uuid AND status = 'confirmed'`, orgId)).toBe(2);
+  });
+});
+
 describe('3b.8 issueSignupLink', () => {
   it.each(['complaint', 'hard_bounce'] as const)('refuses SIGNUP_SUPPRESSED for a live contact with a %s on the channel', async (kind) => {
     const { ctx, orgId } = await newOrg();
