@@ -71,6 +71,7 @@ describe('3.9 reports', () => {
     expect(html).toContain('2026-11-20T15:00:00Z');
     expect(html).toContain('PURPOSE_OPT_OUT');
     expect(html).toContain('WE-27-e5');
+    expect(html).toContain('Known limit (D-155)');
   });
 });
 

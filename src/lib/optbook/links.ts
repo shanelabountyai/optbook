@@ -101,7 +101,9 @@ export async function requestConfirmation(
   if (pending === 'UNKNOWN_CONTACT') return { ok: false, error: 'UNKNOWN_CONTACT' };
   if (!pending) return { ok: false, error: 'NOT_PENDING' };
   const messageId = randomUUID();
-  const sent = await sendMessage(ctx, { contactId: args.contactId, channel: args.channel, purpose: 'transactional', messageId }, at);
+  // D-145: the send names the pair it confirms, so a rule set's confirmation_exempt_from can apply; it is stored in
+  // the decision's inputs and re-derived by proof (D-154).
+  const sent = await sendMessage(ctx, { contactId: args.contactId, channel: args.channel, purpose: 'transactional', confirms: args.purpose, messageId }, at);
   if (!sent.ok) return sent;
   await orgAudit({ orgId, userId }, 'optbook.send.mock', { targetType: 'contact', targetId: args.contactId, data: { channel: args.channel, purpose: 'transactional', outcome: sent.decision.outcome, decisionId: sent.decisionId } });
   if (sent.decision.outcome !== 'allow') return { ok: true, decisionId: sent.decisionId, decision: sent.decision, url: null };
