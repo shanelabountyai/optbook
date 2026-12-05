@@ -9,10 +9,10 @@ import { compareEvents, factValue, knownAt, replay } from '@/lib/consent/ledger'
 import { preferenceView, type PreferenceView } from '@/lib/consent/preferences';
 import { selectRuleSet } from '@/lib/consent/ruleset';
 import type { ConsentEvent } from '@/lib/consent/schema';
-import { toEpoch } from '@/lib/consent/time';
+import { addSeconds, toEpoch } from '@/lib/consent/time';
 import { OPTBOOK } from './config';
 import { contactExists, loadEvents, type Ctx } from './ledger';
-import { proofFromRow, sendFromRow, taskFromRow } from './repo';
+import { draftsFromJson, proofFromRow, sendFromRow, taskFromRow } from './repo';
 import { UUID } from './public';
 import { recentSends } from './send';
 import { tombstoneMatchAt } from './tombstones';
@@ -318,4 +318,86 @@ export async function findByIdentifier(ctx: Ctx, channel: string, value: string)
 export async function contactInOrg(ctx: Ctx, contactId: string): Promise<boolean> {
   if (!UUID.test(contactId)) return false;
   return withOrg(ctx, (tx) => contactExists(tx, ctx.orgId, contactId), READ);
+}
+
+export type BatchSummary = { id: string; sourceLabel: string; importTime: string; status: string; summary: Record<string, number>; supersededById: string | null; createdAt: Date };
+
+/** Import batches, newest first (AC-e6). */
+export async function importBatches(ctx: Ctx): Promise<BatchSummary[]> {
+  const rows = await withOrg(
+    ctx,
+    (tx) =>
+      tx.importBatch.findMany({
+        where: { orgId: ctx.orgId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        take: 200,
+        select: { id: true, sourceLabel: true, importTime: true, status: true, summary: true, supersededById: true, createdAt: true },
+      }),
+    READ,
+  );
+  return rows.map((r) => ({ ...r, summary: r.summary as Record<string, number> }));
+}
+
+export type BatchRow = {
+  id: string;
+  rowNumber: number;
+  outcome: string;
+  reason: string | null;
+  notes: string[];
+  planned: { type: string; channel: string | null; purpose: string | null; occurred_at: string }[];
+  held: { type: string; channel: string | null; purpose: string | null; occurred_at: string }[];
+  resolution: string | null;
+  resolvedAt: string | null;
+};
+
+/** One batch with every stored row (no cell of the file: D-066, D-105), optionally filtered by outcome. */
+export async function importBatchPage(ctx: Ctx, batchId: string, outcome?: string): Promise<{ batch: BatchSummary & { previewExpiresAt: string }; rows: BatchRow[] } | null> {
+  if (!UUID.test(batchId)) return null;
+  return withOrg(
+    ctx,
+    async (tx) => {
+      const b = await tx.importBatch.findFirst({
+        where: { orgId: ctx.orgId, id: batchId },
+        select: { id: true, sourceLabel: true, importTime: true, status: true, summary: true, supersededById: true, createdAt: true },
+      });
+      if (!b) return null;
+      const rows = await tx.importRow.findMany({ where: { orgId: ctx.orgId, batchId, ...(outcome ? { outcome } : {}) }, orderBy: { rowNumber: 'asc' } });
+      const brief = (v: unknown) => draftsFromJson(v as never).map((d) => ({ type: d.type, channel: d.channel, purpose: d.purpose, occurred_at: d.occurred_at }));
+      return {
+        batch: { ...b, summary: b.summary as Record<string, number>, previewExpiresAt: addSeconds(b.importTime, OPTBOOK.importPolicy.preview_ttl_seconds) },
+        rows: rows.map((r) => ({ id: r.id, rowNumber: r.rowNumber, outcome: r.outcome, reason: r.reason, notes: r.notes, planned: brief(r.drafts), held: brief(r.heldDrafts), resolution: r.resolution, resolvedAt: r.resolvedAt })),
+      };
+    },
+    READ,
+  );
+}
+
+/** The CSV a person downloads for a batch (D-105): row number, outcome, reason, notes and planned events, never a cell. */
+export function batchCsv(rows: BatchRow[]): string {
+  const cell = (v: string) => {
+    const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const events = (xs: BatchRow['planned']) => xs.map((d) => [d.type, d.channel, d.purpose, d.occurred_at].filter(Boolean).join(' ')).join('; ');
+  const lines = [['row', 'outcome', 'reason', 'notes', 'planned_events', 'held_events', 'resolution'].join(',')];
+  for (const r of rows) lines.push([String(r.rowNumber), r.outcome, r.reason ?? '', r.notes.join(' '), events(r.planned), events(r.held), r.resolution ?? ''].map(cell).join(','));
+  return `${lines.join('\r\n')}\r\n`;
+}
+
+/** The batch's id and status when it is this org's, or null. */
+export async function batchInOrg(ctx: Ctx, batchId: string): Promise<{ id: string; status: string; importTime: string } | null> {
+  if (!UUID.test(batchId)) return null;
+  return withOrg(ctx, (tx) => tx.importBatch.findFirst({ where: { orgId: ctx.orgId, id: batchId }, select: { id: true, status: true, importTime: true } }), READ);
+}
+
+/** The row's batch id when the row is this org's, or null. */
+export async function rowInOrg(ctx: Ctx, rowId: string): Promise<{ batchId: string } | null> {
+  if (!UUID.test(rowId)) return null;
+  return withOrg(ctx, (tx) => tx.importRow.findFirst({ where: { orgId: ctx.orgId, id: rowId }, select: { batchId: true } }), READ);
+}
+
+/** The task's request when the task is this org's, or null. */
+export async function taskInOrg(ctx: Ctx, taskId: string): Promise<{ requestId: string } | null> {
+  if (!UUID.test(taskId)) return null;
+  return withOrg(ctx, (tx) => tx.erasureTask.findFirst({ where: { orgId: ctx.orgId, id: taskId }, select: { requestId: true } }), READ);
 }

@@ -1,0 +1,123 @@
+import Link from 'next/link';
+import { requireOrg } from '@/core/authz/guards';
+import { CHANNEL_LABEL, label, PURPOSE_LABEL } from '@/app/_optbook/labels';
+import { REASON_ORDER } from '@/lib/consent/schema';
+import { isTimestamp } from '@/lib/consent/time';
+import { nowTs } from '@/lib/optbook/clock';
+import { OPTBOOK } from '@/lib/optbook/config';
+import { checkAudience } from '@/lib/optbook/views';
+import { fill, REASON_WORDS } from '@/lib/optbook/words';
+
+export const metadata = { title: 'Eligibility check' };
+
+const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
+
+// The eligibility checker (PRD §2 campaign builder, D-100, D-125): a GET form, because a check stores nothing and
+// writes nothing. Counts by outcome and by reason, the sentence for each reason, and the contacts behind each count.
+export default async function CheckPage({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const ctx = await requireOrg((await params).org);
+  const q = await searchParams;
+  const { catalog } = OPTBOOK.config;
+  const channel = one(q.channel);
+  const purpose = one(q.purpose);
+  const at = one(q.at) ?? nowTs();
+  const ids = (one(q.ids) ?? '')
+    .split(/[\s,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 1000);
+  const asked = !!(channel && purpose);
+  const badTime = asked && !isTimestamp(at);
+  const r = asked && !badTime ? await checkAudience(ctx, { contactIds: ids.length ? ids : undefined, message: { channel: channel!, purpose: purpose! }, at }) : null;
+  const contacts = (xs: string[]) => (
+    <details>
+      <summary>{xs.length} contact{xs.length === 1 ? '' : 's'}</summary>
+      <ul>
+        {xs.map((id) => (
+          <li key={id}>
+            <Link href={`/o/${ctx.slug}/contacts/${id}`}>{id}</Link>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+  return (
+    <main>
+      <h1>Eligibility check</h1>
+      <p>Who in an audience could get a message at a given time, and why not. Nothing is stored or sent.</p>
+      <form method="get" action={`/o/${ctx.slug}/check`}>
+        <label htmlFor="k-channel">Channel</label>{' '}
+        <select id="k-channel" name="channel" defaultValue={channel ?? catalog.channels[0]}>
+          {catalog.channels.map((c) => (
+            <option key={c} value={c}>
+              {label(CHANNEL_LABEL, c)}
+            </option>
+          ))}
+        </select>{' '}
+        <label htmlFor="k-purpose">Purpose</label>{' '}
+        <select id="k-purpose" name="purpose" defaultValue={purpose ?? Object.keys(catalog.purposes)[0]}>
+          {Object.keys(catalog.purposes).map((p) => (
+            <option key={p} value={p}>
+              {label(PURPOSE_LABEL, p)}
+            </option>
+          ))}
+        </select>{' '}
+        <label htmlFor="k-at">Time (YYYY-MM-DDTHH:MM:SSZ)</label> <input id="k-at" name="at" defaultValue={at} />
+        <p>
+          <label htmlFor="k-ids">Contact ids, one per line (leave empty for the whole org)</label>
+          <br />
+          <textarea id="k-ids" name="ids" rows={4} cols={60} defaultValue={ids.join('\n')} />
+        </p>
+        <button type="submit">Check</button>
+      </form>
+      {badTime && <p role="alert">Write the time as YYYY-MM-DDTHH:MM:SSZ.</p>}
+      {r && !r.ok && <p role="alert">Cannot check that message: {r.error}.</p>}
+      {r && r.ok && (
+        <section aria-labelledby="result-h">
+          <h2 id="result-h">
+            {r.checked} checked: {r.outcomes.allow.length} allowed, {r.outcomes.deny.length} denied, {r.noIdentifier.length} with no identifier on {channel}
+          </h2>
+          <h3>Allowed</h3>
+          {contacts(r.outcomes.allow)}
+          <h3>Denied</h3>
+          {contacts(r.outcomes.deny)}
+          <h3>No identifier on this channel</h3>
+          {contacts(r.noIdentifier)}
+          {r.unknown.length > 0 && (
+            <>
+              <h3>Not found in this org</h3>
+              <ul>
+                {r.unknown.map((id) => (
+                  <li key={id}>{id}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <h3>By reason</h3>
+          {REASON_ORDER.filter((code) => r.reasons[code]).length === 0 ? (
+            <p>No reasons applied.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Reason</th>
+                  <th scope="col">What it means</th>
+                  <th scope="col">Contacts</th>
+                </tr>
+              </thead>
+              <tbody>
+                {REASON_ORDER.filter((code) => r.reasons[code]).map((code) => (
+                  <tr key={code}>
+                    <th scope="row">{code}</th>
+                    <td>{fill(REASON_WORDS[code], { at, channel, purpose, event: 'the event on the contact page' })}</td>
+                    <td>{contacts(r.reasons[code]!)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}

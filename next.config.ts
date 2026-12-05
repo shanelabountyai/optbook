@@ -20,6 +20,9 @@ const config: NextConfig = {
   // The generated Prisma client and the pg driver stay on the server.
   serverExternalPackages: ['@prisma/client', 'pg'],
   poweredByHeader: false,
+  // Set explicitly (D-107, D-098): optbook's import upload is a server action carrying the file as text, and
+  // config/optbook/import-policy.json's max_file_bytes sits below this limit with room for the form's overhead.
+  experimental: { serverActions: { bodySizeLimit: '1mb' } },
   headers: async () => [
     { source: '/:path*', headers: securityHeaders },
     // Share pages (spec §7c). Listed last, so its Referrer-Policy overrides the global one:

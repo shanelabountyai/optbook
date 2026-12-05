@@ -9,7 +9,9 @@ import * as contactsActions from '@/app/o/[org]/contacts/actions';
 import { allTables, resetAuthTables, signInAs } from '../helpers/auth';
 import { addMember, makeOrg } from '../helpers/org';
 import { seedApp } from '../fixtures/app';
-import { MEMBER_REFUSED_EXTRA } from './helpers/admin-roles-extra';
+import * as batchActions from '@/app/o/[org]/imports/[id]/actions';
+import * as importActions from '@/app/o/[org]/imports/actions';
+import * as erasureActions from '@/app/o/[org]/erasure/actions';
 
 beforeEach(resetAuthTables);
 
@@ -34,7 +36,7 @@ async function refusedAsMember(act: Act, input: unknown, slug: string) {
   expect(await snapshot()).toBe(before);
 }
 
-describe('3.7/3.8 a member cannot use any admin action', () => {
+describe('3.7/3.8 a member cannot use any admin action (commit, discard, resolve and requeue included)', () => {
   it('every org.update action refuses role member and changes nothing', async () => {
     const org = await makeOrg(`roles-${randomUUID().slice(0, 6)}`);
     const owner = await addMember(org.id, 'owner', 'owner-roles@example.test');
@@ -50,7 +52,11 @@ describe('3.7/3.8 a member cannot use any admin action', () => {
       ['issueContactLink', contactActions.issueContactLink as Act, { contactId, scope: 'preferences', channel: 'email' }],
       ['requestContactConfirmation', contactActions.requestContactConfirmation as Act, { contactId, channel: 'email', purpose: 'newsletter' }],
       ['requestContactErasure', contactActions.requestContactErasure as Act, { contactId, confirmation: contactId }],
-      ...MEMBER_REFUSED_EXTRA(refs),
+      ['uploadImport', importActions.uploadImport as Act, { csv: 'email,topic,status,date\nm@example.com,newsletter,subscribed,2026-01-01\n', sourceLabel: 's', identifierColumn: 'email', channelConstant: 'email', purposeColumn: 'topic', statusColumn: 'status', dateColumn: 'date', dateFormat: 'iso' }],
+      ['commitBatch', batchActions.commitBatch as Act, { batchId: refs.importBatch }],
+      ['discardBatch', batchActions.discardBatch as Act, { batchId: refs.importBatch }],
+      ['resolveHold', batchActions.resolveHold as Act, { rowId: refs.importRow, decision: 'decline', note: '' }],
+      ['requeueErasureTask', erasureActions.requeueErasureTask as Act, { taskId: refs.erasureTask }],
     ];
     for (const [name, act, input] of cases) {
       await refusedAsMember(act, input, org.slug).catch((e) => {
