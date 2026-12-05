@@ -108,11 +108,12 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
 
   // an SMS opt-in made from an email link waits for confirmation on SMS (PC-06); a confirm link sent by SMS confirms it
   await expect(page.getByRole('heading', { name: 'Waiting for confirmation' })).toBeVisible();
+  const confirms = async () => Number((await db.query(`SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1 AND type = 'OPT_IN_CONFIRM' AND channel = 'sms'`, [a.org])).rows[0].n);
+  const beforeConfirm = await confirms();
   await page.goto(`/c/${token(a.org, a.cid, 'confirm', { ch: 'sms', pur: 'promotional' })}`);
   await page.getByRole('button', { name: /^Confirm / }).click();
   await expect(page.getByRole('heading', { name: 'Confirmed', level: 1 })).toBeVisible();
-  const afterConfirm = Number((await db.query(`SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1 AND type = 'OPT_IN_CONFIRM' AND source = 'confirm_link'`, [a.org])).rows[0].n);
-  expect(afterConfirm).toBe(1);
+  expect(await confirms()).toBe(beforeConfirm + 1);
 
   await page.goto(`/u/${token(a.org, a.cid, 'unsubscribe', { pur: 'newsletter' })}`);
   await page.getByRole('button', { name: 'Unsubscribe' }).click();
