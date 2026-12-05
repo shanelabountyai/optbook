@@ -27,10 +27,32 @@ describe('2.1 shipped configuration', () => {
   it('catalog, region map and rule sets deep-equal the golden configuration (D-070)', () => {
     expect(OPTBOOK.config.catalog).toEqual(golden.catalog);
     expect(OPTBOOK.config.region_map).toEqual(golden.region_map);
-    expect(OPTBOOK.config.rule_sets).toEqual(golden.rule_sets);
+    // D-150: the shipped rule sets are the decisions file's plus the confirmations file's RS-STRICT v3.
+    const ruleSets = [...golden.rule_sets, ...loadGolden('confirmations').rule_sets_added];
+    expect(OPTBOOK.config.rule_sets).toEqual(ruleSets);
     expect(SHIPPED['catalog.json']).toStrictEqual(golden.catalog);
     expect(SHIPPED['region-map.json']).toStrictEqual(golden.region_map);
-    expect(SHIPPED['rule-sets.json']).toStrictEqual(golden.rule_sets);
+    expect(SHIPPED['rule-sets.json']).toStrictEqual(ruleSets);
+  });
+
+  it('RS-STRICT v3 (D-150) takes effect after every golden decision, audit and erasure time, and equals v2 for preferences', () => {
+    const strict = OPTBOOK.config.rule_sets.filter((r) => r.id === 'RS-STRICT');
+    const v2 = strict.find((r) => r.version === 2)!;
+    const v3 = strict.find((r) => r.version === 3)!;
+    expect(v3.effective_from).toBe('2026-12-04T00:00:00Z');
+    expect(v3.confirmation_exempt_from).toEqual({ sms: ['CHANNEL_OPT_OUT'] });
+    const ats: string[] = [];
+    const walk = (v: unknown, key = ''): void => {
+      if (typeof v === 'string' && (key === 'at' || key === 'status_at') && /^\d{4}-/.test(v)) ats.push(v);
+      else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+      else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+    };
+    for (const f of ['decisions', 'audit', 'erasure']) walk(loadGolden(f));
+    expect(ats.length).toBeGreaterThan(40);
+    expect(ats.every((at) => at < v3.effective_from)).toBe(true);
+    // The preference engine reads lawful_basis, double_opt_in and one_click (pairStatus, oneClick): unchanged.
+    const same = (r: typeof v2) => ({ ...r, version: 0, effective_from: '', confirmation_exempt_from: undefined });
+    expect(same(v3)).toEqual(same(v2));
   });
 
   it('the status vocabulary deep-equals the engine default', () => {
