@@ -115,6 +115,7 @@ model Org {
   optbookTombstones Tombstone[] // app
   optbookImportBatches ImportBatch[] // app
   optbookImportRows ImportRow[] // app
+  optbookPendingSignups PendingSignup[] // app
 }
 
 model Membership {

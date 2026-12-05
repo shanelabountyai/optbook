@@ -12,6 +12,7 @@ import { seedApp } from '../fixtures/app';
 import * as batchActions from '@/app/o/[org]/imports/[id]/actions';
 import * as importActions from '@/app/o/[org]/imports/actions';
 import * as erasureActions from '@/app/o/[org]/erasure/actions';
+import * as signupActions from '@/app/o/[org]/signups/actions';
 
 beforeEach(resetAuthTables);
 
@@ -57,6 +58,7 @@ describe('3.7/3.8 a member cannot use any admin action (commit, discard, resolve
       ['discardBatch', batchActions.discardBatch as Act, { batchId: refs.importBatch }],
       ['resolveHold', batchActions.resolveHold as Act, { rowId: refs.importRow, decision: 'decline', note: '' }],
       ['requeueErasureTask', erasureActions.requeueErasureTask as Act, { taskId: refs.erasureTask }],
+      ['issueSignupLinkAction', signupActions.issueSignupLinkAction as Act, { signupId: refs.pendingSignup }],
     ];
     for (const [name, act, input] of cases) {
       await refusedAsMember(act, input, org.slug).catch((e) => {

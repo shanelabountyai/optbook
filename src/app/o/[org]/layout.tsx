@@ -13,7 +13,7 @@ export default async function OrgLayout({ children, params }: { children: React.
       <nav aria-label="Org">
         <strong>{org.name}</strong> · <Link href={base}>Home</Link>
         {/* optbook (work item 3.9) */}
-        {' · '}<Link href={`${base}/contacts`}>Contacts</Link> · <Link href={`${base}/check`}>Eligibility check</Link> · <Link href={`${base}/imports`}>Imports</Link> · <Link href={`${base}/erasure`}>Erasure queue</Link> · <Link href={`${base}/rules`}>Rule sets</Link> · <Link href={`${base}/reports`}>Reports</Link>
+        {' · '}<Link href={`${base}/contacts`}>Contacts</Link> · <Link href={`${base}/check`}>Eligibility check</Link> · <Link href={`${base}/imports`}>Imports</Link> · <Link href={`${base}/signups`}>Sign-ups</Link> · <Link href={`${base}/erasure`}>Erasure queue</Link> · <Link href={`${base}/rules`}>Rule sets</Link> · <Link href={`${base}/reports`}>Reports</Link>
         {' · '}<Link href={`${base}/projects`}>Projects</Link> · <Link href={`${base}/settings/members`}>Members</Link>
         {can(ctx.role, 'audit.read') && <> · <Link href={`${base}/settings/audit`}>Audit log</Link> · <Link href={`${base}/settings/security`}>Security</Link></>}
         {ctx.role === 'owner' && <> · <Link href={`${base}/settings/sso`}>SSO</Link></>} {/* sso */}

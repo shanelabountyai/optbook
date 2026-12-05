@@ -90,6 +90,8 @@ export const RuleSetSchema = z.object({
   }),
   frequency: z.object({ window_days: int.min(1), max_marketing_sends: z.record(z.string(), int.min(0)) }),
   transactional_exempt_from: z.record(z.string(), z.array(z.enum(REASON_ORDER))),
+  /** D-145: reasons a confirmation of a pending pair may also bypass, per channel. Only CHANNEL_OPT_OUT is allowed. */
+  confirmation_exempt_from: z.record(z.string(), z.array(z.enum(REASON_ORDER))).optional(),
   erasure: z.object({ sla_days: int.min(1) }),
   one_click: z.object({ scope: z.enum(['channel', 'purpose', 'global']) }),
 });

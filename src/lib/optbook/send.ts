@@ -3,7 +3,7 @@
 // Nothing is ever sent anywhere: the adapters only write rows.
 import { withOrg, type Tx } from '@/core/db/rls';
 import { makeProofRecord } from '@/lib/consent/audit';
-import { checkMessage, decide, type Decision, type DecisionInput } from '@/lib/consent/decide';
+import { checkMessage, decide, type Decision, type DecisionInput, type Message } from '@/lib/consent/decide';
 import { normalizeIdentifier } from '@/lib/consent/identity';
 import { pairView, replay } from '@/lib/consent/ledger';
 import { marketingPurposes, type EventDraft } from '@/lib/consent/schema';
@@ -20,7 +20,7 @@ import { tombstoneMatch } from './tombstones';
 /** One mock adapter per catalog channel, by name. A channel with no adapter is a configuration bug and throws. */
 const ADAPTERS: Readonly<Record<string, typeof sendEmail>> = { email: sendEmail, sms: sendSms };
 
-export type SendError = 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' | 'UNKNOWN_CONTACT' | 'NO_IDENTIFIER';
+export type SendError = 'UNKNOWN_CHANNEL' | 'UNKNOWN_PURPOSE' | 'BAD_CONFIRMS' | 'UNKNOWN_CONTACT' | 'NO_IDENTIFIER';
 export type SendResult = { ok: true; decisionId: string; decision: Decision; sendLogId: string | null };
 
 /** The contact's sends within the longest frequency window before `at` (`at - window < sent_at <= at`). */
@@ -36,10 +36,12 @@ export async function recentSends(tx: Tx, orgId: string, contactId: string, at: 
 
 export async function sendMessage(
   ctx: Ctx,
-  msg: { contactId: string; channel: string; purpose: string; messageId?: string | null },
+  msg: { contactId: string; channel: string; purpose: string; confirms?: string; messageId?: string | null },
   at: string,
 ): Promise<SendResult | Fail<SendError>> {
-  const bad = checkMessage({ channel: msg.channel, purpose: msg.purpose }, OPTBOOK.config);
+  // D-154: `confirms` is in the message only when given, so every other message fingerprints as before.
+  const message: Message = msg.confirms === undefined ? { channel: msg.channel, purpose: msg.purpose } : { channel: msg.channel, purpose: msg.purpose, confirms: msg.confirms };
+  const bad = checkMessage(message, OPTBOOK.config);
   if (bad) return { ok: false, error: bad }; // D-047: no decision is stored for a malformed message
   return asValue<SendResult, SendError>(() =>
     withOrg(ctx, async (tx) => {
@@ -50,7 +52,7 @@ export async function sendMessage(
       if (!identifier) throw new Refusal('NO_IDENTIFIER');
       const input: DecisionInput = {
         at,
-        message: { channel: msg.channel, purpose: msg.purpose },
+        message,
         events: await loadEvents(tx, orgId, msg.contactId),
         recent_sends: await recentSends(tx, orgId, msg.contactId, at),
         tombstone_match: await tombstoneMatch(tx, orgId, msg.contactId),

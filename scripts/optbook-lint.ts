@@ -112,6 +112,7 @@ export const OPTBOOK_APP_DIRS = [
   'src/app/o/[org]/erasure',
   'src/app/o/[org]/rules',
   'src/app/o/[org]/reports',
+  'src/app/o/[org]/signups',
 ];
 
 export function run(root = '.'): { files: number; findings: Finding[] } {

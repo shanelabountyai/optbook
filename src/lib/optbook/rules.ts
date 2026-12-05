@@ -4,7 +4,7 @@ import type { RuleSet } from '@/lib/consent/schema';
 import { OPTBOOK } from './config';
 
 /** The fields PRD §4.5 marks **[legal review]** (and every field under them). */
-export const LEGAL_REVIEW_FIELDS = ['lawful_basis', 'double_opt_in.required_channels', 'quiet_hours', 'transactional_exempt_from', 'erasure.sla_days', 'one_click.scope'] as const;
+export const LEGAL_REVIEW_FIELDS = ['lawful_basis', 'double_opt_in.required_channels', 'quiet_hours', 'transactional_exempt_from', 'confirmation_exempt_from', 'erasure.sla_days', 'one_click.scope'] as const;
 
 export type RuleRow = { field: string; value: string; legalReview: boolean };
 

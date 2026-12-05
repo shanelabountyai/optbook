@@ -71,6 +71,7 @@ describe('3.9 reports', () => {
     expect(html).toContain('2026-11-20T15:00:00Z');
     expect(html).toContain('PURPOSE_OPT_OUT');
     expect(html).toContain('WE-27-e5');
+    expect(html).toContain('Known limit (D-155)');
   });
 });
 
@@ -79,7 +80,7 @@ describe('3.9 no new page names a statute, regulator or carrier rule', () => {
     const files = [
       ...globSync('src/app/(consent)/**/*.{ts,tsx}'),
       ...globSync('src/app/_optbook/**/*.{ts,tsx}'),
-      ...globSync('src/app/o/[[]org]/{contacts,check,imports,erasure,rules,reports}/**/*.{ts,tsx}'),
+      ...globSync('src/app/o/[[]org]/{contacts,check,imports,erasure,rules,reports,signups}/**/*.{ts,tsx}'),
       'src/app/o/[org]/layout.tsx',
       'src/app/o/[org]/page.tsx',
       'src/app/layout.tsx',

@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { audit } from '@/core/audit';
+import { orgAudit } from '@/lib/optbook/ledger';
 import { orgAction, ref } from '@/core/authz/action';
 import { ownTask } from '@/app/_optbook/guards';
 import { nowTs } from '@/lib/optbook/clock';
@@ -12,7 +12,7 @@ export const requeueErasureTask = orgAction('org.update', z.object({ taskId: ref
   await ownTask(ctx, i.taskId);
   const r = await requeueTask(ctx, i.taskId, { kind: 'user', id: ctx.userId }, nowTs());
   if (!r.ok) return { error: r.error === 'INVALID_TRANSITION' ? 'Only a task that has given up (DEAD) can be requeued.' : `Refused: ${r.error}` };
-  await audit(ctx, 'optbook.task.requeued', { targetType: 'erasureTask', targetId: i.taskId });
+  await orgAudit(ctx, 'optbook.task.requeued', { targetType: 'erasureTask', targetId: i.taskId });
   revalidatePath(`/o/${ctx.slug}/erasure`);
   return { notice: 'Requeued; the erasure job will attempt it again.' };
 });

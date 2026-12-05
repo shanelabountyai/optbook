@@ -14,7 +14,7 @@ The files carry no note field of their own, because three of them must equal the
 | `status-vocabulary.json` | import status words by class | deep-equals `DEFAULT_STATUS_VOCABULARY` in `src/lib/consent/import.ts` |
 | `token-policy.json` | token lifetimes per scope, in seconds | the token fixture's policy |
 | `import-policy.json` | `preview_ttl_seconds`: how long a previewed file is kept; `max_file_bytes` and `max_rows`: the largest upload the admin page accepts before it previews anything (D-098; `max_file_bytes` sits below the server-action body limit set in `next.config.ts`) | integers of at least 1 |
-| `public-limits.json` | rate limits for the public preference, one-click and confirm routes: per client IP for each route family, and per token (keyed by the token's SHA-256, never the token), each `{ limit, window_seconds }` (D-102). Illustrative: chosen to be generous for a person and tight for a guesser, not measured | integers of at least 1 |
+| `public-limits.json` | rate limits for the public preference, one-click, confirm and sign-up routes: per client IP for each route family (sign-up has no token, so IP only), and per token (keyed by the token's SHA-256, never the token), each `{ limit, window_seconds }` (D-102). Illustrative: chosen to be generous for a person and tight for a guesser, not measured | integers of at least 1 |
 | `keys.json` | the current key id (`kid`) per purpose (`token`, `tombstone`): an id, never a key. Keys are derived from `AUTH_SECRET` (D-058) | both purposes present |
 
 A change to any of these files is a pull request; the review of a rule change is that pull request (D-024).
