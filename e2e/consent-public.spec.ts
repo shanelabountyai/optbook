@@ -1,6 +1,7 @@
+import { execSync } from 'node:child_process';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { SCOPE_TEXT } from '@/lib/optbook/scope-block';
-import { PUBLIC_ROUTES } from '../tests/optbook/helpers/public-routes';
+import { PUBLIC_ROUTES, SIGNUP_ROUTES } from '../tests/optbook/helpers/public-routes';
 import { counts, db, LIMITS, mainText, seedOrg, tamper, token } from './helpers-optbook';
 
 // Work item 3.10 (PRD AC-c4, AC-c5, AC-c6, D-091, D-092, D-102), against the production build. The route list comes
@@ -110,7 +111,7 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   await expect(page.getByRole('heading', { name: 'Waiting for confirmation' })).toBeVisible();
   const confirms = async () => Number((await db.query(`SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1 AND type = 'OPT_IN_CONFIRM' AND channel = 'sms'`, [a.org])).rows[0].n);
   const beforeConfirm = await confirms();
-  await page.goto(`/c/${token(a.org, a.cid, 'confirm', { ch: 'sms', pur: 'promotional' })}`);
+  await page.goto(`/c/${token(a.org, a.cid, 'confirm', { ch: 'sms', pur: 'promotional', now: true })}`);
   await page.getByRole('button', { name: /^Confirm / }).click();
   await expect(page.getByRole('heading', { name: 'Confirmed', level: 1 })).toBeVisible();
   expect(await confirms()).toBe(beforeConfirm + 1);
@@ -119,4 +120,74 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   await page.getByRole('button', { name: 'Unsubscribe' }).click();
   await expect(page.getByRole('heading', { name: 'You are unsubscribed' })).toBeVisible();
   await expect(page.getByRole('button', { name: /all marketing on every channel/ })).toBeVisible();
+});
+
+// Work item 3b.10: the sign-up routes (D-136), keyed by org slug.
+const SENT = 'Thank you If this can receive messages, a confirmation will follow.';
+const signupForm = (identifier: string) => ({ channel: 'email', identifier, purpose: 'newsletter' });
+
+test('3b.10 /j AC-c4 and AC-c5: GET writes nothing; an unknown org is neutral on GET and POST; any POST to a known org gives one answer', async ({ page, request }) => {
+  const a = await seedOrg('j45');
+  const before = await counts(a.org);
+  for (const r of SIGNUP_ROUTES.filter((x) => x.method === 'GET')) expect((await request.get(r.path(a.slug), { headers: ip(70) })).status()).toBe(200);
+  expect(await counts(a.org)).toEqual(before);
+  for (const r of SIGNUP_ROUTES) {
+    const res = await call(page, request, r.method, r.path('no-such-org-e2e'), ip(71));
+    expect([r.method, res.status, res.text]).toEqual([r.method, 404, NEUTRAL]);
+  }
+  const seen = new Set<string>();
+  for (const identifier of [`e2e-${a.org.slice(0, 8)}@example.com`, 'unknown-e2e@example.com', 'not-an-address']) {
+    const res = await request.post(`/j/${a.slug}/submit`, { headers: { ...ip(72), origin: BASE }, form: signupForm(identifier), maxRedirects: 0 });
+    seen.add(`${res.status()} ${res.headers()['location']}`);
+  }
+  expect([...seen]).toEqual([`303 /j/${a.slug}?sent=1`]);
+  expect((await counts(a.org)).PendingSignup).toBe(before.PendingSignup! + 2); // the bad address stores nothing
+  const xsite = await request.post(`/j/${a.slug}/submit`, { headers: { ...ip(73), origin: 'https://elsewhere.example.com' }, form: signupForm('x@example.com'), maxRedirects: 0 });
+  expect(xsite.status()).toBe(403);
+});
+
+test('3b.10 /j AC-c6: past the per-IP sign-up limit a POST gets 429 and the GET the too-many-requests page; another address gets through', async ({ page, request }) => {
+  const a = await seedOrg('j6');
+  const limit = LIMITS.per_ip.signup!.limit;
+  for (let i = 0; i < limit; i += 1) {
+    const r = await request.post(`/j/${a.slug}/submit`, { headers: { ...ip(80), origin: BASE }, form: signupForm(`limit-${i}@example.com`), maxRedirects: 0 });
+    expect(r.status()).toBe(303);
+  }
+  expect((await request.post(`/j/${a.slug}/submit`, { headers: { ...ip(80), origin: BASE }, form: signupForm('over@example.com'), maxRedirects: 0 })).status()).toBe(429);
+  expect((await call(page, request, 'GET', `/j/${a.slug}`, ip(80))).text).toBe('Too many requests Wait a few minutes and try again.');
+  expect((await call(page, request, 'GET', `/j/${a.slug}`, ip(81))).text).toContain('Sign up');
+  const res = await page.goto(`/j/${a.slug}`);
+  expect(res!.headers()['referrer-policy']).toBe('no-referrer');
+  expect(res!.headers()['x-robots-tag']).toBe('noindex, nofollow');
+});
+
+test('3b.10 a person signs up, an admin issues the link once, and the link confirms', async ({ page }) => {
+  execSync('npm run seed:demo:test');
+  const org = (await db.query(`SELECT id FROM "Org" WHERE slug = 'acme'`)).rows[0] as { id: string };
+  const address = `signup-${crypto.randomUUID().slice(0, 8)}@example.com`;
+  await page.setExtraHTTPHeaders(ip(90));
+  await page.goto('/j/acme');
+  await page.getByLabel('Email address or mobile number').fill(address);
+  await page.getByLabel('Topic').selectOption('newsletter');
+  await page.getByRole('button', { name: 'Sign up' }).click();
+  await expect(page.getByRole('status')).toHaveText(SENT.replace('Thank you ', ''));
+  const row = (await db.query(`SELECT id FROM "PendingSignup" WHERE "orgId" = $1 AND identifier = $2`, [org.id, address])).rows[0] as { id: string };
+  expect(row).toBeTruthy();
+
+  await page.goto('/demo');
+  await page.getByRole('button', { name: 'owner@acme.demo.test' }).click();
+  await page.waitForURL(/\/(o|onboarding)/);
+  await page.goto('/o/acme/signups');
+  const masked = `${address[0]}…@example.com`;
+  await page.getByRole('button', { name: `Issue confirm link for ${masked}` }).first().click();
+  const notice = await page.getByRole('status').filter({ hasText: 'Shown once' }).innerText();
+  const url = /(https?:\/\/\S+\/c\/\S+)/.exec(notice)![1]!;
+
+  await page.goto(new URL(url).pathname);
+  await page.getByRole('button', { name: /^Confirm / }).click();
+  await expect(page.getByRole('heading', { name: 'Confirmed', level: 1 })).toBeVisible();
+  const done = (await db.query(`SELECT status, identifier, "contactId" FROM "PendingSignup" WHERE id = $1`, [row.id])).rows[0] as { status: string; identifier: string | null; contactId: string };
+  expect([done.status, done.identifier]).toEqual(['confirmed', null]);
+  const types = (await db.query(`SELECT type FROM "ConsentEvent" WHERE "contactId" = $1 ORDER BY type`, [done.contactId])).rows.map((r: { type: string }) => r.type);
+  expect(types).toEqual(['OPT_IN', 'OPT_IN_CONFIRM']);
 });
