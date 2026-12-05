@@ -1,0 +1,8 @@
+{
+  "per_ip": {
+    "preferences": { "limit": 60, "window_seconds": 900 },
+    "unsubscribe": { "limit": 60, "window_seconds": 900 },
+    "confirm": { "limit": 30, "window_seconds": 900 }
+  },
+  "per_token": { "limit": 20, "window_seconds": 900 }
+}
