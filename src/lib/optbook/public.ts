@@ -3,10 +3,11 @@
 // allows nothing gives the one neutral result (D-092). Writes are one withOrg transaction under the contact lock.
 // Nothing here sends anything, and no EvidenceSnapshot is written on a token path (D-095).
 import { withOrg, type Tx } from '@/core/db/rls';
-import { factValue, knownAt, pairStatus, replay, type ContactState } from '@/lib/consent/ledger';
+import { factValue, knownAt, pairStatus, pairView, replay, type ContactState } from '@/lib/consent/ledger';
 import { diffPreferences, oneClick, preferenceView, type PreferenceError, type PreferenceView, type Submission } from '@/lib/consent/preferences';
 import { selectRuleSet } from '@/lib/consent/ruleset';
 import { marketingPurposes, type ConsentEvent, type EventDraft, type RuleSet, type TokenPayload } from '@/lib/consent/schema';
+import { toEpoch } from '@/lib/consent/time';
 import { verifyToken, type TokenAction, type TokenStatus } from '@/lib/consent/tokens';
 import { OPTBOOK } from './config';
 import { orgKey } from './keys';
@@ -194,15 +195,21 @@ export function confirmDraft(p: TokenPayload, at: string): EventDraft {
   };
 }
 
-/** A confirmation link (D-094): appends OPT_IN_CONFIRM(ch, pur) only while that pair is pending; otherwise nothing. */
+/**
+ * A confirmation link (D-094): appends OPT_IN_CONFIRM(ch, pur) only while that pair is pending; otherwise nothing. The
+ * pending opt-in must predate the link: occurred and recorded at or before `iat` (D-147, D-151), or the answer is
+ * neutral. **[legal review]**
+ */
 export async function confirmOptIn(token: string, at: string): Promise<(Done & { channel: string; purpose: string | null }) | Neutral | { ok: false; error: string }> {
-  return underLock<Done & { channel: string; purpose: string | null }, string>(token, 'confirm', at, async (tx, r, s) => {
+  return underLock<Done & { channel: string; purpose: string | null } | Neutral, string>(token, 'confirm', at, async (tx, r, s) => {
     const p = r.payload;
     const subject = { channel: p.ch, purpose: p.pur ?? null };
     const nothing = { ok: true as const, appended: 0, events: [], ...subject };
     if (!p.pur) return nothing; // a confirm token names one pair (D-094)
     const sel = selectRuleSet(OPTBOOK.config, factValue(s, 'region'), at);
     if (!sel.ok || pairStatus(s, sel.ruleSet, p.ch, p.pur) !== 'pending') return nothing;
+    const optIn = pairView(s, p.ch, p.pur).last_in!; // pending implies an opt-in
+    if (toEpoch(optIn.occurred_at) > p.iat || toEpoch(optIn.recorded_at) > p.iat) return NEUTRAL;
     return { ...(await append(tx, r, [confirmDraft(p, at)], at)), ...subject };
   });
 }
