@@ -10,8 +10,8 @@ export const metadata = { title: 'Stored decision' };
 
 // One stored decision (PRD §5f): its inputs, outcome, reasons in sentences, and whether it recomputes the same.
 export default async function DecisionDetail({ params }: { params: Promise<{ org: string; id: string; decisionId: string }> }) {
-  const { org, id, decisionId } = await params;
-  const ctx = await requireOrg(org);
+  const ctx = await requireOrg((await params).org);
+  const { id, decisionId } = await params;
   if (!UUID.test(id) || !UUID.test(decisionId)) notFound();
   const d = await decisionPage(ctx, id, decisionId);
   if (!d) notFound();

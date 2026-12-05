@@ -18,8 +18,8 @@ export const metadata = { title: 'Contact' };
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
 
 export default async function ContactDetail({ params, searchParams }: { params: Promise<{ org: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { org, id } = await params;
-  const ctx = await requireOrg(org);
+  const ctx = await requireOrg((await params).org);
+  const { id } = await params;
   if (!UUID.test(id)) notFound();
   const at = nowTs();
   const c = await contactPage(ctx, id, at);
