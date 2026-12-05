@@ -80,7 +80,7 @@ describe('3.9 no new page names a statute, regulator or carrier rule', () => {
     const files = [
       ...globSync('src/app/(consent)/**/*.{ts,tsx}'),
       ...globSync('src/app/_optbook/**/*.{ts,tsx}'),
-      ...globSync('src/app/o/[[]org]/{contacts,check,imports,erasure,rules,reports}/**/*.{ts,tsx}'),
+      ...globSync('src/app/o/[[]org]/{contacts,check,imports,erasure,rules,reports,signups}/**/*.{ts,tsx}'),
       'src/app/o/[org]/layout.tsx',
       'src/app/o/[org]/page.tsx',
       'src/app/layout.tsx',

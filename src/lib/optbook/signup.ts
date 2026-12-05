@@ -45,6 +45,12 @@ async function pendingRow(tx: Tx, orgId: string, id: string, at: string) {
   return row && row.identifier !== null && toEpoch(row.expiresAt) > toEpoch(at) ? { ...row, identifier: row.identifier } : null;
 }
 
+/** For the admin action's row check (INV-02 to INV-04): the row exists in this org. */
+export async function signupInOrg(ctx: Ctx, id: string): Promise<boolean> {
+  if (!UUID.test(id)) return false;
+  return (await withOrg(ctx, (tx) => tx.pendingSignup.count({ where: { orgId: ctx.orgId, id } }), { atomic: false })) > 0;
+}
+
 /** The live contact holding the identifier on the channel, with its state known at `at`, or null. */
 async function holder(tx: Tx, orgId: string, channel: string, value: string, at: string) {
   const id = await tx.contactIdentifier.findFirst({ where: { orgId, channel, value }, select: { contactId: true } });
@@ -83,7 +89,11 @@ export async function issueSignupLink(ctx: Ctx, signupId: string, userId: string
 }
 
 /** A verified confirm token whose `cid` names a pending, unexpired sign-up on the token's channel, or neutral. */
-export async function resolveSignupToken(token: string, at: string): Promise<Neutral | { kind: 'signup'; ctx: Ctx; payload: TokenPayload; channel: string; purpose: string }> {
+export async function resolveSignupToken(
+  token: string,
+  at: string,
+  opts: { confirmed?: boolean } = {},
+): Promise<Neutral | { kind: 'signup'; ctx: Ctx; payload: TokenPayload; channel: string; purpose: string }> {
   if (typeof token !== 'string' || token.length > 2048) return NEUTRAL;
   const org = unverifiedOrg(token);
   if (!org || !UUID.test(org) || !(await orgExists(org))) return NEUTRAL;
@@ -91,7 +101,12 @@ export async function resolveSignupToken(token: string, at: string): Promise<Neu
   const p = v.payload;
   if (!p || p.org !== org || p.scope !== 'confirm' || !v.allows.includes('confirm')) return NEUTRAL;
   const ctx = { orgId: org };
-  const row = await withOrg(ctx, (tx) => pendingRow(tx, org, p.cid, at), { atomic: false });
+  // `confirmed`: the "done" page after this token confirmed its row, which is no longer pending.
+  const row = await withOrg(
+    ctx,
+    async (tx) => (await pendingRow(tx, org, p.cid, at)) ?? (opts.confirmed && UUID.test(p.cid) ? tx.pendingSignup.findFirst({ where: { orgId: org, id: p.cid, status: 'confirmed', confirmedAt: { gte: addSeconds('1970-01-01T00:00:00Z', p.iat) } } }) : null),
+    { atomic: false },
+  );
   if (!row || row.channel !== p.ch) return NEUTRAL;
   return { kind: 'signup', ctx, payload: p, channel: row.channel, purpose: row.purpose };
 }

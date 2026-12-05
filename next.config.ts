@@ -28,10 +28,11 @@ const config: NextConfig = {
     // Share pages (spec §7c). Listed last, so its Referrer-Policy overrides the global one:
     // the token in the URL must never leave in a Referer header.
     { source: '/s/:path*', headers: tokenPageHeaders },
-    // optbook's public routes (work item 3.6): preferences, one-click unsubscribe, confirm. Listed after the global block.
+    // optbook's public routes (work item 3.6): preferences, one-click unsubscribe, confirm, sign-up. Listed after the global block.
     { source: '/p/:path*', headers: tokenPageHeaders },
     { source: '/u/:path*', headers: tokenPageHeaders },
     { source: '/c/:path*', headers: tokenPageHeaders },
+    { source: '/j/:path*', headers: tokenPageHeaders }, // public sign-up (Phase 3b)
   ],
 };
 
