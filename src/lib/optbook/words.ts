@@ -45,6 +45,18 @@ export function fill(template: string, values: Record<string, string | number | 
 
 export type Context = { at: string; channel: string; purpose: string };
 
+// The checker counts many contacts under one sentence, so a value that differs per contact cannot be in it.
+const AUDIENCE_WORDS: Partial<Record<ReasonCode, string>> = {
+  QUIET_HOURS: '{at} is inside quiet hours on {channel} for these contacts; each contact page shows the next allowed time.',
+  FREQUENCY_CAP: 'The frequency cap on {channel} is reached; each contact page shows the counts.',
+  TRANSACTIONAL_EXEMPTION: 'This is a transactional message, so some reasons were set aside; each contact page shows which.',
+};
+
+/** One sentence for a reason across an audience. */
+export function audienceSentence(code: ReasonCode, c: Context): string {
+  return fill(AUDIENCE_WORDS[code] ?? REASON_WORDS[code], { ...c, event: 'the event on the contact page' });
+}
+
 /** One sentence for a reason, with the event id it names (if any). */
 export function reasonSentence(r: Reason, c: Context): Sentence {
   const d = r.detail as Record<string, unknown>;

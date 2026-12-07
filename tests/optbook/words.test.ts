@@ -2,7 +2,7 @@
 // rule named (CLAUDE.md honesty rule 6). Needs no database.
 import { describe, expect, it } from 'vitest';
 import { REASON_ORDER } from '@/lib/consent/schema';
-import { BASIS_WORDS, decisionSentences, fill, REASON_WORDS, reasonSentence } from '@/lib/optbook/words';
+import { audienceSentence, BASIS_WORDS, decisionSentences, fill, REASON_WORDS, reasonSentence } from '@/lib/optbook/words';
 import { BANNED_WORDS } from './helpers/banned-words';
 
 describe('3.2 words', () => {
@@ -48,5 +48,13 @@ describe('3.2 words', () => {
   it('no sentence names a statute, regulator or carrier rule', () => {
     const all = [...Object.values(REASON_WORDS), ...Object.values(BASIS_WORDS)].join('\n');
     for (const w of BANNED_WORDS) expect(all, w.source).not.toMatch(w);
+  });
+});
+
+describe('the eligibility checker table', () => {
+  it('leaves no placeholder in any reason, though it has no per-contact values', () => {
+    for (const code of REASON_ORDER) {
+      expect(audienceSentence(code, { at: '2026-11-20T13:30:00Z', channel: 'sms', purpose: 'promotional' }), code).not.toMatch(/[{}]/);
+    }
   });
 });

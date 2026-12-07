@@ -7,7 +7,7 @@ import { nowTs } from '@/lib/optbook/clock';
 import { OPTBOOK } from '@/lib/optbook/config';
 import { UUID } from '@/lib/optbook/public';
 import { checkAudience } from '@/lib/optbook/views';
-import { fill, REASON_WORDS } from '@/lib/optbook/words';
+import { audienceSentence } from '@/lib/optbook/words';
 
 export const metadata = { title: 'Eligibility check' };
 
@@ -114,7 +114,7 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
                 {REASON_ORDER.filter((code) => r.reasons[code]).map((code) => (
                   <tr key={code}>
                     <th scope="row">{code}</th>
-                    <td>{fill(REASON_WORDS[code], { at, channel, purpose, event: 'the event on the contact page' })}</td>
+                    <td>{audienceSentence(code, { at, channel: channel!, purpose: purpose! })}</td>
                     <td>{contacts(r.reasons[code]!)}</td>
                   </tr>
                 ))}
