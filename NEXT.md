@@ -1,5 +1,17 @@
 # NEXT
 
+## ▶ Next item (2026-12-07): design brief, then mockups, for review before any code (D-188)
+
+**State:** closure 1/4 (`docs/DEMO.md`) merged to `main` via #11. This branch is `design`.
+
+**To do, in order:** write `docs/optbook/DESIGN-BRIEF.md`; mockups of the preference page and the key admin screens (eligibility check, contact "why" and timeline, erasure queue, import preview); stop for Shane's review; only then build. Then the exec brief, LinkedIn posts and cost review.
+
+**Keep:** statuses in words, never colour alone; the README scope block on public pages; no new dependency without asking; template-owned paths untouched (`foundation:drift`); e2e and a11y rerun after any build. Include names instead of ids in admin lists as a candidate. `docs/DEMO.md` needs a re-walk after the build.
+
+**Open:** the DEMO.md "Reset" command has never been run (needs Shane's yes).
+
+---
+
 ## ▶ 2026-12-07 (local session): closure started on branch `closure`. 1 of 4 deliverables done. Not deployed.
 
 **Built:** `docs/DEMO.md`, its screens walked in a browser on the test database. The walk found the eligibility checker printing `{next}` and `{caps}` literally; fixed (D-187). Two e2e couplings fixed: parallel spec files cleared each other's `RateLimit` rows (AC-c6 failed twice locally with 200 for 429), so `workers: 1`; that exposed two specs closing one shared pool.
