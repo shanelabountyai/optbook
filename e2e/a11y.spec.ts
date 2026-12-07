@@ -9,7 +9,6 @@ import { db, seedOrg, token } from './helpers-optbook';
 // interactive elements in document order and each shows a focus indicator, and no element relies on an inline colour.
 // It also prints each page's accessibility tree so the checklist in the pull request is read from rendered pages.
 // This is not a full audit.
-test.afterAll(() => db.end());
 test.beforeEach(() => db.query('DELETE FROM "RateLimit"'));
 
 type Report = { unnamed: string[]; h1: number; main: number; inlineColour: number };

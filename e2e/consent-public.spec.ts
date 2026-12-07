@@ -6,7 +6,6 @@ import { counts, db, LIMITS, mainText, seedOrg, tamper, token } from './helpers-
 
 // Work item 3.10 (PRD AC-c4, AC-c5, AC-c6, D-091, D-092, D-102), against the production build. The route list comes
 // from tests/optbook/helpers/public-routes.ts, so a new public route is covered here or the unit test fails.
-test.afterAll(() => db.end());
 test.beforeEach(() => db.query('DELETE FROM "RateLimit"'));
 
 const NEUTRAL = 'This link cannot be used Check that you opened the whole link from the message. Nothing was changed.';
