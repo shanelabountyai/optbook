@@ -124,7 +124,7 @@ describe('2.10 commit (acceptance 3 to 9)', () => {
     const r = await preview(s);
     const before = await ledgerCounts();
     await db.$executeRawUnsafe(`CREATE SEQUENCE optbook_test_ev_seq`);
-    await db.$executeRawUnsafe(`CREATE FUNCTION optbook_test_fail_third_event() RETURNS trigger LANGUAGE plpgsql AS $$
+    await db.$executeRawUnsafe(`CREATE FUNCTION optbook_test_fail_third_event() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$
       BEGIN IF nextval('optbook_test_ev_seq') >= 3 THEN RAISE EXCEPTION 'test: third event refused'; END IF; RETURN NEW; END $$`);
     await db.$executeRawUnsafe(`CREATE TRIGGER optbook_test_fail_third_event BEFORE INSERT ON "ConsentEvent" FOR EACH ROW EXECUTE FUNCTION optbook_test_fail_third_event()`);
     try {

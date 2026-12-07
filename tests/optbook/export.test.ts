@@ -82,8 +82,8 @@ describe('2.11 export', () => {
 });
 
 describe('2.11 RLS policies and client use', () => {
-  it('re-running rls:policies leaves the committed migration unchanged and names all eleven optbook tables', () => {
-    const name = '20261128000002_rls_policies_optbook';
+  it('re-running rls:policies leaves the latest committed policy migration unchanged and names every optbook table', () => {
+    const name = '20261205000001_rls_policies_pending_signup'; // the newest generated one (Phase 3b added PendingSignup)
     const out = execFileSync('npx', ['tsx', 'scripts/rls-policies.ts', name], { encoding: 'utf8' });
     for (const m of OPTBOOK_MODELS) expect(out).toMatch(new RegExp(`\\b${m}\\b`));
     expect(execFileSync('git', ['status', '--porcelain', '--', `prisma/migrations/${name}`], { encoding: 'utf8' })).toBe('');

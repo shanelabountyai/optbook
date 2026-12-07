@@ -1,7 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { audit } from '@/core/audit';
+import { orgAudit } from '@/lib/optbook/ledger';
 import { orgAction } from '@/core/authz/action';
 import { parseCsv, type ImportMapping } from '@/lib/consent/import';
 import { nowTs } from '@/lib/optbook/clock';
@@ -47,7 +47,7 @@ export const uploadImport = orgAction(
     };
     const r = await previewImport(ctx, { csv: i.csv, mapping, userId: ctx.userId }, nowTs());
     if (!r.ok) return { error: `The file could not be planned: ${r.error}${r.row ? ` (row ${r.row})` : ''}.` };
-    await audit(ctx, 'optbook.import.previewed', { targetType: 'importBatch', targetId: r.batchId, data: { rows: r.rows } });
+    await orgAudit(ctx, 'optbook.import.previewed', { targetType: 'importBatch', targetId: r.batchId, data: { rows: r.rows } });
     redirect(`/o/${ctx.slug}/imports/${r.batchId}`);
   },
 );

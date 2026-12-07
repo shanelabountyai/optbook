@@ -38,6 +38,7 @@ export const EXPECTED_IDS: Record<string, string[]> = {
   erasure: range('ER', 1, 9),
   import: range('IM', 1, 18),
   audit: range('AU', 1, 6),
+  confirmations: range('CF', 1, 15),
 };
 
 /** The expected value states only what the PRD table states: compare those fields, and array lengths, exactly. */
@@ -57,6 +58,12 @@ const checked = validateConfig({ catalog: decisions.catalog, region_map: decisio
 if (!checked.ok) throw new Error(`golden config invalid: ${checked.error} at ${checked.field}`);
 export const CONFIG: Config = checked.config;
 const byId = new Map(decisions.cases.map((c) => [c.id, c]));
+
+/** The decisions config plus the rule sets the confirmations file adds (RS-STRICT v3, D-145, D-157). */
+const confirmations = loadGolden('confirmations');
+const checkedV3 = validateConfig({ catalog: decisions.catalog, region_map: decisions.region_map, rule_sets: [...decisions.rule_sets, ...confirmations.rule_sets_added] });
+if (!checkedV3.ok) throw new Error(`golden confirmations config invalid: ${checkedV3.error} at ${checkedV3.field}`);
+export const CONFIG_V3: Config = checkedV3.config;
 export function decisionCase(id: string): GoldenCase {
   const c = byId.get(id);
   if (!c) throw new Error(`no decision case ${id}`);
@@ -70,6 +77,14 @@ const withIds = (drafts: EventDraft[], prefix: string): ConsentEvent[] => drafts
 export function runDecisions(): Outcome[] {
   return decisions.cases.map((c) => {
     const actual = decide(c.input, CONFIG);
+    const ok = isDeepStrictEqual(actual, c.expected);
+    return { id: c.id, ok, actual, expected: c.expected, summary: `${actual.outcome} [${actual.reasons.map((r) => r.code).join(',')}]` };
+  });
+}
+
+export function runConfirmations(): Outcome[] {
+  return confirmations.cases.map((c) => {
+    const actual = decide(c.input, CONFIG_V3);
     const ok = isDeepStrictEqual(actual, c.expected);
     return { id: c.id, ok, actual, expected: c.expected, summary: `${actual.outcome} [${actual.reasons.map((r) => r.code).join(',')}]` };
   });
@@ -253,4 +268,5 @@ export const RUNNERS: [string, () => Outcome[]][] = [
   ['erasure', runErasure],
   ['import', runImport],
   ['audit', runAudit],
+  ['confirmations', runConfirmations],
 ];

@@ -48,7 +48,7 @@ type Ev = {
 };
 type Send = { channel: string; purpose: string; sent_at: string };
 type Input = {
-  at: string; message: { channel: string; purpose: string };
+  at: string; message: { channel: string; purpose: string; confirms?: string };
   events: Ev[]; recent_sends: Send[]; tombstone_match: boolean;
 };
 type RuleSet = {
@@ -58,6 +58,7 @@ type RuleSet = {
   quiet_hours: { channels: string[]; start: string; end: string; on_unknown_timezone: string };
   frequency: { window_days: number; max_marketing_sends: Record<string, number> };
   transactional_exempt_from: Record<string, string[]>;
+  confirmation_exempt_from?: Record<string, string[]>;
 };
 type Config = {
   catalog: {
@@ -301,7 +302,16 @@ export function naiveDecide(input: Input, config: Config): Decision {
   let final = reasons;
   const pc = config.catalog.purposes[p];
   if (pc && pc.class === 'transactional') {
-    const list = rs.transactional_exempt_from[c] || [];
+    let list = rs.transactional_exempt_from[c] || [];
+    // D-145: a message confirming a pending pair (consent basis, an opt-in, nothing standing against it, confirmation
+    // required on the channel and not given) may also bypass the rule set's confirmation_exempt_from for the channel.
+    const q = input.message.confirms;
+    if (q !== undefined && rs.lawful_basis[q] === 'consent' && lastIn(input, c, q) !== null &&
+      standing(input, c, q, 'global') === null && standing(input, c, q, 'channel') === null &&
+      standing(input, c, q, 'purpose') === null && rs.double_opt_in.required_channels.indexOf(c) >= 0 &&
+      !isConfirmed(input, c, q, rs)) {
+      list = list.concat((rs.confirmation_exempt_from && rs.confirmation_exempt_from[c]) || []);
+    }
     const kept: Reason[] = [], exempted: string[] = [];
     for (const r of reasons) {
       if (list.indexOf(r.code) >= 0 && NEVER_EXEMPT.indexOf(r.code) < 0) exempted.push(r.code);

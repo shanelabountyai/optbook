@@ -51,6 +51,7 @@ export const DECISION_TIMES = [
   '2026-11-21T03:00:00Z',
   '2026-11-21T03:30:00Z',
   '2026-12-02T15:00:00Z',
+  '2026-12-10T18:00:00Z',
 ];
 const SEND_TIMES = ['2026-11-13T15:00:00Z', '2026-11-14T16:00:00Z', '2026-11-17T09:00:00Z', '2026-11-19T09:00:00Z', '2026-11-20T13:00:00Z', '2026-11-28T09:00:00Z', '2026-11-30T09:00:00Z', '2026-12-01T09:00:00Z'];
 
@@ -89,7 +90,18 @@ export function genInput(r: Rng, n: number): DecisionInput {
   for (let i = 0; i < m; i += 1) sends.push({ channel: r.pick(CHANNELS), purpose: r.pick([...MARKETING, 'transactional']), sent_at: r.pick(SEND_TIMES) });
   const channel = r.pick(CHANNELS);
   const purpose = r.chance(20) ? 'transactional' : r.pick(MARKETING);
-  return { at: r.pick(DECISION_TIMES), message: { channel, purpose }, events, recent_sends: sends, tombstone_match: r.chance(8) };
+  // D-145, D-154: a transactional message sometimes confirms a marketing purpose; the key is omitted otherwise.
+  const message = purpose === 'transactional' && r.chance(50) ? { channel, purpose, confirms: r.pick(MARKETING) } : { channel, purpose };
+  let at = r.pick(DECISION_TIMES);
+  // Most confirmations get the CF shape: a channel opt-out, then an own opt-in on the confirmed pair, decided under
+  // RS-STRICT v3. Random events around them still decide whether the pair is pending.
+  if ('confirms' in message && r.chance(70)) {
+    const base = { channel, source: 'gen', actor: { kind: 'contact' as const }, verified_channel: null };
+    events.push({ ...base, event_id: `g${n}-cx`, type: 'OPT_OUT', purpose: null, occurred_at: '2026-06-10T09:00:00Z', recorded_at: '2026-06-10T09:00:00Z', method: 'api', evidence_ref: null });
+    events.push({ ...base, event_id: `g${n}-ci`, type: 'OPT_IN', purpose: message.confirms!, occurred_at: '2026-11-21T08:00:00Z', recorded_at: '2026-11-21T08:00:00Z', method: 'form', evidence_ref: `ev/g${n}-ci` });
+    at = '2026-12-10T18:00:00Z';
+  }
+  return { at, message, events, recent_sends: sends, tombstone_match: r.chance(8) };
 }
 
 export const ORACLE_CASES = 2000;

@@ -1,7 +1,7 @@
 // npm run consent:eval — every golden case, one line each, totals per file. Exits 1 on any difference.
 import { isDeepStrictEqual } from 'node:util';
 import { REASON_ORDER, decide } from '../src/lib/consent/decide';
-import { CONFIG, RUNNERS } from '../tests/consent/helpers/golden';
+import { CONFIG_V3, RUNNERS } from '../tests/consent/helpers/golden';
 import { genInputs } from '../tests/consent/oracle/generator';
 import { naiveDecide } from '../tests/consent/oracle/naive-decide';
 
@@ -29,8 +29,8 @@ const outcomes: Record<string, number> = {};
 const reasons: Record<string, number> = Object.fromEntries(REASON_ORDER.map((c) => [c, 0]));
 let agree = 0;
 for (const input of inputs) {
-  const a = decide(input, CONFIG);
-  if (isDeepStrictEqual(a, naiveDecide(input as never, CONFIG as never))) agree += 1;
+  const a = decide(input, CONFIG_V3);
+  if (isDeepStrictEqual(a, naiveDecide(input as never, CONFIG_V3 as never))) agree += 1;
   outcomes[a.outcome] = (outcomes[a.outcome] ?? 0) + 1;
   for (const r of a.reasons) reasons[r.code]! += 1;
 }

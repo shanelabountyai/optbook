@@ -83,6 +83,7 @@ test('public pages', async ({ page }) => {
     `/u/${token(a.org, a.cid, 'unsubscribe', { pur: 'newsletter' })}?done=channel`,
     `/c/${token(a.org, a.cid, 'confirm', { ch: 'sms', pur: 'promotional' })}`,
     `/p/v1.not-a-token.x`,
+    `/j/${a.slug}`,
   ]) {
     await check(page, path);
   }
@@ -115,6 +116,7 @@ test('admin pages for a demo org', async ({ page }) => {
     `${base}/erasure`,
     `${base}/rules`,
     `${base}/reports`,
+    `${base}/signups`,
   ]) {
     await check(page, path);
   }

@@ -23,6 +23,9 @@ export function NeutralMain() {
   );
 }
 
+/** The one answer to a sign-up POST, whatever was entered (D-136). */
+export const SIGNUP_SENT = 'If this can receive messages, a confirmation will follow.';
+
 export const TOO_MANY_TITLE = 'Too many requests';
 export const TOO_MANY_BODY = 'Wait a few minutes and try again.';
 
