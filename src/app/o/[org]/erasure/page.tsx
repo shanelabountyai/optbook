@@ -32,7 +32,11 @@ export default async function ErasurePage({ params }: { params: Promise<{ org: s
             <li key={r.requestId}>
               <h2>
                 <span className="code">Request {r.requestId}</span>
-                <Link href={`/o/${ctx.slug}/contacts/${r.contactId}`}>{names.get(r.contactId) ?? (r.status.state === 'COMPLETED' ? 'Erased contact' : 'Contact with no name')}</Link>
+                {r.status.state === 'COMPLETED' ? (
+                  'Erased contact' // completion deletes the contact row, so there is no page to link to
+                ) : (
+                  <Link href={`/o/${ctx.slug}/contacts/${r.contactId}`}>{names.get(r.contactId) ?? 'Contact with no name'}</Link>
+                )}
               </h2>
               <p>
                 Status: {STATE_WORDS[r.status.state]} · requested {r.requestedAt} · due {r.dueAt}

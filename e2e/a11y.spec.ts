@@ -62,6 +62,7 @@ async function keyboard(page: Page) {
 async function check(page: Page, path: string) {
   const res = await page.goto(path);
   expect(res!.status(), path).toBeLessThan(500);
+  await page.locator('details').evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true))); // axe skips closed panels
   const s = await structure(page);
   expect(s.unnamed, `${path}: controls with no accessible name`).toEqual([]);
   expect(s.h1, `${path}: h1 count`).toBe(1);

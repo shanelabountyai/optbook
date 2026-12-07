@@ -45,7 +45,7 @@ export const REJECT_WORDS: Record<RejectReason, string> = {
 
 export const NOTE_WORDS: Record<ImportNote, string> = {
   CONTACT_CREATED: 'Creates a contact.',
-  DATE_DEFAULTED: 'No date, so the import time is used.',
+  DATE_DEFAULTED: 'No usable date (blank, unreadable or in the future), so the import time is used.',
   DATE_ONLY: 'The date had no time of day.',
   PURPOSE_WIDENED: 'No usable topic, so it opts out of the whole channel.',
   WILL_BE_PENDING_DOUBLE_OPT_IN: 'Needs confirmation first.',
@@ -62,7 +62,7 @@ export function eventWords(e: ConsentEvent): string {
     case 'OPT_IN_CONFIRM':
       return topic ? `Confirmed the opt-in to ${topic} by ${ch}` : `Confirmed the opt-in by ${ch}`;
     case 'OPT_OUT':
-      return topic ? `Opted out of ${topic} by ${ch}` : `Opted out of all marketing by ${ch}`;
+      return topic ? `Opted out of ${topic} by ${ch}` : `Opted out of ${ch} entirely`;
     case 'GLOBAL_UNSUBSCRIBE':
       return 'Unsubscribed from all marketing';
     case 'FREQUENCY_SET':

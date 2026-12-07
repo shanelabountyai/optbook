@@ -88,7 +88,7 @@ test('campaign builder (a member): runs the checker at the demo time, reads the 
   await expect(page.getByRole('heading', { name: 'Why: would a message be allowed?' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Record and act (admins)' })).toHaveCount(0);
   for (const name of ['Record', 'Set facts', 'Mock send', 'Issue link', 'Request confirmation', 'Request erasure']) {
-    await expect(page.getByRole('button', { name, exact: true }), name).toHaveCount(0);
+    await expect(page.getByRole('button', { name, exact: true, includeHidden: true }), name).toHaveCount(0);
   }
   await page.goto(`${base}/imports`);
   await expect(page.getByRole('heading', { name: 'Batches' })).toBeVisible();

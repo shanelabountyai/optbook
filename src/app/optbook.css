@@ -22,6 +22,7 @@ a { color: var(--action); }
 nav[aria-label='Org'] { padding: .75rem 1rem; border-bottom: 1px solid var(--rule); background: var(--sheet); font-size: 14px; line-height: 2; }
 label { color: var(--quiet); font-size: 13px; margin-right: .25rem; }
 input, select, textarea, button { font: inherit; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; padding: .4rem .6rem; margin: 0 .5rem .5rem 0; max-width: 100%; }
+input, select, textarea { border-color: var(--quiet); }
 input[type='checkbox'] { width: 1.15rem; height: 1.15rem; accent-color: var(--action); margin: 0; flex: none; }
 button { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600; cursor: pointer; }
 button:disabled, fieldset:disabled button { opacity: .6; cursor: default; }
@@ -31,7 +32,6 @@ legend { font: 700 1.1rem var(--serif); padding: 0 .35rem; }
 details > summary { cursor: pointer; font-weight: 600; }
 .panel { border-bottom: 1px solid var(--rule); padding: .6rem 0; }
 [role='status'], [role='alert'] { border: 1.5px solid currentColor; border-radius: 4px; padding: .5rem .75rem; }
-[role='status'] { color: var(--yes); }
 [role='alert'] { color: var(--no); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
