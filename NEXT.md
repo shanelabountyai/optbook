@@ -1,5 +1,14 @@
 # NEXT
 
+## ▶ 2026-12-07: exec brief published (D-193) on `closure-2`. Next: LinkedIn posts.
+
+**Done:** `optbook in Brief` https://claude.ai/artifact/W3YjgW2uebM5Uqd3KfukfG (private until shared; source `docs/optbook/brief/`). Screenshots from `e2e/brief-shots.spec.ts` (`BRIEF_SHOTS=1`, 2 passed). README and `CLOSEOUT.md` counts brought current; the open legal-review rules are not counted in the brief (Shane's pick).
+
+**Gate (local, 2026-12-07):** `npm test` `953 passed | 32 skipped (985)`; `test:consent` `226 passed`; `consent:eval` `108/108 OK`, `oracle: 2000/2000 agree`; `consent:lint` 0 problems; `fixtures:check` clean; typecheck clean; `foundation:drift` clean. Full e2e not rerun (no app code changed; CI on #12: 27 passed both legs).
+
+**Next, in order:** LinkedIn posts (Ledger, pillars alternating; mine the D-147/D-151 confirm-link story and D-187 placeholders first), cost review (nothing billable: not deployed, no cron; record it), then the BUILD LOG UPDATE block. DEMO.md "Reset" still unrun (needs Shane's yes).
+
+---
 ## ▶ 2026-12-07: PR #12 merged (`1186d48`). Next: exec brief, on Opus (Shane's pick), branch `closure-2`.
 
 **Done:** D-191 (wording approved), D-192 (review fixes, two strings corrected). Gate: `npm test` `953 passed | 32 skipped (985)`; `test:e2e` `27 passed`; `foundation:drift` clean; CI 3/3 on `750b4fb`.
