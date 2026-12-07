@@ -6,9 +6,62 @@
 
 > **optbook is a learning and portfolio project. It is not deployed and has no users.** Every contact, address, phone number, consent record and send in it is synthetic. It never sends a real email or SMS: the send adapters are mocks that write to a table. **optbook is not legal advice.** Its rule sets have invented names and illustrative values and must not be relied on as describing any law, regulation or carrier policy. Passing its tests says nothing about compliance with anything. Anything marked **[legal review]** is a rule a real deployment would need a qualified person to decide. Built by Lab Intelligence as a build-log project.
 
+## What it does
+
+- **One question, answered the same way every time:** may we send this message (purpose, channel) to this contact at this time? The answer is computed from an append-only ledger of consent events, never from a stored status, and lists every reason that applies in a fixed order (14 reason codes, `REASON_ORDER` in `src/lib/consent/schema.ts`).
+- **For any past moment:** what was known then, and what it looks like in hindsight; a stored decision can be re-verified against its inputs.
+- **A preference page with no login** (`/p/…`), a one-click unsubscribe that keeps working from old messages (`/u/…`), and a confirmation link (`/c/…`). The links are signed tokens an admin issues from the contact page; nothing is emailed.
+- **Erasure with a clock:** a request fans out to four mock downstream systems, shows what is overdue, and leaves keyed-hash tombstones so an erased address is not re-imported.
+- **Consent-history import with a preview:** each row's outcome before anything is written; an import never turns a no into a yes (such rows are held for a person).
+- **Admin pages** for contacts, the eligibility checker, imports, the erasure queue, rule sets (with **[legal review]** marks) and two reports.
+
+What optbook is and how it is built: `docs/optbook/PRD.md` (the spec; §2 names the four roles), `docs/optbook/DECISIONS.md` (every call so far) and `CLAUDE.md`. Closeout: `docs/optbook/CLOSEOUT.md`.
+
+## Run it locally
+
+Needs Node 22 and a local Postgres 17 you can create databases in.
+
+```bash
+npm ci
+npm run db:setup     # creates optbook and optbook_test, writes .env.local and .env.test, migrates both
+npm run seed:demo    # template demo accounts, then the optbook demo data in the acme org
+npm run dev          # http://localhost:8400/demo (DEMO_MODE=1)
+```
+
+Sign in at `/demo` as `admin@acme.demo.test` (marketing ops), `member@acme.demo.test` (campaign builder) or `owner@acme.demo.test` (privacy reviewer). The seed prints what it wrote. It writes once, into an `acme` org with no optbook data; a second run writes nothing (D-173, D-178, D-179).
+
+**The demo time is fixed: `2026-11-20T13:30:00Z`.** Pages default to the real clock, so type the demo time into the eligibility checker's or the contact page's time box to see the demo as the seed meant it (D-165). At that time the checker reports 13 of the 14 reason codes, each for the contact of a named golden case (`Demo WE-13` for quiet hours, and so on, `REASON_SOURCES` in `scripts/seed-optbook-demo-data.ts`). The one exception is WE-29's reason, which comes from a person who re-subscribed after the demo time to an address whose erasure tombstone still stood at it (D-168). The 14th, `NO_RULE_SET_IN_FORCE`, can only occur before 2026-01-01 with the shipped rule sets, so it is shown at `2025-12-15T15:00:00Z` (D-167). The seed also leaves one import row held for review (the PRD sample's row 2), one erasure request overdue at the demo time with a mock system that gave up, a completed erasure with its tombstone, and rows in both reports.
+
+## What was checked
+
+Each line is a count a command in this repository printed, with the command and where it ran. "CI" is the `ci (off)` job on the Phase 4 pull request (#10) at commit `5e8bf54` unless the line says otherwise.
+
+| What | Printed | Command | Where |
+|---|---|---|---|
+| Decision engine against the golden cases | `consent:eval: decisions 35/35, tokens 9/9, preferences 11/11, identity 4/4, erasure 9/9, import 19/19, audit 6/6; 93/93 OK` | `npm run consent:eval` | local, 2026-12-07, and CI |
+| Engine against a second, naive implementation | `oracle: 2000/2000 agree` | `npm run consent:eval` | local, 2026-12-07, and CI |
+| Engine unit tests | `Tests 196 passed (196)` | `npm run test:consent` | local, 2026-12-07 |
+| Golden cases through Postgres | `golden-db: decisions 35/35, preferences 11/11, audit 3/3` | `npx vitest run` (`tests/optbook/golden-db.test.ts`) | CI |
+| Preference services | `preferences 11/11 (services)` | `npx vitest run` (`tests/optbook/public-db.test.ts`) | CI |
+| "Why" explainer on stored ledgers | `explain-db: decisions 35/35 (explainAt as known)` | `npx vitest run` (`tests/optbook/explain-db.test.ts`) | CI |
+| Demo seed | `demo-seed: reason codes 14/14 (13 at 2026-11-20T13:30:00Z, NO_RULE_SET_IN_FORCE at 2025-12-15T15:00:00Z)` | `npx vitest run` (`tests/optbook/demo-seed.test.ts`) | CI |
+| What the demo seed wrote | `contacts 41, identifiers 76, events 174, storedDecisions 15, mockSends 15, erasureRequests 4, erasuresCompleted 2, deadTasks 1, tombstonesActive 6, tombstonesLifted 1, importBatches 1, importRows 19, heldRowsOpen 1` | `npm run seed:demo:test` (run by `e2e/global-setup.ts`) | CI |
+| Whole vitest suite | `Test Files  94 passed (94)`; `Tests  899 passed \| 31 skipped (930)` | `npx vitest run` | CI |
+| Browser paths (production build) | `24 passed`, including one per PRD §2 role in `e2e/users.spec.ts` | `npx playwright test` | CI |
+
+## What was not checked
+
+- **Not whether the rules are right, complete or lawful.** The golden cases were written by one unattended run and implemented by another; agreement shows the two read the specification the same way, nothing more (PRD §10). The oracle compares two implementations written from the same text: it catches slips, not misunderstandings.
+- **No number in optbook is a measurement.** Caps, windows, lifetimes, retry delays and day counts are illustrative.
+- **No real provider.** Nothing has been run against a real mail or SMS provider, and nothing will be: every "send" is a row a mock adapter wrote, and every link a person "receives" is shown once to an admin.
+- **Row-level security is not verified** (D-117). On the Phase 4 pull request (#10) the `ci (enforce)` leg failed on four tests in three files Phase 4 did not change (row-level security refused `AuditEvent` inserts, and the app role was denied a sequence a test creates); `main` had never run that leg, and the open pull request #9 (`phase-3b`) carries a fix (D-183).
+- **Not timing, load or response time**; public neutral responses are not timing-equalised (D-092).
+- **No full accessibility audit** and no assistive technology (D-113, D-132).
+- **Review notes kept, not changed** (D-131): a confirm link still in its lifetime confirms whichever opt-in for its pair is pending, including one that began after it was issued **[legal review]**; per-IP limits trust `x-forwarded-for`; the checker has no cap for a whole org.
+
 **Sign-up is simulated end to end.** The public sign-up form at `/j/<org>` stores a pending row; no message is delivered, and the confirm link is shown once to an admin on the org's Sign-ups page, who passes it on. So the "proof of control" behind a sign-up, and behind lifting an erased address's tombstone, is simulated: an admin who signs up an erased address can confirm it themselves (D-155). **[legal review]**
 
-What optbook is and how it is built: `docs/optbook/PRD.md` and `CLAUDE.md`. Everything below this line is the saas-foundation template's README.
+Everything below this line is the saas-foundation template's README.
 
 ---
 

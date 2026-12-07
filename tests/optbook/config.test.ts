@@ -119,7 +119,7 @@ describe('2.1 each broken copy is refused with its file and field', () => {
 });
 
 describe('2.1 no dependency added', () => {
-  it('package.json dependencies and devDependencies are those of main at Phase 2 start', () => {
+  it('package.json dependencies and devDependencies are those of main at Phase 2 start, plus the owner-approved @axe-core/playwright (D-139)', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
     expect(pkg.dependencies).toEqual({
       '@prisma/adapter-pg': '^7.10.1',
@@ -133,6 +133,7 @@ describe('2.1 no dependency added', () => {
       zod: '^4.6.7',
     });
     expect(pkg.devDependencies).toEqual({
+      '@axe-core/playwright': '^4.14.0', // D-139
       '@playwright/test': '^1.63.0',
       '@types/node': '^22',
       '@types/pg': '^8',
