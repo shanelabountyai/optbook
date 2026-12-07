@@ -1,5 +1,17 @@
 # NEXT
 
+## ▶ 2026-12-07 (local session): D-139 and D-144 built on `phase-4`; PR #10 green on all three CI jobs, merging under D-078. Not deployed.
+
+**Built:** `@axe-core/playwright` `4.14.0` (devDependency, owner-approved D-139); `e2e/a11y.spec.ts` runs an axe WCAG 2.0/2.1 A and AA rule pass on all 19 pages it already checks; Projects link removed from the org nav (D-144; `/projects` routes stay). `tests/optbook/config.test.ts` dependency guard lists the new devDependency. D-186.
+
+**CI on `b77c410`:** `ci (off)` `Test Files 97 passed (97)`, `Tests 952 passed | 32 skipped (984)`, e2e `27 passed`, every a11y line `0 violations`; `ci (enforce)` `Tests 983 passed | 1 skipped (984)`, e2e `27 passed`; `modules-removed` passed. (First push `71b4732` failed only the dependency guard: `1 failed | 951 passed`.)
+
+**Could not run locally:** the e2e a11y spec. Local `optbook_test` holds leftover `acme` rows, so the demo seed refuses (by design), and `prisma migrate reset` needs your explicit consent. To fix: `npx dotenv -e .env.test -e .env.local -- prisma migrate reset --force` yourself.
+
+**Next:** Phase 4 is the last phase, so closure is next (CLAUDE.md definition of done): `docs/DEMO.md`, exec brief, LinkedIn posts, cost review (nothing billable: not deployed). Still yours: D-167/D-168 readings, `BUILD-LOG-DRAFT.md` edit, D-109 to D-121, D-131 (1) **[legal review]**, `words.ts`, the `CLONES.md` row, port 8400 in the port table.
+
+---
+
 ## ▶ 2026-12-07 (scheduled run, nobody watching): Phase 4 built on branch `phase-4`, draft PR #10 (base `main`). Not merged. Not deployed.
 
 **Start:** `main` = `e42f23a` (#6, #7, #8 merged); no `phase-4` branch existed; PR #9 (`phase-3b`) left alone and not built on. D-rows start at D-164 because #9 uses up to D-163.
