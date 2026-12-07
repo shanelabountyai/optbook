@@ -1,5 +1,15 @@
 # NEXT
 
+## ▶ Waiting for Shane's review (2026-12-07): design brief and mockups (D-188). No app code yet.
+
+**Review:** `docs/optbook/DESIGN-BRIEF.md` and `docs/optbook/mockups/index.html` (artifact https://claude.ai/artifact/GDZNJVJvZv6iPCU1w3aYCJ). Mockup values are illustrative.
+
+**Open:** brief questions 1 (names instead of ids; recommended yes) and 2 (dark theme; recommended yes). Record the answers in `DECISIONS.md`, then build to the brief. The DEMO.md "Reset" command is still unrun (needs Shane's yes).
+
+**Gate:** not run; docs only.
+
+---
+
 ## ▶ Next item (2026-12-07): design brief, then mockups, for review before any code (D-188)
 
 **State:** closure 1/4 (`docs/DEMO.md`) merged to `main` via #11. This branch is `design`.
