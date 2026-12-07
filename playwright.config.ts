@@ -7,6 +7,7 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
   reporter: 'list',
+  globalSetup: './e2e/global-setup.ts', // optbook Phase 4: the demo seed, once (D-175)
   use: { baseURL: `http://localhost:${PORT}` },
   webServer: {
     command: process.env.E2E_DEV ? 'npm run dev:test' : 'npm run e2e:server',
