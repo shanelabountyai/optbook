@@ -1,5 +1,39 @@
 # NEXT
 
+## ▶ 2026-12-07 (local session): design built to the brief on branch `design` (D-189, D-190). Not deployed.
+
+**Built:** `src/app/optbook.css` (light and dark), `plain-words.ts` (reason labels, import wording, timeline lines), contact names in checker, erasure queue and reports, the known-at line in the timeline, admin forms folded into `<details>`. `docs/DEMO.md` edited to match.
+
+**Gate (local):** `npm test` `953 passed | 32 skipped (985)`; `test:consent` `226 passed`; `consent:eval` `108/108 OK`; `e2e` `27 passed`, 19 pages `0 violations`; `consent:lint` 0 problems; `foundation:drift` clean; lint 0 errors, 1 template warning; typecheck clean. One earlier `npm test` run failed `INV-40` per-key rate limit (`expected 200 to be 429`), passed on rerun, cause not established. A last wording-only edit in `plain-words.ts` followed; typecheck and the two tests that read that file were rerun.
+
+**Not done:** `docs/DEMO.md` not re-walked line by line; dark theme contrast unchecked; sentences and event links still show event ids.
+
+**Next:** Shane reads the new wording; then exec brief, LinkedIn posts, cost review. DEMO.md "Reset" still unrun (needs Shane's yes).
+
+---
+
+## ▶ (done) Waiting for Shane's review (2026-12-07): design brief and mockups (D-188). No app code yet.
+
+**Review:** `docs/optbook/DESIGN-BRIEF.md` and `docs/optbook/mockups/index.html` (artifact https://claude.ai/artifact/GDZNJVJvZv6iPCU1w3aYCJ). Mockup values are illustrative.
+
+**Open:** brief questions 1 (names instead of ids; recommended yes) and 2 (dark theme; recommended yes). Record the answers in `DECISIONS.md`, then build to the brief. The DEMO.md "Reset" command is still unrun (needs Shane's yes).
+
+**Gate:** not run; docs only.
+
+---
+
+## ▶ Next item (2026-12-07): design brief, then mockups, for review before any code (D-188)
+
+**State:** closure 1/4 (`docs/DEMO.md`) merged to `main` via #11. This branch is `design`.
+
+**To do, in order:** write `docs/optbook/DESIGN-BRIEF.md`; mockups of the preference page and the key admin screens (eligibility check, contact "why" and timeline, erasure queue, import preview); stop for Shane's review; only then build. Then the exec brief, LinkedIn posts and cost review.
+
+**Keep:** statuses in words, never colour alone; the README scope block on public pages; no new dependency without asking; template-owned paths untouched (`foundation:drift`); e2e and a11y rerun after any build. Include names instead of ids in admin lists as a candidate. `docs/DEMO.md` needs a re-walk after the build.
+
+**Open:** the DEMO.md "Reset" command has never been run (needs Shane's yes).
+
+---
+
 ## ▶ 2026-12-07 (local session): closure started on branch `closure`. 1 of 4 deliverables done. Not deployed.
 
 **Built:** `docs/DEMO.md`, its screens walked in a browser on the test database. The walk found the eligibility checker printing `{next}` and `{caps}` literally; fixed (D-187). Two e2e couplings fixed: parallel spec files cleared each other's `RateLimit` rows (AC-c6 failed twice locally with 200 for 429), so `workers: 1`; that exposed two specs closing one shared pool.

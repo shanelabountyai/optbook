@@ -80,7 +80,8 @@ export default async function ContactDetail({ params, searchParams }: { params: 
 
       <section aria-labelledby="why-h">
         <h2 id="why-h">Why: would a message be allowed?</h2>
-        <form method="get" action={base}>
+        <form method="get" action={base} className="fields">
+          <div>
           <label htmlFor="why-channel">Channel</label>{' '}
           <select id="why-channel" name="channel" defaultValue={why.channel ?? channels[0]}>
             {channels.map((ch) => (
@@ -88,7 +89,9 @@ export default async function ContactDetail({ params, searchParams }: { params: 
                 {label(CHANNEL_LABEL, ch)}
               </option>
             ))}
-          </select>{' '}
+          </select>
+          </div>
+          <div>
           <label htmlFor="why-purpose">Purpose</label>{' '}
           <select id="why-purpose" name="purpose" defaultValue={why.purpose ?? purposes[0]}>
             {purposes.map((p) => (
@@ -96,13 +99,18 @@ export default async function ContactDetail({ params, searchParams }: { params: 
                 {label(PURPOSE_LABEL, p)}
               </option>
             ))}
-          </select>{' '}
-          <label htmlFor="why-at">Time (YYYY-MM-DDTHH:MM:SSZ)</label> <input id="why-at" name="at" defaultValue={why.at ?? at} />{' '}
+          </select>
+          </div>
+          <div>
+          <label htmlFor="why-at">Time (YYYY-MM-DDTHH:MM:SSZ)</label> <input id="why-at" name="at" defaultValue={why.at ?? at} />
+          </div>
+          <div>
           <label htmlFor="why-mode">View</label>{' '}
           <select id="why-mode" name="mode" defaultValue={why.mode}>
             <option value="as_known">As known at that time</option>
             <option value="hindsight">In hindsight (everything that had happened by then)</option>
-          </select>{' '}
+          </select>
+          </div>
           <button type="submit">Explain</button>
         </form>
         {badTime && <p role="alert">Write the time as YYYY-MM-DDTHH:MM:SSZ, for example 2026-11-20T15:00:00Z.</p>}
@@ -110,7 +118,7 @@ export default async function ContactDetail({ params, searchParams }: { params: 
         {explained && explained.ok && (
           <div>
             <p>
-              <strong>{explained.decision.outcome === 'allow' ? 'Allowed' : 'Denied'}</strong> at {why.at}, {why.mode === 'hindsight' ? 'in hindsight' : 'as known then'}
+              <strong className={`answer ${explained.decision.outcome === 'allow' ? 'yes' : 'no'}`}>{explained.decision.outcome === 'allow' ? 'Allowed' : 'Denied'}</strong> at {why.at}, {why.mode === 'hindsight' ? 'in hindsight' : 'as known then'}
               {explained.decision.rule_set && `, under ${explained.decision.rule_set.id} version ${explained.decision.rule_set.version}`}.
             </p>
             <Sentences items={explained.sentences} />
@@ -126,7 +134,7 @@ export default async function ContactDetail({ params, searchParams }: { params: 
 
       <section aria-labelledby="timeline-h">
         <h2 id="timeline-h">Ledger timeline</h2>
-        <Timeline events={c.events} />
+        <Timeline events={c.events} knownAt={explained?.ok && why.mode === 'as_known' ? why.at : undefined} />
       </section>
 
       <section aria-labelledby="decisions-h">
@@ -151,7 +159,8 @@ export default async function ContactDetail({ params, searchParams }: { params: 
       {admin && (
         <section aria-labelledby="admin-h">
           <h2 id="admin-h">Record and act (admins)</h2>
-          <h3>Record a restrictive fact</h3>
+          <details className="panel">
+          <summary>Record a restrictive fact</summary>
           <ActionForm action={recordRestrictiveFact.bind(null, ctx.slug)}>
             <input type="hidden" name="contactId" value={id} />
             <label htmlFor="r-kind">What</label>{' '}
@@ -175,15 +184,19 @@ export default async function ContactDetail({ params, searchParams }: { params: 
             </select>{' '}
             <label htmlFor="r-note">Evidence note (required)</label> <input id="r-note" name="note" required maxLength={500} /> <button type="submit">Record</button>
           </ActionForm>
+          </details>
 
-          <h3>Set facts</h3>
+          <details className="panel">
+          <summary>Set facts</summary>
           <ActionForm action={setContactFacts.bind(null, ctx.slug)}>
             <input type="hidden" name="contactId" value={id} />
             <label htmlFor="f-region">Region</label> <input id="f-region" name="region" maxLength={40} /> <label htmlFor="f-offset">UTC offset in minutes</label>{' '}
             <input id="f-offset" name="utcOffsetMinutes" inputMode="numeric" /> <button type="submit">Set facts</button>
           </ActionForm>
+          </details>
 
-          <h3>Mock send</h3>
+          <details className="panel">
+          <summary>Mock send</summary>
           <p>Decides and stores the decision; on allow a mock adapter writes a row. Nothing is sent anywhere. Only an admin can mark a message transactional.</p>
           <ActionForm action={mockSend.bind(null, ctx.slug)}>
             <input type="hidden" name="contactId" value={id} />
@@ -205,8 +218,10 @@ export default async function ContactDetail({ params, searchParams }: { params: 
             </select>{' '}
             <button type="submit">Mock send</button>
           </ActionForm>
+          </details>
 
-          <h3>Issue a link</h3>
+          <details className="panel">
+          <summary>Issue a link</summary>
           <p>The link is shown once in the reply and stored nowhere.</p>
           <ActionForm action={issueContactLink.bind(null, ctx.slug)}>
             <input type="hidden" name="contactId" value={id} />
@@ -235,8 +250,10 @@ export default async function ContactDetail({ params, searchParams }: { params: 
             </select>{' '}
             <button type="submit">Issue link</button>
           </ActionForm>
+          </details>
 
-          <h3>Request a confirmation</h3>
+          <details className="panel">
+          <summary>Request a confirmation</summary>
           <p>A transactional mock send on that channel, decided like any other; a confirm link comes back only if it is allowed.</p>
           <ActionForm action={requestContactConfirmation.bind(null, ctx.slug)}>
             <input type="hidden" name="contactId" value={id} />
@@ -258,14 +275,17 @@ export default async function ContactDetail({ params, searchParams }: { params: 
             </select>{' '}
             <button type="submit">Request confirmation</button>
           </ActionForm>
+          </details>
 
-          <h3>Request erasure</h3>
+          <details className="panel">
+          <summary>Request erasure</summary>
           <p>Starts the erasure clock and fan-out to the mock downstream systems. This cannot be undone.</p>
           <ActionForm action={requestContactErasure.bind(null, ctx.slug)}>
             <input type="hidden" name="contactId" value={id} />
             <label htmlFor="e-confirm">Type the contact id to confirm</label> <input id="e-confirm" name="confirmation" autoComplete="off" required />{' '}
             <button type="submit">Request erasure</button>
           </ActionForm>
+          </details>
         </section>
       )}
     </main>

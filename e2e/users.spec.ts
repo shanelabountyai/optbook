@@ -88,7 +88,7 @@ test('campaign builder (a member): runs the checker at the demo time, reads the 
   await expect(page.getByRole('heading', { name: 'Why: would a message be allowed?' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Record and act (admins)' })).toHaveCount(0);
   for (const name of ['Record', 'Set facts', 'Mock send', 'Issue link', 'Request confirmation', 'Request erasure']) {
-    await expect(page.getByRole('button', { name, exact: true }), name).toHaveCount(0);
+    await expect(page.getByRole('button', { name, exact: true, includeHidden: true }), name).toHaveCount(0);
   }
   await page.goto(`${base}/imports`);
   await expect(page.getByRole('heading', { name: 'Batches' })).toBeVisible();
@@ -102,6 +102,7 @@ test('the contact: opens a preference link issued on the contact page, saves, th
   const { orgId, cid } = await demoContact('WE-01');
   await signIn(page, 'owner@acme.demo.test');
   await page.goto(`${base}/contacts/${cid}`);
+  await page.locator('summary', { hasText: 'Issue a link' }).click();
   await page.locator('#l-scope').selectOption('preferences');
   await page.locator('#l-channel').selectOption('email');
   await page.getByRole('button', { name: 'Issue link', exact: true }).click();

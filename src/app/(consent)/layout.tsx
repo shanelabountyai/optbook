@@ -5,11 +5,11 @@ import { ScopeBlock } from '@/app/_optbook/public-ui';
 // Intelligence footer comes from the root layout.
 export default function ConsentLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className="public">
       {children}
       <aside aria-label="About optbook">
         <ScopeBlock />
       </aside>
-    </>
+    </div>
   );
 }

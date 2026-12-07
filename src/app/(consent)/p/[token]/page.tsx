@@ -87,7 +87,7 @@ export default async function PreferencesPage({ params, searchParams }: { params
             </ul>
           </section>
         )}
-        <p>
+        <p className="stop">
           <input type="checkbox" id="global" name="global" />{' '}
           <label htmlFor="global">Unsubscribe from all marketing on every channel</label>
         </p>

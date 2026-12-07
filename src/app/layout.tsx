@@ -1,4 +1,6 @@
 // public: the root shell; renders no data
+import './optbook.css';
+
 // optbook (work item 3.9): page titles carry optbook and Lab Intelligence; one footer names Lab Intelligence.
 export const metadata = { title: { template: '%s · optbook · Lab Intelligence', default: 'optbook · Lab Intelligence' } };
 

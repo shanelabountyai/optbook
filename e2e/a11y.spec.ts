@@ -62,6 +62,7 @@ async function keyboard(page: Page) {
 async function check(page: Page, path: string) {
   const res = await page.goto(path);
   expect(res!.status(), path).toBeLessThan(500);
+  await page.locator('details').evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true))); // axe skips closed panels
   const s = await structure(page);
   expect(s.unnamed, `${path}: controls with no accessible name`).toEqual([]);
   expect(s.h1, `${path}: h1 count`).toBe(1);
@@ -103,6 +104,7 @@ test('admin pages for a demo org', async ({ page }) => {
   const base = `/o/${org.slug}`;
   // a stored decision to show: one mock send from the contact page
   await page.goto(`${base}/contacts/${cid}`);
+  await page.locator('summary', { hasText: 'Mock send' }).click();
   await page.getByRole('button', { name: 'Mock send' }).click();
   await expect(page.getByRole('status').filter({ hasText: /stored|mock adapter/ })).toBeVisible();
   const decision = (await db.query('SELECT id FROM "DecisionRecord" WHERE "contactId" = $1', [cid])).rows[0] as { id: string };

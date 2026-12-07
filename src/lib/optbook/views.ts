@@ -32,6 +32,14 @@ export type StoredDecision = {
   sends: { id: string; sentAt: string; adapter: string; messageId: string | null }[];
 };
 
+/** Display names for these contacts in this org (D-189). A contact with no name is left out. */
+export async function contactNames(ctx: Ctx, ids: readonly string[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(ids)].filter((id) => UUID.test(id));
+  if (!wanted.length) return new Map();
+  const rows = await withOrg(ctx, (tx) => tx.contact.findMany({ where: { orgId: ctx.orgId, id: { in: wanted } }, select: { id: true, displayName: true } }), READ);
+  return new Map(rows.flatMap((r) => (r.displayName ? [[r.id, r.displayName] as const] : [])));
+}
+
 export type ContactPage = {
   contactId: string;
   displayName: string | null;

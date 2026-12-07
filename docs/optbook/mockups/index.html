@@ -1,0 +1,140 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>optbook screen mockups</title>
+<style>
+/* Layout: five framed screens down one page, each the width it will really be used at. */
+:root{--paper:#fbfcfd;--sheet:#fff;--ink:#1b2430;--quiet:#556272;--rule:#cfd7e1;--action:#1f4e8c;--on-action:#fff;--yes:#1c6b43;--no:#9b2c2c;--wait:#855600;--desk:#e9edf2;
+--serif:Charter,"Bitstream Charter",Cambria,Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#121820;--sheet:#171e28;--ink:#e4e9f0;--quiet:#9daaba;--rule:#2e3946;--action:#8ab4ee;--on-action:#10161e;--yes:#6fcf97;--no:#f09595;--wait:#e5b45a;--desk:#0b0f15;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#121820;--sheet:#171e28;--ink:#e4e9f0;--quiet:#9daaba;--rule:#2e3946;--action:#8ab4ee;--on-action:#10161e;--yes:#6fcf97;--no:#f09595;--wait:#e5b45a;--desk:#0b0f15;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--desk);color:var(--ink);font:15px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:40px;grid-template-columns:minmax(0,1fr)}
+h1,h2,h3{font-family:var(--serif);line-height:1.2;margin:0 0 8px;text-wrap:balance}
+h1{font-size:28px}h2{font-size:20px;margin-top:28px}h3{font-size:17px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--action)}
+.caption{font:600 14px var(--sans);color:var(--quiet);margin:0 0 8px}
+.screen{background:var(--paper);border:1px solid var(--rule);border-radius:8px;overflow:hidden;min-width:0}
+.screen>main{padding:24px}
+.phone{max-width:420px}
+nav.org{display:flex;flex-wrap:wrap;gap:4px 18px;padding:12px 24px;border-bottom:1px solid var(--rule);background:var(--sheet);font-size:14px}
+nav.org a{text-decoration:none}nav.org a[aria-current]{color:var(--ink);font-weight:600;border-bottom:2px solid var(--action)}
+.form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:16px 0}
+label{display:block;font-size:13px;color:var(--quiet)}
+input,select,button{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:7px 10px;max-width:100%}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--action)}
+button{background:var(--action);color:var(--on-action);border-color:var(--action);font-weight:600;cursor:pointer}
+button.plain{background:transparent;color:var(--action)}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule)}
+thead th{font-size:13px;color:var(--quiet);border-bottom:2px solid var(--ink)}
+.code{display:block;font-size:12px;color:var(--quiet);font-weight:400}
+.tally{display:flex;flex-wrap:wrap;gap:12px 40px;border-block:1px solid var(--rule);padding:12px 0}
+.tally b{display:block;font:700 32px/1.1 var(--serif)}
+.yes{color:var(--yes)}.no{color:var(--no)}.wait{color:var(--wait)}
+.tag{display:inline-block;border:1.5px solid currentColor;border-radius:3px;padding:0 6px;font-size:12px;font-weight:700}
+.answer{font:700 34px/1.1 var(--serif);margin:12px 0 4px}
+.ledger{list-style:none;padding:0;margin:0}
+.ledger li{display:grid;grid-template-columns:11.5em 11.5em minmax(0,1fr);gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.ledger .head{font-size:13px;color:var(--quiet);border-bottom:2px solid var(--ink)}
+.ledger li.cut{display:block;border-bottom:2px dashed var(--wait);color:var(--wait);font-weight:700;padding-top:18px}
+.ledger li.later{color:var(--quiet)}
+@media (max-width:640px){.ledger li{grid-template-columns:minmax(0,1fr)}.ledger .head{display:none}.screen>main{padding:16px}}
+details{border-bottom:1px solid var(--rule);padding:10px 0}summary{cursor:pointer;font-weight:600}
+fieldset{border:1px solid var(--rule);border-radius:6px;margin:0 0 16px;padding:4px 14px 14px;background:var(--sheet)}
+legend{font:700 17px var(--serif);padding:0 6px}
+.choice{display:flex;gap:12px;align-items:center;min-height:44px;border-bottom:1px solid var(--rule)}
+.choice label{color:var(--ink);font-size:15px;flex:1}
+.choice span{font-size:13px;color:var(--quiet)}
+.stop{border-top:2px solid var(--ink);padding-top:8px;margin-bottom:16px}
+.scope{border-top:1px solid var(--rule);margin-top:24px;padding-top:12px;font-size:12px;color:var(--quiet)}
+.held{background:color-mix(in srgb,var(--wait) 10%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;font-size:13px}
+.chips a{border:1px solid var(--rule);border-radius:4px;padding:5px 10px;text-decoration:none}
+</style>
+<div class="wrap">
+<header><h1>optbook screen mockups</h1><p>Five screens for review against the design brief. Nothing here is built. Names, times and counts are illustrative, and the data is synthetic.</p>
+<p><a href="#prefs">Preference page</a>, <a href="#check">eligibility check</a>, <a href="#contact">contact</a>, <a href="#erasure">erasure queue</a>, <a href="#import">import preview</a></p></header>
+
+<section id="prefs"><p class="caption">1. Preference page, phone width, no sign-in</p>
+<div class="screen phone"><main>
+<h2 style="margin-top:0;font-size:26px">Your message preferences</h2>
+<fieldset><legend>Email</legend>
+<div class="choice"><input type="checkbox" id="e1" checked><label for="e1">Newsletter</label><span>now on</span></div>
+<div class="choice"><input type="checkbox" id="e2"><label for="e2">Product updates</label><span>now off</span></div>
+<div class="choice"><input type="checkbox" id="e3" checked><label for="e3">Offers and promotions</label><span class="wait">waiting for confirmation</span></div>
+<p style="margin:12px 0 0"><label for="ef">How often by email</label><select id="ef"><option>standard</option><option>weekly</option><option>monthly</option></select></p></fieldset>
+<fieldset><legend>Text messages (SMS)</legend>
+<div class="choice"><input type="checkbox" id="s1"><label for="s1">Newsletter</label><span>now off</span></div>
+<div class="choice"><input type="checkbox" id="s2"><label for="s2">Product updates</label><span>now off</span></div>
+<div class="choice"><input type="checkbox" id="s3"><label for="s3">Offers and promotions</label><span>now off</span></div></fieldset>
+<div class="stop"><div class="choice" style="border:0"><input type="checkbox" id="g"><label for="g">Unsubscribe from all marketing on every channel</label></div></div>
+<p style="font-size:13px">Transactional messages (receipts and account notices) are not marketing and are not set on this page.</p>
+<button style="width:100%;min-height:44px">Save my choices</button>
+<p class="scope"><strong>optbook is a learning and portfolio project. It is not deployed and has no users.</strong> Every contact, address, phone number, consent record and send in it is synthetic. It never sends a real email or SMS: the send adapters are mocks that write to a table. <strong>optbook is not legal advice.</strong> Its rule sets have invented names and illustrative values and must not be relied on as describing any law, regulation or carrier policy. Passing its tests says nothing about compliance with anything. Anything marked <strong>[legal review]</strong> is a rule a real deployment would need a qualified person to decide. Built by Lab Intelligence as a build-log project.</p>
+</main></div></section>
+
+<section id="check"><p class="caption">2. Eligibility check</p>
+<div class="screen"><nav class="org" aria-label="Org mock"><strong>Acme Studio</strong><a href="#check">Contacts</a><a href="#check" aria-current="page">Eligibility check</a><a href="#import">Imports</a><a href="#check">Sign-ups</a><a href="#erasure">Erasure queue</a><a href="#check">Rule sets</a><a href="#check">Reports</a></nav><main>
+<h2 style="margin-top:0;font-size:26px">Eligibility check</h2>
+<p>Who in an audience could get a message at a given time, and why not. Nothing is stored or sent.</p>
+<div class="form"><div><label for="c1">Channel</label><select id="c1"><option>Email</option></select></div><div><label for="c2">Purpose</label><select id="c2"><option>Newsletter</option></select></div><div><label for="c3">Time (YYYY-MM-DDTHH:MM:SSZ)</label><input id="c3" value="2026-11-20T13:30:00Z"></div><button>Check</button></div>
+<details><summary>Limit to some contacts</summary><p><label for="c4">Contact ids, one per line (leave empty for the whole org)</label><input id="c4"></p></details>
+<h3 style="margin-top:20px">41 checked: 11 allowed, 30 denied, 0 with no identifier on email</h3>
+<div class="tally"><div><b class="yes">11</b>Allowed</div><div><b class="no">30</b>Denied</div><div><b>0</b>No identifier</div></div>
+<h2>By reason</h2><div class="scroll"><table><thead><tr><th>Reason</th><th>What it means</th><th>Contacts</th></tr></thead><tbody>
+<tr><th>Complaint<span class="code">SUPPRESSED_COMPLAINT</span></th><td>A complaint suppression stands on email (the event on the contact page).</td><td><details style="border:0;padding:0"><summary>2 contacts</summary><a href="#contact">Demo WE-04</a><br><a href="#contact">Demo WE-11</a></details></td></tr>
+<tr><th>Unsubscribed from all<span class="code">GLOBAL_UNSUBSCRIBE</span></th><td>The contact unsubscribed from all marketing (the event on the contact page).</td><td><details style="border:0;padding:0"><summary>5 contacts</summary></details></td></tr>
+<tr><th>No opt-in<span class="code">NO_CONSENT</span></th><td>There is no standing opt-in for newsletter on email, and the rule set requires one.</td><td><details style="border:0;padding:0"><summary>14 contacts</summary></details></td></tr>
+</tbody></table></div></main></div></section>
+
+<section id="contact"><p class="caption">3. Contact: why, then the ledger</p>
+<div class="screen"><main>
+<h2 style="margin-top:0;font-size:26px">Demo WE-27</h2>
+<h2>Why: would a message be allowed?</h2>
+<div class="form"><div><label for="w1">Channel</label><select id="w1"><option>Email</option></select></div><div><label for="w2">Purpose</label><select id="w2"><option>Newsletter</option></select></div><div><label for="w3">Time (YYYY-MM-DDTHH:MM:SSZ)</label><input id="w3" value="2026-11-20T15:00:00Z"></div><div><label for="w4">View</label><select id="w4"><option>As known at that time</option><option>In hindsight</option></select></div><button>Explain</button></div>
+<p class="answer yes">Allowed</p>
+<p>At 2026-11-20T15:00:00Z, as known then, under an example rule set, version 1.</p>
+<p>Allowed: no reason to deny applied. It rests on the <a href="#contact">opt-in of 2026-11-01</a>.</p>
+<h2>Ledger timeline</h2>
+<ol class="ledger">
+<li class="head"><span>Happened</span><span>Recorded</span><span>Event</span></li>
+<li><span>2026-11-01 09:00Z</span><span>2026-11-01 09:00Z</span><span><strong class="yes">Opted in</strong> to newsletter by email<span class="code">OPT_IN, web form, event 7f3a</span></span></li>
+<li class="cut">Asked about 2026-11-20 15:00Z. Recorded after this, so not known then:</li>
+<li class="later"><span>2026-11-10 12:00Z</span><span>2026-11-21 08:00Z</span><span><strong class="no">Opted out</strong> of newsletter by email<span class="code">OPT_OUT, import, event 91c0</span></span></li>
+</ol>
+<h2>Record and act (admins)</h2>
+<details><summary>Record a restrictive fact</summary></details><details><summary>Set facts</summary></details><details><summary>Mock send</summary></details><details><summary>Issue a link</summary></details><details><summary>Request a confirmation</summary></details><details><summary class="no">Request erasure (cannot be undone)</summary></details>
+</main></div></section>
+
+<section id="erasure"><p class="caption">4. Erasure queue</p>
+<div class="screen"><main>
+<h2 style="margin-top:0;font-size:26px">Erasure queue</h2>
+<p>As of 2026-12-07T15:00:00Z. Every downstream system here is a mock. Overdue requests first, then those at risk, then by due date. The clock never pauses <strong>[legal review]</strong>.</p>
+<h2><a href="#contact">Demo WE-31</a> <span class="tag no">OVERDUE</span></h2>
+<p>Blocked (a system gave up). Requested 2026-10-18, due 2026-11-17.</p>
+<div class="scroll"><table><thead><tr><th>System</th><th>State</th><th>Attempts</th><th>Requeues</th><th>Action</th></tr></thead><tbody>
+<tr><th>email_mock</th><td class="yes">acknowledged</td><td>1</td><td>0</td><td></td></tr>
+<tr><th>sms_mock</th><td class="yes">acknowledged</td><td>1</td><td>0</td><td></td></tr>
+<tr><th>crm_mock</th><td class="yes">acknowledged</td><td>1</td><td>0</td><td></td></tr>
+<tr><th>warehouse_mock</th><td class="no"><strong>gave up</strong></td><td>6</td><td>0</td><td><button>Requeue warehouse_mock</button></td></tr>
+</tbody></table></div>
+<h2><a href="#contact">Demo WE-23</a> <span class="tag wait">AT RISK</span></h2>
+<p>In progress. Requested 2026-11-18, due 2026-12-18.</p>
+</main></div></section>
+
+<section id="import"><p class="caption">5. Import preview</p>
+<div class="screen"><main>
+<h2 style="margin-top:0;font-size:26px">Import batch</h2>
+<p>Source crm_import, status <strong>committed</strong>, import time 2026-11-19T10:00:00Z. <a href="#import">Download the rows as CSV</a></p>
+<nav class="chips" aria-label="Filter rows by outcome"><a href="#import"><strong>All 19</strong></a><a href="#import">APPEND 11</a><a href="#import" class="wait">HOLD_REVIEW 1</a><a href="#import">SKIP_ERASED 2</a><a href="#import">REJECT 5</a></nav>
+<div class="scroll"><table><thead><tr><th>Row</th><th>Outcome</th><th>Why</th><th>Planned events</th><th>Review</th></tr></thead><tbody>
+<tr><td>1</td><td>APPEND</td><td></td><td>OPT_IN email newsletter</td><td></td></tr>
+<tr class="held"><td>2</td><td class="wait"><strong>HOLD_REVIEW</strong></td><td>The file says yes; the ledger says no.</td><td>OPT_IN email newsletter</td><td><label for="n2">Evidence note for row 2</label><input id="n2"> <button>Approve row 2</button> <button class="plain">Decline row 2</button></td></tr>
+<tr><td>3</td><td>SKIP_ERASED</td><td>This address was erased.</td><td></td><td></td></tr>
+</tbody></table></div></main></div></section>
+</div>

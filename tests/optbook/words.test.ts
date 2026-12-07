@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { REASON_ORDER } from '@/lib/consent/schema';
 import { audienceSentence, BASIS_WORDS, decisionSentences, fill, REASON_WORDS, reasonSentence } from '@/lib/optbook/words';
+import { NOTE_WORDS, OUTCOME_WORDS, REASON_LABEL, REJECT_WORDS } from '@/app/_optbook/plain-words';
 import { BANNED_WORDS } from './helpers/banned-words';
 
 describe('3.2 words', () => {
@@ -46,7 +47,7 @@ describe('3.2 words', () => {
   });
 
   it('no sentence names a statute, regulator or carrier rule', () => {
-    const all = [...Object.values(REASON_WORDS), ...Object.values(BASIS_WORDS)].join('\n');
+    const all = [REASON_WORDS, BASIS_WORDS, REASON_LABEL, OUTCOME_WORDS, REJECT_WORDS, NOTE_WORDS].flatMap((m) => Object.values(m)).join('\n');
     for (const w of BANNED_WORDS) expect(all, w.source).not.toMatch(w);
   });
 });

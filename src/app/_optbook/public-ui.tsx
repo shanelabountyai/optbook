@@ -42,7 +42,7 @@ const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': 
 
 /** A small HTML page for a route handler's answer: the same `main` text as the pages. */
 export function htmlPage(title: string, body: string, status: number): Response {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>${escape(title)} · optbook</title></head><body><main><h1>${escape(title)}</h1><p>${escape(body)}</p></main></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · optbook</title><style>:root{color-scheme:light dark}body{font:15px/1.5 system-ui,sans-serif;margin:0}main{max-width:30rem;margin:0 auto;padding:1.5rem 1rem}h1{font:700 1.75rem/1.2 Charter,Cambria,Georgia,serif}</style></head><body><main><h1>${escape(title)}</h1><p>${escape(body)}</p></main></body></html>`;
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 

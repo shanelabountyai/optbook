@@ -39,7 +39,7 @@ Then try **Email** + **Newsletter** (11 allowed, 30 denied) and **Email** + **Tr
 
 **Contacts** → **Demo WE-13**. Under "Why": SMS, Offers and promotions, `2026-11-20T13:30:00Z`, As known, **Explain**.
 
-You see: inside quiet hours, next allowed time `2026-11-20T14:00:00Z`, and the rule set version used. Scroll to the **Ledger timeline**.
+You see: inside quiet hours, next allowed time `2026-11-20T14:00:00Z`, and the rule set version used. Scroll to the **Ledger timeline**, which says each event in words with its code underneath.
 
 **Say:** "The rule set values are invented. The point is that they are data with versions, so an old decision is explained under the rules of that day."
 
@@ -47,7 +47,7 @@ You see: inside quiet hours, next allowed time `2026-11-20T14:00:00Z`, and the r
 
 **Contacts** → **Demo WE-27**. Email, Newsletter, `2026-11-20T15:00:00Z`.
 
-- View **As known at that time** → **Allowed**, with an event listed as "Not yet known at that time".
+- View **As known at that time** → **Allowed**, with an event listed as "Not yet known at that time". In the timeline a dashed line separates it from what was known.
 - View **In hindsight** → **Denied**: the person had opted out on 11-10, and it was only recorded on 11-21.
 
 **Say:** "Both answers are true. 'Why did you message me?' needs the first; 'should you have?' needs the second. A status column can give you neither."
@@ -58,11 +58,11 @@ You see: inside quiet hours, next allowed time `2026-11-20T14:00:00Z`, and the r
 
 ### 5. The person's side (preference page and one-click)
 
-**Contacts** → **Demo WE-01** → "Record and act" → issue a link: kind **Preference center**, channel **Email**. Copy the URL (it is shown once) into the private window.
+**Contacts** → **Demo WE-01** → "Record and act" → open **Issue a link**: kind **Preference center**, channel **Email**. Copy the URL (it is shown once) into the private window.
 
 Tick **Product updates by email**, **Save my choices** → "Your choices are saved." Reload your contact page to show the new ledger events.
 
-Back on the contact page, issue another: kind **One-click unsubscribe**, **Email**, purpose **Newsletter**. Open it, press **Unsubscribe** → "You are unsubscribed".
+Back on the contact page, open **Issue a link** again: kind **One-click unsubscribe**, **Email**, purpose **Newsletter**. Open it, press **Unsubscribe** → "You are unsubscribed".
 
 **Say:** "No login. Nothing is emailed: an admin sees the link once, which stands in for the message. The unsubscribe link keeps working after it expires."
 
@@ -116,7 +116,7 @@ The full suites take longer and use the test database, so run them before, not d
 - The golden cases and the engine come from the same specification, and so does the second "oracle" implementation. Agreement catches slips, not misreadings.
 - Nothing was measured for load, speed or timing. The accessibility check is an automated axe rule pass, not an audit with assistive technology.
 - Anyone with admin access can complete a sign-up themselves, because the link is shown to them.
-- The admin pages are plain, and several lists show ids instead of names.
+- The admin pages are plain, sentences and timeline links still carry event ids, and the dark theme has not had a contrast check.
 
 ## Reset
 
