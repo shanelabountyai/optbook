@@ -84,6 +84,8 @@ Point at the `REJECT` and `SKIP_ERASED` rows: an erased address is not re-import
 
 ### 8. Sign-up with confirmation (optional)
 
+*Adds a contact, so stop 1 then counts 42, not 41. "Reset" after rehearsing this.*
+
 Private window: `http://localhost:8400/j/acme`. Enter `new.person@example.com`, **Sign up** → a neutral "Thank you". Yours: **Sign-ups** → **Issue confirm link** → open it → **Confirm newsletter on email**.
 
 **Say:** "Proof of control is simulated here, because nothing is delivered."
@@ -132,6 +134,8 @@ npm run seed:demo
 | Nearly everything is allowed or denied differently | The time box holds the real clock | Paste `2026-11-20T13:30:00Z` |
 | `/demo` is not found or has no accounts | `DEMO_MODE=1` missing, or not seeded | `grep DEMO_MODE .env.local`; `npm run seed:demo` |
 | No **Approve row 2** button | Already approved | "Reset" |
+| The in-progress erasure moves above the completed ones, marked at risk | From 2026-12-13 it is within 5 days of its due date on the real clock | Expected; say so |
+| Counts differ by one in stop 1 | A sign-up from stop 8 was confirmed | "Reset" |
 | Two erasures overdue | After 2026-12-18 the in-progress request is past its due date on the real clock | Expected; say so |
 | Port 8400 in use | An earlier server or e2e run | `lsof -ti :8400 \| xargs kill` |
 | Seed refuses: org "already holds optbook data" | Leftover rows without a finished seed | "Reset" |

@@ -6,6 +6,8 @@
 
 **Gate (local):** `npm test` `953 passed | 32 skipped (985)`; `npm run test:e2e` `27 passed`, twice; `consent:eval` `108/108 OK`; `test:consent` `226 passed`; `foundation:drift` clean; lint 0 errors, 1 template warning; typecheck 0 errors.
 
+**Review:** independent Opus review of #11, 0 must-fix; two demo-script findings fixed. Left open: the seed's refusal message says reset with `npm run db:setup`, which does not reset (`scripts/seed-optbook-demo.ts`); the banned-words test does not cover `AUDIENCE_WORDS`.
+
 **Not run:** the "Reset" command in `docs/DEMO.md` (`prisma migrate reset` deletes the local `optbook` database; needs Shane's yes).
 
 **Next:** exec brief (`exec-brief` skill), then LinkedIn posts, then the cost review. README and `CLOSEOUT.md` counts predate the 3b merge (93/93 and 196, now 108/108 and 226): update them with the brief.
