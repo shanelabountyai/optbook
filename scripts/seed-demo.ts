@@ -86,5 +86,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const lines = await seedDemo();
   console.log(`Seeded demo accounts. Sign in at /demo (DEMO_MODE=1):\n  ${lines.join('\n  ')}`);
   console.log(`TOTP secret for the (TOTP) accounts, for an authenticator app: ${DEMO_TOTP_SECRET}`);
+  // optbook (work item 4.1): the acme org's consent data, after the template seed. Imported here, not at the top, so
+  // the template's own users of seedDemo do not load optbook's services.
+  const { seedOptbookDemo } = await import('./seed-optbook-demo');
+  console.log((await seedOptbookDemo()).lines.join('\n'));
   await db.$disconnect();
 }
