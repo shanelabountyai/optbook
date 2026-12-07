@@ -30,6 +30,10 @@ The README's "What was checked" table lists every count a command printed, with 
 
 `optbook in Brief`: https://claude.ai/artifact/W3YjgW2uebM5Uqd3KfukfG (private until shared). Source `docs/optbook/brief/optbook-in-brief.html`; screenshots retaken by `BRIEF_SHOTS=1 npm run test:e2e -- e2e/brief-shots.spec.ts`. Numbers rerun 2026-12-07.
 
+## LinkedIn posts
+
+Posts 195 (MarTech, confirm links) and 196 (AI, placeholders found by walking the demo) in the Lab Intelligence Ledger, https://claude.ai/artifact/Ai5xKScgT2sWtqXRQ1ZA8i (D-194). Not posted; posting is Shane's.
+
 ## Still the owner's
 
 - The Phase 3 defaults D-109 to D-121 and the review notes in D-131, in particular whether a confirm link may confirm an opt-in made after it was issued **[legal review]** (PR #9 proposes an answer, D-147).

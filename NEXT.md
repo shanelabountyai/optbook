@@ -1,5 +1,14 @@
 # NEXT
 
+## ▶ 2026-12-07: LinkedIn posts written into the Ledger (D-194) on `closure-2`. Next: cost review.
+
+**Done:** posts 195 (MarTech, confirm link, D-147/D-151) and 196 (AI, `{next}`/`{caps}` found by walking the demo, D-187) in the Ledger https://claude.ai/artifact/Ai5xKScgT2sWtqXRQ1ZA8i, queued last after 194 (Impact). Recorded in `CLOSEOUT.md`.
+
+**Gate:** not run; docs only, no code changed.
+
+**Next, in order:** cost review (nothing billable: not deployed, no cron, no LLM key; confirm `vercel.json` crons, GitHub Actions `schedule`, Neon; record keep/off in `DECISIONS.md`), then the BUILD LOG UPDATE block, then open the `closure-2` PR. DEMO.md "Reset" still unrun (needs Shane's yes).
+
+---
 ## ▶ 2026-12-07: exec brief published (D-193) on `closure-2`. Next: LinkedIn posts.
 
 **Done:** `optbook in Brief` https://claude.ai/artifact/W3YjgW2uebM5Uqd3KfukfG (private until shared; source `docs/optbook/brief/`). Screenshots from `e2e/brief-shots.spec.ts` (`BRIEF_SHOTS=1`, 2 passed). README and `CLOSEOUT.md` counts brought current; the open legal-review rules are not counted in the brief (Shane's pick).
