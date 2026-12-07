@@ -66,9 +66,13 @@ async function complete(tx: Tx, orgId: string, request: { id: string; contactId:
   await tx.importBatch.updateMany({ where: { orgId, status: 'previewed' }, data: { status: 'stale', fileText: null } });
 }
 
-export async function runErasureWorker(at: string, deps: WorkerDeps = shippedDeps()): Promise<WorkerReport> {
+/**
+ * Runs steps (1) to (3) and the completion step for every org, or only for `opts.orgIds` (the Phase 4 demo seed works
+ * one org at back-dated times and must not touch any other org's requests, D-166). The cron job passes no `opts`.
+ */
+export async function runErasureWorker(at: string, deps: WorkerDeps = shippedDeps(), opts: { orgIds?: readonly string[] } = {}): Promise<WorkerReport> {
   const report: WorkerReport = { orgs: 0, requests: 0, responses: 0, timeouts: 0, attempts: 0, completed: 0, failedOrgs: [] };
-  for (const orgId of await listOrgIds()) {
+  for (const orgId of opts.orgIds ? [...opts.orgIds] : await listOrgIds()) {
     report.orgs += 1;
     // one org's failure is reported and does not stop the others (its transaction rolls back) (D-083)
     await withOrg(
