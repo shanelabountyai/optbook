@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
-import { asSystem } from '@/core/db/rls';
+import { db } from '@/core/db'; // importing it is what refuses a cloud database (INV-18, INV-27)
+import { withOrg } from '@/core/db/rls';
 import type { ImportMapping } from '@/lib/consent/import';
 import { REASON_ORDER, type EventDraft, type ReasonCode } from '@/lib/consent/schema';
 import { addSeconds, toEpoch } from '@/lib/consent/time';
@@ -105,15 +106,21 @@ async function workUntil(orgId: string, from: string, step: number, max: number,
   throw new Error(`seed-optbook-demo: the erasure worker did not finish within ${max} runs from ${from}`);
 }
 
+/**
+ * The demo org and its admin (Org and User have no orgId, so they are read with the plain client, as
+ * src/lib/optbook/orgs.ts reads Org, D-057), then whether the seed already ran, inside withOrg. The seed works one org
+ * and never uses the system client (INV-32).
+ */
 async function ids() {
-  return asSystem(async (sys) => {
-    const org = await sys.org.findUnique({ where: { slug: DEMO_ORG }, select: { id: true } });
-    const admin = await sys.user.findUnique({ where: { email: 'admin@acme.demo.test' }, select: { id: true } });
-    if (!org || !admin) throw new Error('seed-optbook-demo: run the template demo seed first (no acme org or admin user)');
-    const marker = await sys.contact.findFirst({ where: { orgId: org.id, displayName: demoName(MARKER_CASE) }, select: { id: true } });
-    const done = marker ? (await sys.erasureRequest.count({ where: { orgId: org.id, contactId: marker.id } })) > 0 : false;
-    const partial = await sys.contact.count({ where: { orgId: org.id, displayName: { startsWith: 'Demo ' } } });
-    return { orgId: org.id, adminId: admin.id, done, partial };
+  const org = await db.org.findUnique({ where: { slug: DEMO_ORG }, select: { id: true } });
+  const admin = await db.user.findUnique({ where: { email: 'admin@acme.demo.test' }, select: { id: true } });
+  if (!org || !admin) throw new Error('seed-optbook-demo: run the template demo seed first (no acme org or admin user)');
+  const orgId = org.id;
+  return withOrg({ orgId }, async (tx) => {
+    const marker = await tx.contact.findFirst({ where: { orgId, displayName: demoName(MARKER_CASE) }, select: { id: true } });
+    const done = marker ? (await tx.erasureRequest.count({ where: { orgId, contactId: marker.id } })) > 0 : false;
+    const partial = await tx.contact.count({ where: { orgId, displayName: { startsWith: 'Demo ' } } });
+    return { orgId, adminId: admin.id, done, partial };
   });
 }
 
@@ -135,7 +142,7 @@ async function seedOnce(orgId: string, adminId: string): Promise<string[]> {
   const e1 = must('erasure', await requestErasure(ctx, gone.contactId, actor, ERASED_AT));
   const e2 = must('erasure', await requestErasure(ctx, before29.contactId, actor, ERASED_AT));
   await workUntil(orgId, ERASED_AT, 300, 48, shippedDeps(), async () =>
-    asSystem(async (sys) => (await sys.erasureRequest.count({ where: { orgId, id: { in: [e1.requestId, e2.requestId] }, completedAt: { not: null } } })) === 2),
+    withOrg({ orgId }, async (tx) => (await tx.erasureRequest.count({ where: { orgId, id: { in: [e1.requestId, e2.requestId] }, completedAt: { not: null } } })) === 2),
   );
 
   // 3. The PRD's import sample (IM-01..IM-18) against ada's starting ledger, committed before the demo time; row 2
@@ -154,7 +161,7 @@ async function seedOnce(orgId: string, adminId: string): Promise<string[]> {
   const r = must('overdue erasure', await requestErasure(ctx, overdue.contactId, actor, OVERDUE_AT));
   const silent: WorkerDeps = { ...shippedDeps(), scripts: { ...shippedDeps().scripts, warehouse_mock: [{ outcome: 'silent', after_seconds: 0 }] } };
   await workUntil(orgId, OVERDUE_AT, 3600, 96, silent, async () =>
-    asSystem(async (sys) => (await sys.erasureTask.count({ where: { orgId, requestId: r.requestId, system: 'warehouse_mock', state: 'DEAD' } })) === 1),
+    withOrg({ orgId }, async (tx) => (await tx.erasureTask.count({ where: { orgId, requestId: r.requestId, system: 'warehouse_mock', state: 'DEAD' } })) === 1),
   );
 
   // 5. The re-subscription after the demo time (D-168): a new contact with the erased address; the tombstone is lifted then.
@@ -169,7 +176,7 @@ async function seedOnce(orgId: string, adminId: string): Promise<string[]> {
 
 /** Holds a session-level advisory lock on its own connection while `fn` runs, so two seeds never interleave (D-173). */
 async function withSeedLock<T>(fn: () => Promise<T>): Promise<T> {
-  const url = (process.env.DATABASE_URL_SYSTEM ?? process.env.DATABASE_URL ?? '').split('?')[0];
+  const url = (process.env.DATABASE_URL ?? '').split('?')[0]; // the app's own connection string; a lock needs no other role
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   try {
@@ -185,20 +192,20 @@ export type DemoSummary = { counts: Record<string, number>; reasonsAtDemo: Reaso
 
 /** What the seeded org holds, counted from the database, and the reason codes the checker reports (all messages). */
 export async function demoSummary(orgId: string): Promise<DemoSummary> {
-  const counts = await asSystem(async (sys) => ({
-    contacts: await sys.contact.count({ where: { orgId } }),
-    identifiers: await sys.contactIdentifier.count({ where: { orgId } }),
-    events: await sys.consentEvent.count({ where: { orgId } }),
-    storedDecisions: await sys.decisionRecord.count({ where: { orgId } }),
-    mockSends: await sys.sendLog.count({ where: { orgId } }),
-    erasureRequests: await sys.erasureRequest.count({ where: { orgId } }),
-    erasuresCompleted: await sys.erasureRequest.count({ where: { orgId, completedAt: { not: null } } }),
-    deadTasks: await sys.erasureTask.count({ where: { orgId, state: 'DEAD' } }),
-    tombstonesActive: await sys.tombstone.count({ where: { orgId, status: 'active' } }),
-    tombstonesLifted: await sys.tombstone.count({ where: { orgId, status: 'lifted' } }),
-    importBatches: await sys.importBatch.count({ where: { orgId } }),
-    importRows: await sys.importRow.count({ where: { orgId } }),
-    heldRowsOpen: await sys.importRow.count({ where: { orgId, outcome: 'HOLD_REVIEW', resolution: null } }),
+  const counts = await withOrg({ orgId }, async (tx) => ({
+    contacts: await tx.contact.count({ where: { orgId } }),
+    identifiers: await tx.contactIdentifier.count({ where: { orgId } }),
+    events: await tx.consentEvent.count({ where: { orgId } }),
+    storedDecisions: await tx.decisionRecord.count({ where: { orgId } }),
+    mockSends: await tx.sendLog.count({ where: { orgId } }),
+    erasureRequests: await tx.erasureRequest.count({ where: { orgId } }),
+    erasuresCompleted: await tx.erasureRequest.count({ where: { orgId, completedAt: { not: null } } }),
+    deadTasks: await tx.erasureTask.count({ where: { orgId, state: 'DEAD' } }),
+    tombstonesActive: await tx.tombstone.count({ where: { orgId, status: 'active' } }),
+    tombstonesLifted: await tx.tombstone.count({ where: { orgId, status: 'lifted' } }),
+    importBatches: await tx.importBatch.count({ where: { orgId } }),
+    importRows: await tx.importRow.count({ where: { orgId } }),
+    heldRowsOpen: await tx.importRow.count({ where: { orgId, outcome: 'HOLD_REVIEW', resolution: null } }),
   }));
   const reasonsAt = async (at: string) => {
     const seen = new Set<string>();
@@ -235,7 +242,6 @@ export async function seedOptbookDemo(): Promise<{ seeded: boolean; orgId: strin
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { db } = await import('@/core/db'); // importing it is what refuses a cloud database (INV-18, INV-27)
   const r = await seedOptbookDemo();
   console.log(r.lines.join('\n'));
   await db.$disconnect();
