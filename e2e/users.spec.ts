@@ -78,7 +78,7 @@ test('campaign builder (a member): runs the checker at the demo time, reads the 
     await expect(page.getByRole('rowheader', { name: code, exact: true }), code).toBeVisible();
   }
   const quiet = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'QUIET_HOURS', exact: true }) });
-  await expect(quiet).toContainText(`${DEMO_AT} is inside quiet hours on sms for this contact`);
+  await expect(quiet).toContainText(`${DEMO_AT} is inside quiet hours on sms for these contacts`);
   const cap = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'FREQUENCY_CAP', exact: true }) });
   await expect(cap).toContainText('The frequency cap on sms is reached');
 

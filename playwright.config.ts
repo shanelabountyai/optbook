@@ -6,6 +6,7 @@ const PORT = Number(process.env.PORT ?? 8400);
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
+  workers: 1, // spec files share one database and several clear "RateLimit"; in parallel one wipes another's count
   reporter: 'list',
   globalSetup: './e2e/global-setup.ts', // optbook Phase 4: the demo seed, once (D-175)
   use: { baseURL: `http://localhost:${PORT}` },

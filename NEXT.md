@@ -1,12 +1,26 @@
 # NEXT
 
+## ▶ 2026-12-07 (local session): closure started on branch `closure`. 1 of 4 deliverables done. Not deployed.
+
+**Built:** `docs/DEMO.md`, its screens walked in a browser on the test database. The walk found the eligibility checker printing `{next}` and `{caps}` literally; fixed (D-187). Two e2e couplings fixed: parallel spec files cleared each other's `RateLimit` rows (AC-c6 failed twice locally with 200 for 429), so `workers: 1`; that exposed two specs closing one shared pool.
+
+**Gate (local):** `npm test` `953 passed | 32 skipped (985)`; `npm run test:e2e` `27 passed`, twice; `consent:eval` `108/108 OK`; `test:consent` `226 passed`; `foundation:drift` clean; lint 0 errors, 1 template warning; typecheck 0 errors.
+
+**Review:** independent Opus review of #11, 0 must-fix; two demo-script findings fixed. Left open: the seed's refusal message says reset with `npm run db:setup`, which does not reset (`scripts/seed-optbook-demo.ts`); the banned-words test does not cover `AUDIENCE_WORDS`.
+
+**Not run:** the "Reset" command in `docs/DEMO.md` (`prisma migrate reset` deletes the local `optbook` database; needs Shane's yes).
+
+**Next:** exec brief (`exec-brief` skill), then LinkedIn posts, then the cost review. README and `CLOSEOUT.md` counts predate the 3b merge (93/93 and 196, now 108/108 and 226): update them with the brief.
+
+---
+
 ## ▶ 2026-12-07 (local session): D-139 and D-144 built on `phase-4`; PR #10 green on all three CI jobs, merging under D-078. Not deployed.
 
 **Built:** `@axe-core/playwright` `4.14.0` (devDependency, owner-approved D-139); `e2e/a11y.spec.ts` runs an axe WCAG 2.0/2.1 A and AA rule pass on all 19 pages it already checks; Projects link removed from the org nav (D-144; `/projects` routes stay). `tests/optbook/config.test.ts` dependency guard lists the new devDependency. D-186.
 
 **CI on `b77c410`:** `ci (off)` `Test Files 97 passed (97)`, `Tests 952 passed | 32 skipped (984)`, e2e `27 passed`, every a11y line `0 violations`; `ci (enforce)` `Tests 983 passed | 1 skipped (984)`, e2e `27 passed`; `modules-removed` passed. (First push `71b4732` failed only the dependency guard: `1 failed | 951 passed`.)
 
-**Could not run locally:** the e2e a11y spec. Local `optbook_test` holds leftover `acme` rows, so the demo seed refuses (by design), and `prisma migrate reset` needs your explicit consent. To fix: `npx dotenv -e .env.test -e .env.local -- prisma migrate reset --force` yourself.
+**Local run 2026-12-07 on `main` `1536ad6` (Shane consented to resetting `optbook_test`):** `npm ci` exit 0; `npm run seed:demo` (dev DB) wrote `contacts 41, identifiers 76, events 174, storedDecisions 15, mockSends 15, erasureRequests 4, erasuresCompleted 2, deadTasks 1, tombstonesActive 6, tombstonesLifted 1, importBatches 1, importRows 19, heldRowsOpen 1`, reason codes 13 of 14 at the demo time plus `NO_RULE_SET_IN_FORCE` at `2025-12-15T15:00:00Z`; `npm run test:e2e` `Running 27 tests`, `27 passed (47.1s)`, `EXIT=0`, 19 a11y lines `0 violations`. Nothing failed; nothing changed.
 
 **Next:** Phase 4 is the last phase, so closure is next (CLAUDE.md definition of done): `docs/DEMO.md`, exec brief, LinkedIn posts, cost review (nothing billable: not deployed). Still yours: D-167/D-168 readings, `BUILD-LOG-DRAFT.md` edit, D-109 to D-121, D-131 (1) **[legal review]**, `words.ts`, the `CLONES.md` row, port 8400 in the port table.
 
