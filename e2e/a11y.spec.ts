@@ -1,9 +1,10 @@
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { db, seedOrg, token } from './helpers-optbook';
 
-// Work item 3.11 (D-106, D-113): hand-written checks, no axe (no dependency was approved). On every public page and
+// Work item 3.11 (D-106, D-113) plus D-139: an axe rule pass (WCAG 2.x A/AA tags) and hand-written checks. On every public page and
 // every optbook admin page: every form control has an accessible name, one h1 and one main landmark, Tab reaches the
 // interactive elements in document order and each shows a focus indicator, and no element relies on an inline colour.
 // It also prints each page's accessibility tree so the checklist in the pull request is read from rendered pages.
@@ -67,10 +68,12 @@ async function check(page: Page, path: string) {
   expect(s.h1, `${path}: h1 count`).toBe(1);
   expect(s.main, `${path}: main landmarks`).toBe(1);
   expect(s.inlineColour, `${path}: inline colour styles`).toBe(0);
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), `${path}: axe violations`).toEqual([]);
   const k = await keyboard(page);
   expect(k.problems, path).toEqual([]);
   if (k.total > 0) expect(k.reached, `${path}: Tab reached`).toBeGreaterThan(0); // the neutral page has nothing to focus
-  console.log(`a11y ${path.replace(/v1\.[\w.-]+/g, '<token>').replace(/[0-9a-f-]{36}/g, '<id>')}: controls named, h1 ${s.h1}, main ${s.main}, Tab reached ${k.reached} of ${k.total}\n${await page.locator('body').ariaSnapshot()}`);
+  console.log(`a11y ${path.replace(/v1\.[\w.-]+/g, '<token>').replace(/[0-9a-f-]{36}/g, '<id>')}: axe ${axe.passes.length} rules passed, 0 violations, controls named, h1 ${s.h1}, main ${s.main}, Tab reached ${k.reached} of ${k.total}\n${await page.locator('body').ariaSnapshot()}`);
 }
 
 test('public pages', async ({ page }) => {
