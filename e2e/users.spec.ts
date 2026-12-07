@@ -102,6 +102,7 @@ test('the contact: opens a preference link issued on the contact page, saves, th
   const { orgId, cid } = await demoContact('WE-01');
   await signIn(page, 'owner@acme.demo.test');
   await page.goto(`${base}/contacts/${cid}`);
+  await page.locator('summary', { hasText: 'Issue a link' }).click();
   await page.locator('#l-scope').selectOption('preferences');
   await page.locator('#l-channel').selectOption('email');
   await page.getByRole('button', { name: 'Issue link', exact: true }).click();

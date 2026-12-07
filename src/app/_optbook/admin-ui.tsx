@@ -4,6 +4,7 @@ import type { ConsentEvent } from '@/lib/consent/schema';
 import type { PreferenceView } from '@/lib/consent/preferences';
 import type { Sentence } from '@/lib/optbook/words';
 import { CHANNEL_LABEL, label, PURPOSE_LABEL, STATUS_WORDS } from './labels';
+import { eventWords } from './plain-words';
 
 /** Sentences, each linked to the timeline anchor of the event it rests on (`base` is the contact page, when elsewhere). */
 export function Sentences({ items, base = '' }: { items: Sentence[]; base?: string }) {
@@ -61,24 +62,37 @@ export function PairTable({ view, purposes, channels }: { view: PreferenceView; 
 
 const actorText = (e: ConsentEvent) => (e.actor.id ? `${e.actor.kind} ${e.actor.id}` : e.actor.kind);
 
-/** The ledger as a timeline: every event with both times, source, method, actor and evidence, anchored by event id. */
-export function Timeline({ events }: { events: ConsentEvent[] }) {
+/**
+ * The ledger as a timeline: every event with both times, source, method, actor and evidence, anchored by event id.
+ * With `knownAt`, events recorded after that moment follow a labelled line: they were not known then (D-189).
+ */
+export function Timeline({ events, knownAt }: { events: ConsentEvent[]; knownAt?: string }) {
   if (!events.length) return <p>No events.</p>;
-  return (
-    <ol>
-      {events.map((e) => (
-        <li key={e.event_id} id={`event-${e.event_id}`}>
-          <strong>{e.type}</strong>
-          {e.channel && ` · ${e.channel}`}
-          {e.purpose && ` · ${e.purpose}`}
-          {e.kind && ` · ${e.kind}`}
-          {e.choice && ` · ${e.choice}`}
-          {e.fact && ` · ${e.fact} = ${String(e.value)}`}
-          <br />
-          occurred {e.occurred_at}, recorded {e.recorded_at} · source {e.source} · method {e.method} · actor {actorText(e)}
+  const later = knownAt ? events.filter((e) => e.recorded_at > knownAt) : [];
+  const item = (e: ConsentEvent, cls?: string) => (
+    <li key={e.event_id} id={`event-${e.event_id}`} className={cls}>
+      <span>
+        <span className="code">occurred </span>
+        {e.occurred_at}
+      </span>
+      <span>
+        <span className="code">recorded </span>
+        {e.recorded_at}
+      </span>
+      <span>
+        <strong>{eventWords(e)}</strong>
+        <span className="code">
+          {e.type} · source {e.source} · method {e.method} · actor {actorText(e)}
           {e.evidence_ref && ` · evidence ${e.evidence_ref}`} · event {e.event_id}
-        </li>
-      ))}
+        </span>
+      </span>
+    </li>
+  );
+  return (
+    <ol className="ledger">
+      {events.filter((e) => !later.includes(e)).map((e) => item(e))}
+      {later.length > 0 && <li className="cut">Asked about {knownAt}. Recorded after this, so not known then:</li>}
+      {later.map((e) => item(e, 'later'))}
     </ol>
   );
 }

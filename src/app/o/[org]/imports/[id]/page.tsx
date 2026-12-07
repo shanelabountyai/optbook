@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { requireOrg } from '@/core/authz/guards';
 import { can } from '@/core/authz/permissions';
 import { ActionForm } from '@/core/ui/action-form';
-import { IMPORT_OUTCOMES } from '@/lib/consent/import';
+import { IMPORT_OUTCOMES, type ImportNote, type ImportOutcome, type RejectReason } from '@/lib/consent/import';
+import { NOTE_WORDS, OUTCOME_WORDS, REJECT_WORDS } from '@/app/_optbook/plain-words';
 import { importBatchPage } from '@/lib/optbook/views';
 import { commitBatch, discardBatch, resolveHold } from './actions';
 
@@ -37,14 +38,6 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
           </>
         )}
       </p>
-      <h2>Summary</h2>
-      <ul>
-        {IMPORT_OUTCOMES.map((o) => (
-          <li key={o}>
-            {o}: {batch.summary[o] ?? 0}
-          </li>
-        ))}
-      </ul>
       {admin && batch.status === 'previewed' && (
         <section aria-labelledby="commit-h">
           <h2 id="commit-h">Commit or discard</h2>
@@ -60,23 +53,27 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
       )}
       <h2>Rows</h2>
       <nav aria-label="Filter rows by outcome">
-        <Link href={base}>All</Link>
-        {IMPORT_OUTCOMES.map((o) => (
-          <span key={o}>
-            {' · '}
-            <Link href={`${base}?outcome=${o}`} aria-current={filter === o ? 'page' : undefined}>
-              {o}
-            </Link>
-          </span>
-        ))}
+        <ul className="chips">
+          <li>
+            <Link href={base} aria-current={filter ? undefined : 'page'}>All rows</Link>
+          </li>
+          {IMPORT_OUTCOMES.map((o) => (
+            <li key={o}>
+              <Link href={`${base}?outcome=${o}`} aria-current={filter === o ? 'page' : undefined}>
+                {o}: {batch.summary[o] ?? 0}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
+      <div className="scroll">
       <table>
         <caption>{filter ? `Rows with outcome ${filter}` : 'Every row'}: {rows.length}</caption>
         <thead>
           <tr>
             <th scope="col">Row</th>
             <th scope="col">Outcome</th>
-            <th scope="col">Reason</th>
+            <th scope="col">Why</th>
             <th scope="col">Notes</th>
             <th scope="col">Planned events</th>
             <th scope="col">Review</th>
@@ -84,11 +81,21 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id}>
+            <tr key={r.id} className={r.outcome === 'HOLD_REVIEW' ? 'held' : undefined}>
               <td>{r.rowNumber}</td>
               <td>{r.outcome}</td>
-              <td>{r.reason ?? ''}</td>
-              <td>{r.notes.join(', ')}</td>
+              <td>
+                {r.reason ? REJECT_WORDS[r.reason as RejectReason] : OUTCOME_WORDS[r.outcome as ImportOutcome]}
+                {r.reason && <span className="code">{r.reason}</span>}
+              </td>
+              <td>
+                {r.notes.map((n) => (
+                  <span key={n}>
+                    {NOTE_WORDS[n as ImportNote]}
+                    <span className="code">{n}</span>
+                  </span>
+                ))}
+              </td>
               <td>{(r.outcome === 'HOLD_REVIEW' ? r.held : r.planned).map((d) => [d.type, d.channel, d.purpose, d.occurred_at].filter(Boolean).join(' ')).join('; ')}</td>
               <td>
                 {r.outcome !== 'HOLD_REVIEW' ? (
@@ -114,6 +121,7 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
           ))}
         </tbody>
       </table>
+      </div>
     </main>
   );
 }

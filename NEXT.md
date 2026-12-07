@@ -1,6 +1,18 @@
 # NEXT
 
-## ▶ Waiting for Shane's review (2026-12-07): design brief and mockups (D-188). No app code yet.
+## ▶ 2026-12-07 (local session): design built to the brief on branch `design` (D-189, D-190). Not deployed.
+
+**Built:** `src/app/optbook.css` (light and dark), `plain-words.ts` (reason labels, import wording, timeline lines), contact names in checker, erasure queue and reports, the known-at line in the timeline, admin forms folded into `<details>`. `docs/DEMO.md` edited to match.
+
+**Gate (local):** `npm test` `953 passed | 32 skipped (985)`; `test:consent` `226 passed`; `consent:eval` `108/108 OK`; `e2e` `27 passed`, 19 pages `0 violations`; `consent:lint` 0 problems; `foundation:drift` clean; lint 0 errors, 1 template warning; typecheck clean. One earlier `npm test` run failed `INV-40` per-key rate limit (`expected 200 to be 429`), passed on rerun, cause not established. A last wording-only edit in `plain-words.ts` followed; typecheck and the two tests that read that file were rerun.
+
+**Not done:** `docs/DEMO.md` not re-walked line by line; dark theme contrast unchecked; sentences and event links still show event ids.
+
+**Next:** Shane reads the new wording; then exec brief, LinkedIn posts, cost review. DEMO.md "Reset" still unrun (needs Shane's yes).
+
+---
+
+## ▶ (done) Waiting for Shane's review (2026-12-07): design brief and mockups (D-188). No app code yet.
 
 **Review:** `docs/optbook/DESIGN-BRIEF.md` and `docs/optbook/mockups/index.html` (artifact https://claude.ai/artifact/GDZNJVJvZv6iPCU1w3aYCJ). Mockup values are illustrative.
 

@@ -1,7 +1,8 @@
 import { requireOrg } from '@/core/authz/guards';
 import { can } from '@/core/authz/permissions';
 import { ActionForm } from '@/core/ui/action-form';
-import { erasureQueue } from '@/lib/optbook/views';
+import Link from 'next/link';
+import { contactNames, erasureQueue } from '@/lib/optbook/views';
 import { nowTs } from '@/lib/optbook/clock';
 import { requeueErasureTask } from './actions';
 
@@ -16,6 +17,7 @@ export default async function ErasurePage({ params }: { params: Promise<{ org: s
   const at = nowTs();
   const rows = await erasureQueue(ctx, at);
   const admin = can(ctx.role, 'org.update');
+  const names = await contactNames(ctx, rows.map((r) => r.contactId));
   return (
     <main>
       <h1>Erasure queue</h1>
@@ -25,16 +27,20 @@ export default async function ErasurePage({ params }: { params: Promise<{ org: s
       {rows.length === 0 ? (
         <p>No erasure requests.</p>
       ) : (
-        <ol>
+        <ol className="plain">
           {rows.map((r) => (
             <li key={r.requestId}>
-              <h2>Request {r.requestId}</h2>
+              <h2>
+                <span className="code">Request {r.requestId}</span>
+                <Link href={`/o/${ctx.slug}/contacts/${r.contactId}`}>{names.get(r.contactId) ?? (r.status.state === 'COMPLETED' ? 'Erased contact' : 'Contact with no name')}</Link>
+              </h2>
               <p>
                 Status: {STATE_WORDS[r.status.state]} · requested {r.requestedAt} · due {r.dueAt}
-                {r.status.overdue && ' · OVERDUE'}
-                {!r.status.overdue && r.status.at_risk && ' · AT RISK'}
+                {r.status.overdue && <> <span className="tag no">OVERDUE</span></>}
+                {!r.status.overdue && r.status.at_risk && <> <span className="tag wait">AT RISK</span></>}
                 {r.status.state === 'COMPLETED' && ` · completed ${r.status.completed_at}${r.status.completed_late ? ' (late)' : ' (on time)'}`}
               </p>
+              <div className="scroll">
               <table>
                 <caption>Systems for request {r.requestId}</caption>
                 <thead>
@@ -67,6 +73,7 @@ export default async function ErasurePage({ params }: { params: Promise<{ org: s
                   ))}
                 </tbody>
               </table>
+              </div>
             </li>
           ))}
         </ol>

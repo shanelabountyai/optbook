@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireOrg } from '@/core/authz/guards';
-import { exemptionUse, lateOptOuts } from '@/lib/optbook/views';
+import { contactNames, exemptionUse, lateOptOuts } from '@/lib/optbook/views';
 
 export const metadata = { title: 'Reports' };
 
@@ -9,7 +9,8 @@ export const metadata = { title: 'Reports' };
 export default async function ReportsPage({ params }: { params: Promise<{ org: string }> }) {
   const ctx = await requireOrg((await params).org);
   const [exempt, late] = await Promise.all([exemptionUse(ctx), lateOptOuts(ctx)]);
-  const contact = (id: string) => <Link href={`/o/${ctx.slug}/contacts/${id}`}>{id}</Link>;
+  const names = await contactNames(ctx, [...exempt, ...late].map((r) => r.contactId));
+  const contact = (id: string) => <Link href={`/o/${ctx.slug}/contacts/${id}`}>{names.get(id) ?? id}</Link>;
   return (
     <main>
       <h1>Reports</h1>
@@ -17,7 +18,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ org: s
         <h2 id="ex-h">Transactional exemptions used</h2>
         <p>Only an admin can mark a message transactional. Each use is a stored decision. What counts as transactional is <strong>[legal review]</strong>.</p>
         {exempt.length ? (
-          <table>
+          <div className="scroll"><table>
             <thead>
               <tr>
                 <th scope="col">Time</th>
@@ -42,7 +43,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ org: s
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : (
           <p>None.</p>
         )}
@@ -52,7 +53,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ org: s
         <p>Mock sends allowed on what was recorded at the time that would have been denied on what had happened by then.</p>
         <p>Known limit (D-155): this report rebuilds each message from its send row, which does not record which opt-in a confirmation was for. A confirmation sent under a rule set&rsquo;s confirmation exemption is therefore checked as a plain transactional message and is not listed here.</p>
         {late.length ? (
-          <table>
+          <div className="scroll"><table>
             <thead>
               <tr>
                 <th scope="col">Sent</th>
@@ -81,7 +82,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ org: s
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : (
           <p>None.</p>
         )}

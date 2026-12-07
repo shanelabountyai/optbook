@@ -25,6 +25,16 @@ describe('3.7 the contact page explains WE-27 in sentences linked to its timelin
     const anchors = new Set([...timeline.matchAll(/id="event-([^"]+)"/g)].map((m) => m[1]));
     expect(anchors.size).toBe(page.events.length);
 
+    // D-189: the line sits between what was recorded by the asked time and what came after (WE-27-e5).
+    const cut = renderToStaticMarkup(createElement(Timeline, { events: page.events, knownAt: T }));
+    const line = cut.indexOf('Recorded after this');
+    expect(line).toBeGreaterThan(-1);
+    expect(cut.indexOf('id="event-WE-27-e5"')).toBeGreaterThan(line);
+    expect(cut.indexOf(`id="event-${page.events.find((e) => e.recorded_at <= T)!.event_id}"`)).toBeLessThan(line);
+    expect(timeline).not.toContain('Recorded after this');
+    expect(timeline).toContain('Opted out of newsletter by email');
+    expect(timeline).not.toMatch(/ (null|undefined)\b/);
+
     const known = await explainAt(ctx, cid, { channel: 'email', purpose: 'newsletter' }, T, 'as_known');
     const hind = await explainAt(ctx, cid, { channel: 'email', purpose: 'newsletter' }, T, 'hindsight');
     if (!known.ok || !hind.ok) throw new Error('refused');

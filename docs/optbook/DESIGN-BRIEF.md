@@ -1,6 +1,6 @@
 # optbook design brief (D-188)
 
-Status: **for owner review. No app code until approved.** Mockups: [mockups/index.html](mockups/index.html). Their names, times and counts are illustrative. Private artifact copy: https://claude.ai/artifact/GDZNJVJvZv6iPCU1w3aYCJ
+Status: **approved 2026-12-07 (D-189, D-190) and built.** The app's own sentences and markup win where the mockups differ. Mockups: [mockups/index.html](mockups/index.html). Their names, times and counts are illustrative. Private artifact copy: https://claude.ai/artifact/GDZNJVJvZv6iPCU1w3aYCJ
 
 ## Who and what
 - **The person with a link** (phone, no login): change or stop messages in one pass.
@@ -27,7 +27,7 @@ Type: system fonts only (no download, no dependency). Charter/Cambria serif for 
 - One hand-written stylesheet imported by `src/app/layout.tsx`. No CSS framework, no new dependency.
 - Template-owned paths untouched (`foundation:drift`). Template pages (sign-in, settings) get the element styles only.
 - Statuses in words, never colour alone. Scope block verbatim on public pages. Visible focus; 400px wide without sideways page scroll.
-- Headings, labels and button text that e2e asserts stay as they are. Wording in `words.ts` is not changed.
+- Headings, labels and button text that e2e asserts stay as they are. Wording in `words.ts` is not changed; new plain labels are in `plain-words.ts` (D-190).
 - The route handlers' small HTML pages (`htmlPage`) get the same styles inline.
 - Rerun e2e and a11y; re-walk `docs/DEMO.md`.
 

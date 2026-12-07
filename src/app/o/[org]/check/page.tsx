@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { requireOrg } from '@/core/authz/guards';
 import { CHANNEL_LABEL, label, PURPOSE_LABEL } from '@/app/_optbook/labels';
+import { REASON_LABEL } from '@/app/_optbook/plain-words';
 import { REASON_ORDER } from '@/lib/consent/schema';
 import { isTimestamp } from '@/lib/consent/time';
 import { nowTs } from '@/lib/optbook/clock';
 import { OPTBOOK } from '@/lib/optbook/config';
 import { UUID } from '@/lib/optbook/public';
-import { checkAudience } from '@/lib/optbook/views';
+import { checkAudience, contactNames } from '@/lib/optbook/views';
 import { audienceSentence } from '@/lib/optbook/words';
 
 export const metadata = { title: 'Eligibility check' };
@@ -33,13 +34,14 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
   const asked = !!(channel && purpose);
   const badTime = asked && !isTimestamp(at);
   const r = asked && !badTime ? await checkAudience(ctx, { contactIds: ids.length ? ids : undefined, message: { channel: channel!, purpose: purpose! }, at }) : null;
+  const names = r?.ok ? await contactNames(ctx, [...r.outcomes.allow, ...r.outcomes.deny, ...r.noIdentifier]) : new Map<string, string>();
   const contacts = (xs: string[]) => (
     <details>
       <summary>{xs.length} contact{xs.length === 1 ? '' : 's'}</summary>
       <ul>
         {xs.map((id) => (
           <li key={id}>
-            <Link href={`/o/${ctx.slug}/contacts/${id}`}>{id}</Link>
+            <Link href={`/o/${ctx.slug}/contacts/${id}`}>{names.get(id) ?? id}</Link>
           </li>
         ))}
       </ul>
@@ -50,6 +52,8 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
       <h1>Eligibility check</h1>
       <p>Who in an audience could get a message at a given time, and why not. Nothing is stored or sent.</p>
       <form method="get" action={`/o/${ctx.slug}/check`}>
+        <div className="fields">
+        <div>
         <label htmlFor="k-channel">Channel</label>{' '}
         <select id="k-channel" name="channel" defaultValue={channel ?? catalog.channels[0]}>
           {catalog.channels.map((c) => (
@@ -57,7 +61,9 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
               {label(CHANNEL_LABEL, c)}
             </option>
           ))}
-        </select>{' '}
+        </select>
+        </div>
+        <div>
         <label htmlFor="k-purpose">Purpose</label>{' '}
         <select id="k-purpose" name="purpose" defaultValue={purpose ?? Object.keys(catalog.purposes)[0]}>
           {Object.keys(catalog.purposes).map((p) => (
@@ -65,8 +71,12 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
               {label(PURPOSE_LABEL, p)}
             </option>
           ))}
-        </select>{' '}
+        </select>
+        </div>
+        <div>
         <label htmlFor="k-at">Time (YYYY-MM-DDTHH:MM:SSZ)</label> <input id="k-at" name="at" defaultValue={at} />
+        </div>
+        </div>
         <p>
           <label htmlFor="k-ids">Contact ids, one per line (leave empty for the whole org)</label>
           <br />
@@ -82,6 +92,11 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
           <h2 id="result-h">
             {r.checked} checked: {r.outcomes.allow.length} allowed, {r.outcomes.deny.length} denied, {r.noIdentifier.length} with no identifier on {channel}
           </h2>
+          <p className="tally">
+            <span><b className="yes">{r.outcomes.allow.length}</b>allowed</span>
+            <span><b className="no">{r.outcomes.deny.length}</b>denied</span>
+            <span><b>{r.noIdentifier.length}</b>no identifier</span>
+          </p>
           <h3>Allowed</h3>
           {contacts(r.outcomes.allow)}
           <h3>Denied</h3>
@@ -102,24 +117,30 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
           {REASON_ORDER.filter((code) => r.reasons[code]).length === 0 ? (
             <p>No reasons applied.</p>
           ) : (
+            <div className="scroll">
             <table>
               <thead>
                 <tr>
                   <th scope="col">Reason</th>
-                  <th scope="col">What it means</th>
+                  <th scope="col">Code</th>
                   <th scope="col">Contacts</th>
                 </tr>
               </thead>
               <tbody>
                 {REASON_ORDER.filter((code) => r.reasons[code]).map((code) => (
                   <tr key={code}>
-                    <th scope="row">{code}</th>
-                    <td>{audienceSentence(code, { at, channel: channel!, purpose: purpose! })}</td>
+                    <td>
+                      <strong>{REASON_LABEL[code]}</strong>
+                      <br />
+                      {audienceSentence(code, { at, channel: channel!, purpose: purpose! })}
+                    </td>
+                    <th scope="row" className="code">{code}</th>
                     <td>{contacts(r.reasons[code]!)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </section>
       )}

@@ -103,6 +103,7 @@ test('admin pages for a demo org', async ({ page }) => {
   const base = `/o/${org.slug}`;
   // a stored decision to show: one mock send from the contact page
   await page.goto(`${base}/contacts/${cid}`);
+  await page.locator('summary', { hasText: 'Mock send' }).click();
   await page.getByRole('button', { name: 'Mock send' }).click();
   await expect(page.getByRole('status').filter({ hasText: /stored|mock adapter/ })).toBeVisible();
   const decision = (await db.query('SELECT id FROM "DecisionRecord" WHERE "contactId" = $1', [cid])).rows[0] as { id: string };
