@@ -51,6 +51,14 @@ export function validateConfig(input: unknown): { ok: true; config: Config } | (
         if (!EXEMPTIBLE.includes(r)) return bad('BAD_FIELD', `${at}.transactional_exempt_from.${c}`);
       }
     }
+    for (const [c, reasons] of Object.entries(rs.confirmation_exempt_from ?? {})) {
+      const field = `${at}.confirmation_exempt_from.${c}`;
+      if (!channels.has(c)) return bad('UNKNOWN_CHANNEL', field);
+      for (const r of reasons) {
+        if (NEVER_EXEMPT.includes(r)) return bad('NEVER_EXEMPT_REASON', field);
+        if (r !== 'CHANNEL_OPT_OUT') return bad('BAD_FIELD', field);
+      }
+    }
   }
   return { ok: true, config };
 }

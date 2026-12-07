@@ -12,6 +12,8 @@ export const PUBLIC_FILES = [
   'src/app/(consent)/u/[token]/unsubscribe/route.ts',
   'src/app/(consent)/c/[token]/page.tsx',
   'src/app/(consent)/c/[token]/confirm/route.ts',
+  'src/app/(consent)/j/[org]/page.tsx',
+  'src/app/(consent)/j/[org]/submit/route.ts',
 ] as const;
 
 export type PublicRoute = {
@@ -33,3 +35,9 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
   { file: 'src/app/(consent)/c/[token]/page.tsx', method: 'GET', path: (t) => `/c/${t}`, scopes: ['confirm'], sameOrigin: false },
   { file: 'src/app/(consent)/c/[token]/confirm/route.ts', method: 'POST', path: (t) => `/c/${t}/confirm`, scopes: ['confirm'], sameOrigin: true },
 ];
+
+/** The sign-up routes (Phase 3b): keyed by org slug, not a token, so they are covered by their own e2e tests. */
+export const SIGNUP_ROUTES = [
+  { file: 'src/app/(consent)/j/[org]/page.tsx', method: 'GET', path: (slug: string) => `/j/${slug}` },
+  { file: 'src/app/(consent)/j/[org]/submit/route.ts', method: 'POST', path: (slug: string) => `/j/${slug}/submit` },
+] as const;

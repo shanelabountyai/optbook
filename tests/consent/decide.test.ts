@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { REASON_ORDER, decide, type DecisionInput } from '../../src/lib/consent/decide';
 import type { ConsentEvent } from '../../src/lib/consent/schema';
-import { CONFIG, decisionCase, loadGolden } from './helpers/golden';
+import { CONFIG, CONFIG_V3, decisionCase, loadGolden } from './helpers/golden';
 import { naiveDecide } from './oracle/naive-decide';
 import { ORACLE_CASES, SEED, genInputs, prng } from './oracle/generator';
 
@@ -28,8 +28,8 @@ describe('decide: oracle (AC-b6)', () => {
     const reasons: Record<string, number> = Object.fromEntries(REASON_ORDER.map((c) => [c, 0]));
     const diffs: string[] = [];
     for (const [n, input] of inputs.entries()) {
-      const a = decide(input, CONFIG);
-      const b = naiveDecide(input as never, CONFIG as never);
+      const a = decide(input, CONFIG_V3);
+      const b = naiveDecide(input as never, CONFIG_V3 as never);
       if (!isDeepStrictEqual(a, b)) diffs.push(`#${n}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
       outcomes[a.outcome] = (outcomes[a.outcome] ?? 0) + 1;
       for (const r of a.reasons) reasons[r.code]! += 1;
@@ -37,6 +37,14 @@ describe('decide: oracle (AC-b6)', () => {
     console.log(`oracle: ${inputs.length - diffs.length}/${inputs.length} agree; outcomes ${JSON.stringify(outcomes)}; reasons ${JSON.stringify(reasons)}`);
     expect(diffs.slice(0, 3)).toEqual([]);
     expect(inputs.length).toBe(2000);
+    // D-145: the confirmation rule is exercised, not only present: dropping `confirms` changes some decisions.
+    const confirming = inputs.filter((i) => {
+      if (!i.message.confirms) return false;
+      const plain = { channel: i.message.channel, purpose: i.message.purpose };
+      return !isDeepStrictEqual(decide(i, CONFIG_V3), decide({ ...i, message: plain }, CONFIG_V3));
+    }).length;
+    console.log(`oracle: confirms changes ${confirming} decision(s)`);
+    expect(confirming).toBeGreaterThan(20);
     for (const c of REASON_ORDER) expect(reasons[c], c).toBeGreaterThan(0);
   });
 });

@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { audit } from '@/core/audit';
+import { orgAudit } from '@/lib/optbook/ledger';
 import { orgAction, ref } from '@/core/authz/action';
 import type { OrgCtx } from '@/core/authz/guards';
 import { ownContact } from '@/app/_optbook/guards';
@@ -104,7 +104,7 @@ export const requestContactErasure = orgAction('org.update', z.object({ contactI
   if (i.confirmation !== i.contactId) return { error: 'Type the contact id exactly to confirm the erasure request.' };
   const r = await requestErasure(ctx, i.contactId, { kind: 'user', id: ctx.userId }, nowTs());
   if (!r.ok) return say(r.error);
-  await audit(ctx, 'optbook.erasure.requested', { targetType: 'contact', targetId: i.contactId, data: { requestId: r.requestId, dueAt: r.dueAt } });
+  await orgAudit(ctx, 'optbook.erasure.requested', { targetType: 'contact', targetId: i.contactId, data: { requestId: r.requestId, dueAt: r.dueAt } });
   revalidatePath(page(ctx, i.contactId));
   return { notice: `Erasure requested; due ${r.dueAt}. The mock downstream systems are worked by the erasure job.` };
 });

@@ -11,3 +11,9 @@ export async function listOrgIds(): Promise<string[]> {
 export async function orgExists(orgId: string): Promise<boolean> {
   return (await db.org.count({ where: { id: orgId } })) > 0;
 }
+
+/** The org id for a public sign-up URL's slug, or null (Phase 3b, `/j/[org]`). */
+export async function orgIdBySlug(slug: string): Promise<string | null> {
+  if (typeof slug !== 'string' || slug.length > 100) return null;
+  return (await db.org.findUnique({ where: { slug }, select: { id: true } }))?.id ?? null;
+}

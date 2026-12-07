@@ -206,6 +206,45 @@ Decision {
 
 **5b.5 Transactional messages.** For a message whose purpose is transactional-class, all reasons are computed as usual, then those listed in the rule set's `transactional_exempt_from` for the channel are removed and named in a final `TRANSACTIONAL_EXEMPTION` reason. Four reasons can never be exempted, whatever the data says (the rule-set schema refuses them): `ERASURE_IN_PROGRESS`, `ERASED_SUPPRESSED`, `SUPPRESSED_COMPLAINT`, `SUPPRESSED_BOUNCE`. In the illustrative rule sets an SMS channel opt-out is not exempt, so a contact who has stopped all SMS receives no transactional SMS either (WE-21) **[legal review]** (LR-4).
 
+**Confirmations after a channel opt-out (D-145).** A message may name the marketing purpose it confirms (`confirms`). It must be transactional-class itself, and `confirms` must name a marketing-class purpose; otherwise the caller refuses it with `BAD_CONFIRMS` (not a reason code, D-047). When `confirms` is present and the pair (channel, `confirms`) is pending, the reasons listed in the rule set's optional `confirmation_exempt_from` for the channel join the exemptable list for that one message, de-duplicated; the never-exempt four stay never exempt. The field may list only `CHANNEL_OPT_OUT`. In the illustrative `RS-STRICT` v3 it lists it for SMS, so after an SMS `STOP` a person's own new SMS opt-in can still be sent its confirmation, while every other transactional SMS stays denied (WE-21) **[legal review]** (LR-17). A message without `confirms` is decided exactly as before. The cases CF-01 to CF-15:
+
+**Shared ledger `ctx`.** Every timestamp has `occurred_at = recorded_at` unless a case says otherwise.
+
+| Event | Type | Channel / purpose | Time (UTC) | Method / source / actor | Other fields |
+|---|---|---|---|---|---|
+| e1 | `FACT_SET` | — | 2026-01-05T00:00:00Z | `api` / `crm` / system | `fact: region`, `value: R-NORTH` |
+| e2 | `FACT_SET` | — | 2026-01-05T00:00:00Z | `api` / `crm` / system | `fact: utc_offset_minutes`, `value: -360` |
+| e3 | `OPT_IN` | sms / newsletter | 2026-03-01T10:00:00Z | `form` / `web_form` / contact | `evidence_ref: ev/form/2026-03-01`, `verified_channel: null` |
+| e4 | `OPT_IN_CONFIRM` | sms / null | 2026-03-01T10:05:00Z | `double_opt_in_confirm` / `confirm_link` / contact | — |
+| e5 | `CHANNEL_OPT_OUT` | sms / null | 2026-06-01T12:00:00Z | as WE-21's channel opt-out (inbound `STOP`) | — |
+| e6 | `OPT_IN` | sms / promotional | 2026-12-10T16:00:00Z | **`form`** / `web_form` / contact | `evidence_ref: ev/form/2026-12-10`, **`verified_channel: null`**. Not self-confirming, so the pair is pending. |
+
+**Message and expected defaults.**
+- Message: `{channel: sms, purpose: transactional, confirms: promotional}`.
+- `at`: `2026-12-10T18:00:00Z` (12:00 local); `recent_sends: []`; `tombstone_match: false`.
+- Expected `rule_set`: `{id: RS-STRICT, version: 3}`.
+- Expected `basis`: `{lawful_basis: contract, opt_in_event_id: null, confirm_event_id: null}`.
+
+| Case | Change to `ctx` | Expected outcome and reasons | Derivation |
+|---|---|---|---|
+| CF-01 | none | allow; `TE {exempted:[CHANNEL_OPT_OUT]}` | `CHANNEL_OPT_OUT` applies. Transactional SMS doesn't exempt it, but the pair is pending and v3's `confirmation_exempt_from.sms` lists it. |
+| CF-02 | no `confirms` | deny; `CHANNEL_OPT_OUT` | Today's O-12 behaviour (as WE-21). |
+| CF-03 | `confirms: product_updates` | deny; `CHANNEL_OPT_OUT` | The pair has never been opted in, so it isn't pending. |
+| CF-04 | `confirms: newsletter` | deny; `CHANNEL_OPT_OUT` | e5 is later than e3, so the newsletter pair is off, not pending. |
+| CF-05 | + `SUPPRESSION_ADD` sms `kind: hard_bounce` at 2026-12-10T17:00:00Z | deny; `SUPPRESSED_BOUNCE`, `TE {exempted:[CHANNEL_OPT_OUT]}` | A hard bounce is never exempt. `pairStatus` ignores suppressions, so the exemption is still reported, as in WE-26. |
+| CF-06 | `at` 2026-12-11T05:00:00Z (23:00 local) | allow; `TE {exempted:[CHANNEL_OPT_OUT, QUIET_HOURS]}` | Both are exempt, reported in reason order. `QUIET_HOURS`'s `next_allowed_at` is dropped with it. |
+| CF-07 | e6 at 2026-12-02T16:00:00Z, `at` 2026-12-02T18:00:00Z | deny; `CHANNEL_OPT_OUT`; `rule_set` RS-STRICT **v2** | v2 is in force and has no such field. |
+| CF-08 | + `ERASURE_REQUESTED` at 2026-12-10T17:00:00Z | deny; `ERASURE_IN_PROGRESS`, `TE {exempted:[CHANNEL_OPT_OUT]}` | Erasure is never exempt. |
+| CF-09 | + `GLOBAL_UNSUBSCRIBE` at 2026-08-01T12:00:00Z (before e6) | allow; `TE {exempted:[GLOBAL_UNSUBSCRIBE, CHANNEL_OPT_OUT]}` | SMS transactional already exempts the global unsubscribe; the pending pair adds the channel opt-out. |
+| CF-10 | + `GLOBAL_UNSUBSCRIBE` at 2026-12-10T17:00:00Z (after e6) | deny; `CHANNEL_OPT_OUT`, `TE {exempted:[GLOBAL_UNSUBSCRIBE]}` | The global unsubscribe turns the pair off, so it isn't pending. |
+| CF-11 | + `OPT_IN_CONFIRM` sms at 2026-12-10T17:00:00Z | deny; `CHANNEL_OPT_OUT` | The pair is on, not pending. "On" doesn't unlock transactional SMS. |
+| CF-12 | e6 `recorded_at` 2026-12-10T19:00:00Z (after `at`) | deny; `CHANNEL_OPT_OUT` | The knowledge gate hides e6, so the pair isn't pending. |
+| CF-13 | e1 `value: R-SOUTH` | deny; `CHANNEL_OPT_OUT`; `rule_set` RS-BASELINE v1 | RS-BASELINE requires no double opt-in, so the pair is never pending, and it has no field. |
+| CF-14 | + `OPT_OUT` sms / promotional at 2026-12-10T17:00:00Z | deny; `CHANNEL_OPT_OUT` | The pair is off. |
+| CF-15 | `tombstone_match: true` | deny; `ERASED_SUPPRESSED`, `TE {exempted:[CHANNEL_OPT_OUT]}` | Erasure is never exempt. |
+
+(`TE` = `TRANSACTIONAL_EXEMPTION`.) The machine-readable cases are in `GOLDEN-CONFIRMATIONS.md` (D-157). No email case is included: RS-STRICT email already exempts `CHANNEL_OPT_OUT`, so a confirmation adds nothing there. A unit test checks that the merged list never reports a code twice.
+
 The decision trusts the purpose the message declares. Guarding that declaration is a product control, not an engine one: only an admin can mark a message as transactional (Phase 3), every use of an exemption is stored with the decision, and the audit view lists them.
 
 **Acceptance criteria**
@@ -493,7 +532,7 @@ optbook models these as data and takes no position on what the values should be.
 | LR-4 | What counts as transactional, and which opt-outs a transactional message may bypass on each channel | catalog class, `transactional_exempt_from` |
 | LR-5 | How long an erasure may take, when the clock starts, and whether it can ever pause | `erasure.sla_days` |
 | LR-6 | Whether pseudonymous ledger rows, stored decisions and a keyed hash of the identifier may be kept after erasure, and for how long | §5d step 5 |
-| LR-7 | Whether and how a person can subscribe again after erasure | §5d |
+| LR-7 | Whether and how a person can subscribe again after erasure. Sign-up (Phase 3b, D-152): a tombstoned identifier with no live contact may be sent a sign-up confirmation, the one place a never-exempt state does not stop a (mock) send; a live contact with a complaint, hard bounce or open erasure on the channel may not | §5d, D-152 |
 | LR-8 | Whether a later opt-in may override an earlier global unsubscribe; what a one-click unsubscribe must cover; whether an expired link must still unsubscribe | §5a, `one_click.scope`, §5c |
 | LR-9 | What evidence is enough to prove an opt-in, and how long evidence is kept | `evidence_ref`, Q-7 |
 | LR-10 | Whether consent goes stale with age | not modeled; Q-5 |
@@ -503,6 +542,7 @@ optbook models these as data and takes no position on what the values should be.
 | LR-14 | Whether an erasure request should stop transactional messages from the moment it is received | §5d step 1 |
 | LR-15 | Whether complaint and hard-bounce suppression should block transactional messages | §5b.5 |
 | LR-16 | Whether a change of region may move a contact to a rule set that asks less of the sender | §5b.4 |
+| LR-17 | Whether a confirmation of a person's own new opt-in may be sent on a channel they opted out of, and whether a confirm link may confirm an opt-in made after it was issued (D-147, D-151) | `confirmation_exempt_from`, §5b.5 |
 
 ## 8. Open questions (defaults are in force until the owner says otherwise)
 

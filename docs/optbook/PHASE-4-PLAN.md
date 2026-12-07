@@ -2,7 +2,7 @@
 
 Goal: someone can open optbook, sign in to a demo org and see every capability on synthetic data, and the README says only what a command printed. Written 2026-12-05 by the unattended run at the Phase 3 gate (`phase-3`, draft PR #8, stacked on #7 and #6). It is a plan: nothing in it has been built or run. **No new table, migration, reason code, rule-set field, event type, import outcome or dependency; no change under `src/lib/consent/` or `fixtures/`; no real send; no deployment.**
 
-**Start condition.** #6, #7 and #8 merged to `main` (or #8 retargeted and merged), CI green on `main`. Branch `phase-4` from `main`. If Shane has answered any of the Phase 3 "Decisions for Shane" (D-109 to D-121 record the defaults the build used) or the D-131 review notes, those answers win and are recorded first.
+**Start condition (amended 2026-12-05, D-141).** Branch `phase-4` from `phase-3b` (`PHASE-3B-PLAN.md`), not `main`; "no change under `src/lib/consent/`, no schema change" below is measured against `phase-3b`. Owner answers D-134 to D-149 replace the defaults: also add `@axe-core/playwright` to `e2e/a11y.spec.ts` (D-139) and hide the Projects example from the org navigation (D-144); demo size A and fixed demo time (D-148, D-149). **Original:** #6, #7 and #8 merged to `main` (or #8 retargeted and merged), CI green on `main`. Branch `phase-4` from `main`. If Shane has answered any of the Phase 3 "Decisions for Shane" (D-109 to D-121 record the defaults the build used) or the D-131 review notes, those answers win and are recorded first.
 
 ## What exists after Phase 3
 

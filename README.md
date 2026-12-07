@@ -59,6 +59,8 @@ Each line is a count a command in this repository printed, with the command and 
 - **No full accessibility audit** and no assistive technology (D-113, D-132).
 - **Review notes kept, not changed** (D-131): a confirm link still in its lifetime confirms whichever opt-in for its pair is pending, including one that began after it was issued **[legal review]**; per-IP limits trust `x-forwarded-for`; the checker has no cap for a whole org.
 
+**Sign-up is simulated end to end.** The public sign-up form at `/j/<org>` stores a pending row; no message is delivered, and the confirm link is shown once to an admin on the org's Sign-ups page, who passes it on. So the "proof of control" behind a sign-up, and behind lifting an erased address's tombstone, is simulated: an admin who signs up an erased address can confirm it themselves (D-155). **[legal review]**
+
 Everything below this line is the saas-foundation template's README.
 
 ---
