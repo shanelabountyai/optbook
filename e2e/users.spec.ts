@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import pg from 'pg';
 import { DEMO_AT, DEMO_ORG, demoName, OVERDUE_AT } from '../scripts/seed-optbook-demo-data';
-import { db, token } from './helpers-optbook';
+import { token } from './helpers-optbook';
 
 // Work item 4.2 (Phase 4 exit criterion 2): one path per PRD §2 user, against the seeded demo (e2e/global-setup.ts runs
 // `seed:demo:test` first; D-175), on the production build. The marketing ops admin, the campaign builder (a `member`),
 // the contact and the privacy reviewer. Synthetic data only; every send is a row written by a mock adapter.
+// Its own pool: the one in helpers-optbook.ts is shared by every spec a worker loads, and another spec ends it.
+const db = new pg.Pool({ connectionString: process.env.DATABASE_URL_SYSTEM ?? process.env.DATABASE_URL, max: 1 });
 test.afterAll(() => db.end());
 test.beforeEach(() => db.query('DELETE FROM "RateLimit"'));
 
