@@ -21,6 +21,8 @@ export const OVERDUE_NAME = 'Demo overdue erasure';
 export const ADA_NAME = 'Demo Ada (import sample)';
 /** WE-23's erasure request is the seed's last write; finding it means the seed finished (D-169, D-173). */
 export const MARKER_CASE = 'WE-23';
+/** That request's time (WE-23's golden ERASURE_REQUESTED). The request row outlives the contact if it ever completes (D-178). */
+export const MARKER_AT = '2026-11-18T09:00:00Z';
 
 type Message = { channel: string; purpose: string };
 

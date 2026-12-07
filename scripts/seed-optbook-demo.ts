@@ -26,6 +26,7 @@ import {
   ERASED_AT,
   IMPORT_COMMIT_AT,
   IMPORT_PREVIEW_AT,
+  MARKER_AT,
   MARKER_CASE,
   OVERDUE_AT,
   OVERDUE_NAME,
@@ -117,14 +118,16 @@ async function ids() {
   if (!org || !admin) throw new Error('seed-optbook-demo: run the template demo seed first (no acme org or admin user)');
   const orgId = org.id;
   return withOrg({ orgId }, async (tx) => {
-    const marker = await tx.contact.findFirst({ where: { orgId, displayName: demoName(MARKER_CASE) }, select: { id: true } });
-    const done = marker ? (await tx.erasureRequest.count({ where: { orgId, contactId: marker.id } })) > 0 : false;
-    const partial = await tx.contact.count({ where: { orgId, displayName: { startsWith: 'Demo ' } } });
-    return { orgId, adminId: admin.id, done, partial };
+    // The marker is WE-23's request row, which stays (with completedAt set) even if a cron run completes it (D-178).
+    const done = (await tx.erasureRequest.count({ where: { orgId, requestedAt: MARKER_AT } })) > 0;
+    // Before a first run the org must hold no optbook data at all: the seed runs the worker for this org at back-dated
+    // times and would step anyone else's open request, stale a previewed import, or clash on an address (D-179).
+    const existing = (await tx.contact.count({ where: { orgId } })) + (await tx.erasureRequest.count({ where: { orgId } })) + (await tx.importBatch.count({ where: { orgId } }));
+    return { orgId, adminId: admin.id, done, existing };
   });
 }
 
-/** Writes the demo rows once. A second run finds the marker and writes nothing (D-173). */
+/** Writes the demo rows once, into an org with no optbook data. A second run finds the marker and writes nothing (D-173, D-178). */
 async function seedOnce(orgId: string, adminId: string): Promise<string[]> {
   const ctx: Ctx = { orgId };
   const notes: string[] = [];
@@ -170,7 +173,8 @@ async function seedOnce(orgId: string, adminId: string): Promise<string[]> {
   // 6. Last, the marker: WE-23's erasure request at its golden time. The worker never runs after it, so it is still in
   // progress at the demo time (D-169).
   const we23 = DECISIONS.find((c) => c.id === MARKER_CASE)!.input.events.find((e) => e.type === 'ERASURE_REQUESTED')!;
-  must('WE-23 erasure', await requestErasure(ctx, contactOf.get(MARKER_CASE)!, actor, we23.recorded_at));
+  if (we23.recorded_at !== MARKER_AT) throw new Error('seed-optbook-demo: MARKER_AT is not WE-23\'s erasure time');
+  must('WE-23 erasure', await requestErasure(ctx, contactOf.get(MARKER_CASE)!, actor, MARKER_AT));
   return notes;
 }
 
@@ -190,8 +194,11 @@ async function withSeedLock<T>(fn: () => Promise<T>): Promise<T> {
 
 export type DemoSummary = { counts: Record<string, number>; reasonsAtDemo: ReasonCode[]; reasonsAtEarly: ReasonCode[] };
 
-/** What the seeded org holds, counted from the database, and the reason codes the checker reports (all messages). */
-export async function demoSummary(orgId: string): Promise<DemoSummary> {
+/**
+ * What the seeded org holds, counted from the database, and (unless `reasons: false`) the reason codes the checker
+ * reports over every message at the two fixed times. A run that wrote nothing prints the counts only (D-175).
+ */
+export async function demoSummary(orgId: string, opts: { reasons?: boolean } = {}): Promise<DemoSummary> {
   const counts = await withOrg({ orgId }, async (tx) => ({
     contacts: await tx.contact.count({ where: { orgId } }),
     identifiers: await tx.contactIdentifier.count({ where: { orgId } }),
@@ -215,26 +222,31 @@ export async function demoSummary(orgId: string): Promise<DemoSummary> {
     }
     return REASON_ORDER.filter((c) => seen.has(c));
   };
+  if (opts.reasons === false) return { counts, reasonsAtDemo: [], reasonsAtEarly: [] };
   return { counts, reasonsAtDemo: await reasonsAt(DEMO_AT), reasonsAtEarly: await reasonsAt(DEMO_EARLY_AT) };
 }
 
 /** Seeds the acme org's optbook data once and prints what it holds. Returns whether this run wrote anything. */
 export async function seedOptbookDemo(): Promise<{ seeded: boolean; orgId: string; lines: string[] }> {
   return withSeedLock(async () => {
-    const { orgId, adminId, done, partial } = await ids();
+    const { orgId, adminId, done, existing } = await ids();
     let notes: string[] = [];
     if (!done) {
-      if (partial) throw new Error(`seed-optbook-demo: ${partial} demo contacts exist but the seed did not finish. Reset the database (npm run db:setup) and seed again.`);
+      if (existing) throw new Error(`seed-optbook-demo: the ${DEMO_ORG} org already holds optbook data (${existing} contacts, erasure requests or import batches) and the demo seed has not run. It seeds an empty org only. Reset the database (npm run db:setup) and seed again.`);
       notes = await seedOnce(orgId, adminId);
     }
-    const s = await demoSummary(orgId);
+    const s = await demoSummary(orgId, { reasons: !done });
     const missing = REASON_ORDER.filter((c) => !s.reasonsAtDemo.includes(c));
     const lines = [
       `optbook demo (${DEMO_ORG}): ${done ? 'already seeded, nothing written' : 'seeded'}; demo time ${DEMO_AT}`,
       `  ${Object.entries(s.counts).map(([k, v]) => `${k} ${v}`).join(', ')}`,
-      `  reason codes at ${DEMO_AT}: ${s.reasonsAtDemo.length} of ${REASON_ORDER.length}${missing.length ? ` (not at that time: ${missing.join(', ')})` : ''}`,
-      `  reason codes at ${DEMO_EARLY_AT}: ${s.reasonsAtEarly.join(', ') || 'none'}`,
-      ...Object.entries(REASON_SOURCES).map(([code, src]) => `  ${code}: ${src.caseId} (${src.message.channel}/${src.message.purpose})`),
+      ...(done
+        ? []
+        : [
+            `  reason codes at ${DEMO_AT}: ${s.reasonsAtDemo.length} of ${REASON_ORDER.length}${missing.length ? ` (not at that time: ${missing.join(', ')})` : ''}`,
+            `  reason codes at ${DEMO_EARLY_AT}: ${s.reasonsAtEarly.join(', ') || 'none'}`,
+            ...Object.entries(REASON_SOURCES).map(([code, src]) => `  ${code}: ${src.caseId} (${src.message.channel}/${src.message.purpose})`),
+          ]),
       ...notes.map((n) => `  note: ${n}`),
     ];
     return { seeded: !done, orgId, lines };

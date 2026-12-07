@@ -4,7 +4,11 @@
 // erasure request with a task that gave up, the completed erasure with its tombstone and both report rows exist; and a
 // second run writes nothing (row counts and contents equal). Synthetic data only.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { identifierHash } from '@/lib/consent/identity';
 import { REASON_ORDER } from '@/lib/consent/schema';
+import { OPTBOOK } from '@/lib/optbook/config';
+import { createContact } from '@/lib/optbook/contacts';
+import { orgKey } from '@/lib/optbook/keys';
 import { checkAudience, erasureQueue, exemptionUse, lateOptOuts } from '@/lib/optbook/views';
 import { seedDemo } from '../../scripts/seed-demo';
 import { DEMO_AT, DEMO_EARLY_AT, DEMO_ORG, demoEmail, demoName, demoSummary, MARKER_CASE, OVERDUE_NAME, REASON_SOURCES, seedOptbookDemo } from '../../scripts/seed-optbook-demo';
@@ -45,28 +49,27 @@ beforeAll(async () => {
 afterAll(resetAuthTables);
 
 describe('4.1 the optbook demo seed', () => {
-  it('seeds the acme demo org on the first run', async () => {
+  it('seeds the acme demo org on the first run, and every seeded send was allowed (no note lines)', async () => {
     expect(first.seeded).toBe(true);
+    expect(first.lines.filter((l) => l.includes('note:'))).toEqual([]);
     expect((await db.org.findUniqueOrThrow({ where: { slug: DEMO_ORG } })).id).toBe(orgId);
   });
 
   it('every reason code appears in the checker, each for its source case, at the fixed demo time (D-165, D-167)', async () => {
-    const found: string[] = [];
     for (const code of REASON_ORDER) {
       const src = REASON_SOURCES[code]!;
       const expected = await contactId(src.caseId);
       const r = await checkAudience({ orgId }, { message: src.message, at: src.at });
       if (!r.ok) throw new Error(r.error);
       expect(r.reasons[code] ?? [], `${code} for ${src.caseId} at ${src.at}`).toContain(expected);
-      found.push(code);
     }
-    expect(found).toEqual([...REASON_ORDER]);
+    expect(Object.keys(REASON_SOURCES).sort()).toEqual([...REASON_ORDER].sort());
     const s = await demoSummary(orgId);
     expect(s.reasonsAtDemo).toEqual(REASON_ORDER.filter((c) => c !== 'NO_RULE_SET_IN_FORCE'));
     expect(s.reasonsAtEarly).toEqual(['NO_RULE_SET_IN_FORCE']);
     expect(REASON_SOURCES.NO_RULE_SET_IN_FORCE!.at).toBe(DEMO_EARLY_AT);
-    console.log(`demo-seed: reason codes ${found.length}/${REASON_ORDER.length} (${s.reasonsAtDemo.length} at ${DEMO_AT}, NO_RULE_SET_IN_FORCE at ${DEMO_EARLY_AT})`);
-  });
+    console.log(`demo-seed: reason codes ${REASON_ORDER.length}/${REASON_ORDER.length} (${s.reasonsAtDemo.length} at ${DEMO_AT}, NO_RULE_SET_IN_FORCE at ${DEMO_EARLY_AT})`);
+  }, 90_000);
 
   it('IM-02 is still held, unresolved, in the committed import of the PRD sample', async () => {
     const batch = await db.importBatch.findFirstOrThrow({ where: { orgId, status: 'committed' } });
@@ -86,8 +89,13 @@ describe('4.1 the optbook demo seed', () => {
 
     const completed = await db.erasureRequest.findMany({ where: { orgId, completedAt: { not: null } }, include: { tombstones: true } });
     expect(completed).toHaveLength(2);
-    expect(completed.some((r) => r.tombstones.some((t) => t.status === 'active'))).toBe(true);
-    expect(completed.some((r) => r.tombstones.some((t) => t.status === 'lifted'))).toBe(true);
+    const kid = OPTBOOK.keys.tombstone;
+    const hashOf = (address: string) => identifierHash(orgKey(orgId, 'tombstone', kid), 'email', address);
+    const all = completed.flatMap((r) => r.tombstones.map((t) => ({ ...t, requestId: r.id })));
+    // the import sample's erased address: its tombstone still stands, so IM-10 and IM-11 behave as in the PRD
+    expect(all.filter((t) => t.hash === hashOf('gone@example.com')).map((t) => t.status)).toEqual(['active']);
+    // the address that re-subscribed after the demo time: its email tombstone was lifted then (D-168)
+    expect(all.filter((t) => t.hash === hashOf(demoEmail('WE-29'))).map((t) => [t.status, t.liftedAt])).toEqual([['lifted', '2026-11-25T10:00:00Z']]);
     for (const r of completed) expect(await db.contact.count({ where: { id: r.contactId } })).toBe(0);
   });
 
@@ -107,4 +115,20 @@ describe('4.1 the optbook demo seed', () => {
     expect(await snapshot(orgId)).toEqual(before);
     console.log(`demo-seed: second run wrote nothing (${TABLES.map((t) => `${t} ${JSON.parse(before[t]!).length}`).join(', ')})`);
   }, 120_000);
+
+  // Last, because it empties the database: an org that already holds optbook data is refused before anything is written (D-179).
+  it('refuses to seed an org that already holds optbook data, and writes nothing', async () => {
+    await resetAuthTables();
+    await seedDemo();
+    const org = await db.org.findUniqueOrThrow({ where: { slug: DEMO_ORG } });
+    must(await createContact({ orgId: org.id }, { displayName: 'Someone added by hand', identifiers: [{ channel: 'email', raw: 'by.hand@example.com' }] }, '2026-11-01T00:00:00Z'));
+    const before = await snapshot(org.id);
+    await expect(seedOptbookDemo()).rejects.toThrow(/already holds optbook data/);
+    expect(await snapshot(org.id)).toEqual(before);
+  }, 60_000);
 });
+
+function must<T extends { ok: boolean }>(r: T): T {
+  if (!r.ok) throw new Error(JSON.stringify(r));
+  return r;
+}
