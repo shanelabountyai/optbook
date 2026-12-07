@@ -1,5 +1,13 @@
 # NEXT
 
+## ▶ 2026-12-07: PR #12 merged (`1186d48`). Next: exec brief, on Opus (Shane's pick), branch `closure-2`.
+
+**Done:** D-191 (wording approved), D-192 (review fixes, two strings corrected). Gate: `npm test` `953 passed | 32 skipped (985)`; `test:e2e` `27 passed`; `foundation:drift` clean; CI 3/3 on `750b4fb`.
+
+**Next, in order:** `exec-brief` skill (run the gate for its numbers first), LinkedIn posts, cost review (nothing billable: not deployed). README and `CLOSEOUT.md` counts predate the 3b merge and say #9 is open: update them with the brief. `docs/DEMO.md` not re-walked; its "Reset" command is unrun (needs Shane's yes). Record the artifact URL in the repo.
+
+---
+
 ## ▶ 2026-12-07 (local session): design built to the brief on branch `design` (D-189, D-190). Not deployed.
 
 **Built:** `src/app/optbook.css` (light and dark), `plain-words.ts` (reason labels, import wording, timeline lines), contact names in checker, erasure queue and reports, the known-at line in the timeline, admin forms folded into `<details>`. `docs/DEMO.md` edited to match.
