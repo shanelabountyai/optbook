@@ -1,5 +1,59 @@
 # NEXT
 
+## ▶ 2026-12-07 (scheduled run, nobody watching): Phase 4 built on branch `phase-4`, draft PR #10 (base `main`). Not merged. Not deployed.
+
+**Start:** `main` = `e42f23a` (#6, #7, #8 merged); no `phase-4` branch existed; PR #9 (`phase-3b`) left alone and not built on. D-rows start at D-164 because #9 uses up to D-163.
+
+**Built** (`docs/optbook/PHASE-4-PLAN.md`, in order):
+- 4.1 `scripts/seed-optbook-demo.ts` (+ `seed-optbook-demo-data.ts`, constants only), called by `scripts/seed-demo.ts` after the template seed. Fills the `acme` org through the services only: 34 golden ledgers (WE-01..WE-35 without WE-29) at their recorded times with their sends, two completed erasures, the PRD import sample (IM-02 left held), an erasure overdue at the demo time with `warehouse_mock` given up, a re-subscription after the demo time (WE-29's reason), and WE-23's open erasure last (the marker). Advisory lock, marker, refuses a non-empty org. `tests/optbook/demo-seed.test.ts` (7 tests). One additive service change: `runErasureWorker(at, deps, { orgIds })` (D-166).
+- 4.2 `e2e/users.spec.ts`: one test per PRD §2 role (D-181); `e2e/global-setup.ts` seeds once (D-175).
+- 4.3 README (what it does, run it, the demo time, "What was checked" with commands, "What was not checked"); `docs/optbook/CLOSEOUT.md`; `docs/optbook/BUILD-LOG-DRAFT.md` (draft for you to edit; no numbers, users or testimonials).
+- 4.4 Gate below; independent review (3 must-fix, 7 should-fix: all must-fix and should-fix done, see the review log in `DECISIONS.md`).
+
+**Decisions:** D-164 (Decision 1: A), D-165 (Decision 2: A, demo time `2026-11-20T13:30:00Z`), D-166 to D-184. Two you should read: **D-167** (`NO_RULE_SET_IN_FORCE` cannot occur at any time on or after 2026-01-01 with the shipped rule sets, so it is shown at `2025-12-15T15:00:00Z`; the plan's "every code at one demo time" is impossible without a config change) and **D-168** (WE-29's suppression comes from a re-subscription after the demo time, because no service can produce WE-29's state as written).
+
+### Exit criteria (evidence: CI job `ci (off)` on `5e8bf54` unless "local")
+
+| # | Criterion | Status | Evidence |
+|---|---|---|---|
+| 1 | `demo-seed.test.ts` passes | met, under the D-167 reading | `demo-seed: reason codes 14/14 (13 at 2026-11-20T13:30:00Z, NO_RULE_SET_IN_FORCE at 2025-12-15T15:00:00Z)`; `demo-seed: second run wrote nothing (Contact 41, … AuditEvent 0)`; 7 tests passed |
+| 2 | `e2e/users.spec.ts` passes in CI, one test per PRD §2 role | met | `npx playwright test`: `24 passed`, the four `users.spec.ts` tests among them |
+| 3 | Phase 3 exit criteria still hold | met with RLS off | `preferences 11/11 (services)`, `explain-db: decisions 35/35 (explainAt as known)`, `consent-public.spec.ts` (AC-c4 to AC-c6) and `a11y.spec.ts` passed, `admin-roles.test.ts` and the action harness passed in `ci (off)`. In `ci (enforce)` the action harness fails (D-183) |
+| 4 | Phase 1 and 2 unchanged | met | local and CI: `test:consent` 196/196 (local), `consent:eval` `93/93 OK`, `oracle: 2000/2000 agree`, `fixtures:check` clean; CI `golden-db: decisions 35/35, preferences 11/11, audit 3/3`; local `git diff --exit-code origin/main -- src/lib/consent fixtures config` exit 0 |
+| 5 | Template intact, dependencies unchanged | met; `npm run foundation:drift` itself could not run | `npm run foundation:drift`: `fatal: bad revision 'v1.7.0'` (the template tag is not fetched here, and this session may read no repository but the seven in scope). Instead, local: `npx tsx scripts/foundation-drift.ts --base origin/main` printed `foundation:drift: clean against origin/main (modules removed: billing)`; `git diff --quiet origin/main -- src/core src/modules tests/invariants prisma package.json package-lock.json 'scripts/foundation-*.ts'` exit 0; CI `modules-removed` passed |
+| 6 | README numbers each printed by a named command; scope block verbatim | met | README "What was checked" table; `tests/optbook/public-routes.test.ts` (scope block) passed in CI |
+
+### Gate
+
+| Command | Local (this session) | CI on `5e8bf54` |
+|---|---|---|
+| `npm ci` | exit 1: `postinstall` `prisma generate` refused, `binaries.prisma.sh … 403 Forbidden (agent proxy: no rule or network setting allows this host)` (D-041). Not worked around | passed (all three jobs) |
+| `npm run lint` | exit 0: `✖ 1 problem (0 errors, 1 warning)` (template `src/app/org-hooks.ts`) | passed |
+| `npm run typecheck` | not usable: 279 errors from the missing generated client; none in the new files other than types that flow from it | passed |
+| `npm test` | not run: needs the generated client and Postgres | `ci (off)`: `Test Files 94 passed (94)`, `Tests 899 passed \| 31 skipped (930)`. `ci (enforce)`: `Test Files 3 failed \| 91 passed (94)`, `Tests 4 failed \| 925 passed \| 1 skipped (930)` (D-183, D-184) |
+| `npm run test:consent` | exit 0: `Test Files 14 passed (14)`, `Tests 196 passed (196)` | (inside vitest) |
+| `npm run consent:lint` | exit 0: `12 files, 0 problem(s)` | passed, same |
+| `npm run consent:eval` | exit 0: `93/93 OK`; `oracle: 2000/2000 agree` | passed, same |
+| `npm run fixtures:check` | exit 0: `sha256 63d21b97…bb64; clean` | passed, same |
+| `npm run mocks:lint` | exit 0: `58 files, 0 problem(s)` | passed, same |
+| `npm run foundation:drift` | could not run: `fatal: bad revision 'v1.7.0'`; with `--base origin/main`: clean | — |
+| `npm run foundation:check-modules` | not run (needs the generated client; earlier runs: no rsync) | `modules-removed` passed |
+| `npm run build` | not run: needs the generated client | built inside Playwright's web server |
+| `npm run test:e2e` | not run: needs the build | `ci (off)`: `24 passed`; `ci (enforce)`: not reached (vitest failed first) |
+
+**Enforce leg (new since Phase 3):** someone set `RLS_ENFORCE=1` after `main`'s last CI run, so `ci (enforce)` now runs. It fails on four tests in three files Phase 4 does not change: row-level security refuses `AuditEvent` inserts (action harness, `links.test.ts`) and the app role is denied a sequence `import.test.ts` creates. Commit `d66711b` on PR #9 fixes exactly this; not ported (the run prompt said not to build on #9). So PR #10 is not green in every job, and merge-if-green should leave it.
+
+**Not verified:** RLS enforcement (above, D-117); `npm run foundation:drift` against the tag; anything in the browser outside the 24 Playwright tests; timing, load, a full accessibility audit; any real provider (none exists). The demo is right at its fixed times; at the real clock it drifts (after 2026-12-18 WE-23's never-attempted request is overdue too; a cron run would complete it, D-178).
+
+**You (Shane):**
+- You: merge #9 when you are ready (it fixes the enforce leg), then merge `main` into `phase-4` (or ask the next run to) so #10's `ci (enforce)` can go green; until then #10 waits for you.
+- You: read D-167 and D-168 and say if either reading is wrong; confirm or change D-164 and D-165 (a reply naming letters is enough).
+- You: record who set `RLS_ENFORCE=1` and when (D-183 could not see it).
+- You: edit `docs/optbook/BUILD-LOG-DRAFT.md` before it goes anywhere; it is a draft.
+- Still yours from Phase 3: D-109 to D-121, D-131 (1) **[legal review]**, the words in `src/lib/optbook/words.ts`, the optbook row in saas-foundation `CLONES.md`, port 8400 in your port table.
+
+---
+
 ## ▶ 2026-12-05 (scheduled run, nobody watching): Phase 3 built on branch `phase-3`, draft PR #8 (base `main`). Not merged. Not deployed.
 
 **Where it was cut (D-108):** #6 and #7 were both open at the start, so `phase-3` was cut from the `phase-3-plan` head (`61f1d82`). Shane merged #6 and #7 later on 2026-12-05, and #8 was retargeted to `main`.

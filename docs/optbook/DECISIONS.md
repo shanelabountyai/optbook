@@ -248,3 +248,7 @@ Rows start at D-164, not D-134: the open branch `phase-3b` (PR #9, not merged) a
 ## Review log (Phase 4 build)
 
 2026-12-07: one fresh agent, given the repository, the plan, the PRD, `CLAUDE.md` and the diff (not this run's reasoning), reviewed the branch with the Prisma client unavailable. It reported 3 must-fix, 7 should-fix and notes. Fixed: the enforce-leg claim now has its evidence (D-183); the marker survives a completion (D-178); a first run refuses a non-empty org, with a test (D-179); D-175 corrected (D-180); the tombstone assertion now names the import sample's address and the re-subscribed one, a vacuous assertion was removed, a test checks no seeded send was denied, the reason test has a longer timeout; the role mapping and the identifiers have rows (D-181, D-182); overstatements in the build-log draft and the word "users" in the closeout and README were rewritten. Kept: the advisory lock strips the whole query string from `DATABASE_URL` (a socket URL would need its `host` kept; not used here); `beforeEach` clears `RateLimit` as the other specs do.
+
+| # | Decision | Why | Alternative not taken |
+|---|---|---|---|
+| D-184 | **Correction to D-183's count:** the `ci (enforce)` leg fails **four tests in three files** (`links.test.ts` has two), not three tests: CI job of `4a10d6c`, `Test Files 3 failed \| 91 passed (94)`, `Tests 4 failed \| 924 passed \| 1 skipped (929)`. | Counted from the CI log after D-183 was written. | — |

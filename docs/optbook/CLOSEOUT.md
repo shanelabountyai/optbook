@@ -1,0 +1,35 @@
+# optbook closeout (Phase 4)
+
+Written 2026-12-07 by the unattended Phase 4 run, on branch `phase-4` (draft pull request #10). optbook is a learning and portfolio project by Lab Intelligence: **not deployed, no users, synthetic data only, every send adapter a mock, not legal advice.**
+
+## At a glance
+
+- **Who it is for:** the four roles in PRD §2: a marketing ops admin, a campaign builder, the contact, and a privacy or legal reviewer. In this repository they are demo accounts and synthetic contacts.
+- **What was decided:** one question ("may we send this message, of this purpose, on this channel, to this contact, at this time?") answered from an append-only ledger with every reason in a fixed order; nothing stored is read as a status. The calls are rows in `DECISIONS.md` (D-001 onward; this run D-164 to D-183).
+- **What was left out:** real providers (permanently), deployment, a sign-up form (`PendingSignup`, D-111; built separately on PR #9, not merged), a rule-set editor, row-level security enforcement (D-117), a full accessibility audit.
+- **The complete journey, in the demo:** an admin previews and commits an import and approves the held row; a member checks an audience at the demo time and reads why each contact is out; a person opens a preference link, saves, and unsubscribes from an old link; a reviewer explains a past moment as known and in hindsight and finds the overdue erasure. Each is one test in `e2e/users.spec.ts`.
+- **Why someone comes back in week three:** a campaign builder checks every send before it goes; a reviewer answers "why did you message me?" for any past moment; the erasure queue shows what is overdue. In a demo, none of this has happened with real people.
+- **Design:** the template's plain pages; statuses in words, never colour alone; one `h1` and one `main` per page (checked by `e2e/a11y.spec.ts`, not a full audit).
+
+## What was built, by phase
+
+| Phase | What | Where |
+|---|---|---|
+| 0 | Tree copy of saas-foundation v1.7.0, port 8400, billing removed | `main` |
+| 1 | Pure engines under `src/lib/consent/`: ledger replay, decision, tokens, preferences, identity, erasure plan, import plan, audit; golden cases and an oracle | `main` |
+| 2 | Eleven tables, migrations, services under `src/lib/optbook/`, mock adapters, erasure worker, import preview and commit | `main` (PR #6) |
+| 3 | Public routes `/p`, `/u`, `/c`; admin pages; the "why" explainer; the eligibility checker; reports | `main` (PR #8) |
+| 3b | Sign-up and confirmation exemption | PR #9, open, not part of this closeout |
+| 4 | Demo seed (`scripts/seed-optbook-demo.ts`), one browser path per PRD §2 role (`e2e/users.spec.ts`), the README and this closeout | PR #10 |
+
+## What was checked and what was not
+
+The README's "What was checked" table lists every count a command printed, with the command and where it ran, and its "What was not checked" list says what those counts do not show (PRD §10, D-131). In short: the tests show the code does what the specification says on synthetic data; they do not show the specification is right, complete or lawful.
+
+## Still the owner's
+
+- The Phase 3 defaults D-109 to D-121 and the review notes in D-131, in particular whether a confirm link may confirm an opt-in made after it was issued **[legal review]** (PR #9 proposes an answer, D-147).
+- The two Phase 4 defaults (D-164 demo size, D-165 demo time) and the reading in D-167 (`NO_RULE_SET_IN_FORCE` shown at a second fixed time, because no shipped rule set can give it at the demo time).
+- Row-level security: the `ci (enforce)` leg now runs on pull requests; on #10 it failed on four tests in three files outside Phase 4's changes, and PR #9 carries a fix (D-183, `NEXT.md`).
+- Every sentence in `src/lib/optbook/words.ts` is first-draft copy (D-099).
+- Anything marked **[legal review]** needs a qualified person before any real use.
