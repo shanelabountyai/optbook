@@ -1,5 +1,41 @@
 # NEXT
 
+## ▶ 2026-12-07: cost review done (D-195) on `closure-2`. All four closure deliverables exist. Next: PR merges; then the DEMO.md "Reset" decision.
+
+**Done:** cost review: 0 billable resources (no Vercel project, no Neon project, no scheduled workflow, public repo, no keys). Recorded in `DECISIONS.md` and `CLOSEOUT.md`. `closure-2` PR opened.
+
+**Gate:** not run; docs only, no code changed.
+
+**Open:** DEMO.md "Reset" (`prisma migrate reset` on the local `optbook` database) never run; needs Shane's yes. Seed refusal message names `db:setup`, which does not reset (from the #11 review).
+
+---
+
+## ▶ 2026-12-07: LinkedIn posts written into the Ledger (D-194) on `closure-2`. Next: cost review.
+
+**Done:** posts 195 (MarTech, confirm link, D-147/D-151) and 196 (AI, `{next}`/`{caps}` found by walking the demo, D-187) in the Ledger https://claude.ai/artifact/Ai5xKScgT2sWtqXRQ1ZA8i, queued last after 194 (Impact). Recorded in `CLOSEOUT.md`.
+
+**Gate:** not run; docs only, no code changed.
+
+**Next, in order:** cost review (nothing billable: not deployed, no cron, no LLM key; confirm `vercel.json` crons, GitHub Actions `schedule`, Neon; record keep/off in `DECISIONS.md`), then the BUILD LOG UPDATE block, then open the `closure-2` PR. DEMO.md "Reset" still unrun (needs Shane's yes).
+
+---
+## ▶ 2026-12-07: exec brief published (D-193) on `closure-2`. Next: LinkedIn posts.
+
+**Done:** `optbook in Brief` https://claude.ai/artifact/W3YjgW2uebM5Uqd3KfukfG (private until shared; source `docs/optbook/brief/`). Screenshots from `e2e/brief-shots.spec.ts` (`BRIEF_SHOTS=1`, 2 passed). README and `CLOSEOUT.md` counts brought current; the open legal-review rules are not counted in the brief (Shane's pick).
+
+**Gate (local, 2026-12-07):** `npm test` `953 passed | 32 skipped (985)`; `test:consent` `226 passed`; `consent:eval` `108/108 OK`, `oracle: 2000/2000 agree`; `consent:lint` 0 problems; `fixtures:check` clean; typecheck clean; `foundation:drift` clean. Full e2e not rerun (no app code changed; CI on #12: 27 passed both legs).
+
+**Next, in order:** LinkedIn posts (Ledger, pillars alternating; mine the D-147/D-151 confirm-link story and D-187 placeholders first), cost review (nothing billable: not deployed, no cron; record it), then the BUILD LOG UPDATE block. DEMO.md "Reset" still unrun (needs Shane's yes).
+
+---
+## ▶ 2026-12-07: PR #12 merged (`1186d48`). Next: exec brief, on Opus (Shane's pick), branch `closure-2`.
+
+**Done:** D-191 (wording approved), D-192 (review fixes, two strings corrected). Gate: `npm test` `953 passed | 32 skipped (985)`; `test:e2e` `27 passed`; `foundation:drift` clean; CI 3/3 on `750b4fb`.
+
+**Next, in order:** `exec-brief` skill (run the gate for its numbers first), LinkedIn posts, cost review (nothing billable: not deployed). README and `CLOSEOUT.md` counts predate the 3b merge and say #9 is open: update them with the brief. `docs/DEMO.md` not re-walked; its "Reset" command is unrun (needs Shane's yes). Record the artifact URL in the repo.
+
+---
+
 ## ▶ 2026-12-07 (local session): design built to the brief on branch `design` (D-189, D-190). Not deployed.
 
 **Built:** `src/app/optbook.css` (light and dark), `plain-words.ts` (reason labels, import wording, timeline lines), contact names in checker, erasure queue and reports, the known-at line in the timeline, admin forms folded into `<details>`. `docs/DEMO.md` edited to match.

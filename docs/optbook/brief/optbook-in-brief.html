@@ -1,0 +1,216 @@
+<title>optbook in Brief</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a one-page brief for a non-engineering reader
+   IDEA a printed sheet from the product's own ledger: hairline rules, plain words, one coded structure
+   PICTURE the two-clock timeline (happened vs recorded), then two real screens
+   COLOUR optbook's own tokens: paper, ink, action blue; amber only for the second clock
+   TYPE optbook's serif (Charter, Source Serif 4) for display and quotes; system sans for body; no monospace
+   LAYOUT a single 42rem column; two figures break wider; stacks to one column on a phone */
+:root{color-scheme:light dark;--paper:light-dark(#fbfcfd,#121820);--sheet:light-dark(#fff,#171e28);--ink:light-dark(#1b2430,#e4e9f0);--quiet:light-dark(#556272,#9daaba);--rule:light-dark(#cfd7e1,#2e3946);--action:light-dark(#1f4e8c,#8ab4ee);--wait:light-dark(#855600,#e5b45a);--no:light-dark(#9b2c2c,#f09595);--serif:Charter,'Bitstream Charter','Source Serif 4',Cambria,Georgia,serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:clip}
+.sheet{max-width:42rem;margin:0 auto;padding-block:clamp(32px,6vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wide{max-width:58rem;margin-inline:auto}
+section{border-top:1px solid var(--rule);padding-block:2.25rem}
+h1,h2,h3,blockquote,.num b{font-family:var(--serif);font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:0 0 1rem;text-wrap:balance}
+h2{font-size:1.5rem;line-height:1.2;margin:0 0 .9rem;text-wrap:balance}
+h3{font-size:1.15rem;line-height:1.3;margin:1.75rem 0 .5rem}
+p{margin:0 0 .9rem}
+.mark{font-family:var(--serif);font-size:1.15rem;color:var(--quiet);margin-bottom:1.5rem}
+.stand{font-size:1.1rem;color:var(--quiet)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.25rem;padding:0;list-style:none}
+.chips li{border:1px solid var(--rule);border-radius:99px;padding:.2rem .75rem;font-size:14px;color:var(--quiet);background:var(--sheet)}
+.honest{background:var(--sheet);border:1.5px solid var(--ink);border-radius:6px;padding:1.1rem 1.25rem;margin-top:2rem}
+.honest p:last-child{margin:0;color:var(--quiet);font-size:15px}
+.honest ul{margin:.25rem 0 .9rem;padding-left:1.2rem}
+.clocks{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:1.25rem;margin:1.25rem 0}
+.track{display:grid;grid-template-columns:7.5rem minmax(0,1fr);align-items:center;gap:.75rem;margin:.5rem 0}
+.track span{font-size:14px;font-weight:600}
+.line{position:relative;height:2.4rem;border-bottom:2px solid var(--rule)}
+.ev{position:absolute;bottom:-7px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:13px;white-space:nowrap}
+.ev i{width:12px;height:12px;border-radius:50%;order:2;margin-top:3px}
+.days{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:.75rem;font-size:13px;color:var(--quiet)}
+.days div{display:flex;justify-content:space-between}
+.happened{color:var(--action)}.happened i{background:var(--action)}
+.recorded{color:var(--wait)}.recorded i{background:var(--wait)}
+.send{color:var(--ink)}.send i{background:var(--ink);border-radius:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem;font-size:15px}
+.two div{border-top:3px solid;padding-top:.5rem}
+.two .k{border-color:var(--action)}.two .h{border-color:var(--wait)}
+.small{font-size:14px;color:var(--quiet)}
+figure{margin:1.75rem 0}
+figure img{display:block;width:100%;border:1px solid var(--rule);border-radius:6px;background:#fff}
+figcaption{font-size:14px;color:var(--quiet);margin-top:.5rem;max-width:42rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:.7rem .9rem .7rem 0;border-bottom:1px solid var(--rule)}
+thead th{font-size:14px;color:var(--quiet);font-weight:600;border-bottom:2px solid var(--ink)}
+tbody th{font-weight:600;width:38%}
+blockquote{font-size:clamp(24px,3.6vw,31px);line-height:1.25;margin:0;padding:.5rem 0 .5rem 1.25rem;border-left:3px solid var(--action);text-wrap:balance}
+.call{margin-bottom:2rem}
+.call:last-child{margin-bottom:0}
+.why{border-top:1px dotted var(--rule);padding-top:.6rem;font-size:16px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1.25rem;margin:.5rem 0 1.5rem}
+.num b{display:block;font-size:clamp(40px,7vw,56px);line-height:1;margin-bottom:.4rem;color:var(--action)}
+.num span{font-size:15px;display:block}
+dl{margin:0}
+dt{font-weight:600;margin-top:1rem}
+dd{margin:.2rem 0 0;color:var(--ink)}
+.close p{font-size:17px}
+footer{font-size:14px;color:var(--quiet);border-top:1px solid var(--rule);padding-top:1.25rem}
+@media(max-width:600px){body{font-size:16px}.two{grid-template-columns:minmax(0,1fr)}.track,.days{grid-template-columns:5.5rem minmax(0,1fr)}.ev{font-size:12px}tbody th{width:auto}.stack thead{display:none}.stack tr{display:grid;padding-block:.5rem;border-bottom:1px solid var(--rule)}.stack th,.stack td{border:0;padding:.15rem 0}}
+</style>
+
+<main class="sheet">
+  <header>
+    <div class="mark">optbook · consent &amp; preference center</div>
+    <h1>I built a consent system where a no is easy to record and a yes has to prove itself.</h1>
+    <p class="stand">optbook answers one question the same way every time, with all of its reasons: may we send this message, for this purpose, on this channel, to this person, now? It also answers the harder version a complaint asks: what did we know when we sent it?</p>
+    <ul class="chips">
+      <li>Not deployed · synthetic data</li>
+      <li>Built Nov–Dec 2026</li>
+      <li>TypeScript · Next.js · PostgreSQL</li>
+      <li>Lab Intelligence build log</li>
+    </ul>
+    <div class="honest">
+      <p><strong>What optbook is not.</strong></p>
+      <ul>
+        <li>Not deployed, and it has no users. Every contact, address and record in it is invented.</li>
+        <li>It has never sent a message. Every “send” is a row written by a stand-in for the email and text providers, permanently.</li>
+        <li>Not legal advice, and not compliant with anything. Its rule sets have invented names and example values. The rules a real deployment would need a lawyer to decide are marked for legal review. Where the software needs a value to run, it uses an example value that a lawyer would replace.</li>
+      </ul>
+      <p>This comes first because a consent tool that claims more than it does is a smaller version of the problem it exists to fix.</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>Consent has two clocks, and most tools keep one.</h2>
+    <p>Every fact about a person’s consent has a moment it happened and a moment the business found out. They are often days apart: an unsubscribe given to a call-centre agent, a bounce reported late, a spreadsheet of old opt-outs imported a month after a migration. A tool that keeps one date cannot answer the question a complaint actually asks.</p>
+    <div class="clocks" role="img" aria-label="Timeline: a person unsubscribes by phone on Monday, a message is sent on Tuesday, and the unsubscribe is entered on Thursday.">
+      <div class="track"><span class="happened">Happened</span><div class="line"><div class="ev happened" style="left:8%">unsubscribed by phone<i></i></div><div class="ev send" style="left:36%">message sent<i></i></div></div></div>
+      <div class="track"><span class="recorded">Recorded</span><div class="line"><div class="ev recorded" style="left:85%">entered into the system<i></i></div></div></div>
+      <div class="days"><span></span><div><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span></div></div>
+    </div>
+    <div class="two">
+      <div class="k"><strong>As known on Tuesday:</strong> the send was allowed. The team followed its process with what it had.</div>
+      <div class="h"><strong>In hindsight:</strong> the person had already said no. The gap is the thing to fix, and it is a data-entry delay, not a sending mistake.</div>
+    </div>
+    <p class="small" style="margin-top:1rem">An illustrative example. optbook stores both times on every fact and gives both answers for any past moment, so a reviewer can tell “we broke the rule” from “we found out late”.</p>
+  </section>
+
+  <section>
+    <h2>The two screens that matter most</h2>
+    <figure class="wide">
+      <img src="preferences.png" alt="A preference page titled Your message preferences, with checkboxes for newsletter, product updates and offers by email and by text message, a frequency choice for each, and an unsubscribe-from-everything box.">
+      <figcaption>What the person sees from a link in any message: no login, every topic on each channel, and one box for everything. An unsubscribe link from an old message still works after it has expired.</figcaption>
+    </figure>
+    <figure class="wide">
+      <img src="check.png" alt="A table of reasons with plain labels and counts: erasure open 2 contacts, unsubscribed from all 6, opted out of the channel 1, no opt-in 27, not yet confirmed 1, local time unknown 2, quiet hours 30, frequency cap reached 1.">
+      <figcaption>What a campaign builder sees before a promotional text to 41 demo contacts: 35 refused, and every reason that applies to each. The counts add up to more than 35 because one person can be refused for several reasons, and “wait until morning” needs different handling from “never opted in”.</figcaption>
+    </figure>
+    <p class="small">Both screens were captured by a script from the demo data, not taken by hand, so they can be retaken.</p>
+  </section>
+
+  <section>
+    <h2>What it does</h2>
+    <p>Today a team’s record of who may be contacted is spread across the email platform, the text-message provider, the CRM, a webinar tool and a spreadsheet from the last migration. Each holds part of the story and none can say why it believes what it believes. So someone unsubscribes in one place and is emailed from another, and when they ask “why did you message me?”, nobody can rebuild what was known at the time.</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Capability</th><th>Why it matters</th></tr></thead>
+        <tbody>
+          <tr><th>“Can we send this?” with every reason, not just yes or no</th><td>A bare “no” gets overridden. “Wait until 8 a.m.” and “this person never opted in” need opposite responses from the person about to press send.</td></tr>
+          <tr><th>“Why did you message me?” for any past moment</th><td>Complaints are about last Tuesday. Today’s subscription status cannot say what was known then.</td></tr>
+          <tr><th>A preference page with no login</th><td>Nobody creates an account to stop emails. If changing a preference is hard, the spam button is easier.</td></tr>
+          <tr><th>Unsubscribe links that keep working in old messages</th><td>People unsubscribe from the email that annoys them, which is often months old. A dead link turns an unsubscribe into a complaint.</td></tr>
+          <tr><th>Importing consent history with a preview</th><td>Migrations are where people get switched back on without anyone deciding to. The preview shows each row’s effect before anything is written.</td></tr>
+          <tr><th>Erasure across every downstream system, against a deadline</th><td>An erasure request gets done in the CRM and forgotten in the data warehouse. The queue shows each system’s answer and what is overdue.</td></tr>
+          <tr><th>Erased people stay suppressed</th><td>An erased address comes back in next quarter’s list import. Without a trace of the erasure, the person is messaged again by the system that deleted them.</td></tr>
+          <tr><th>Quiet hours and frequency limits for text messages</th><td>A promotional text at 6 a.m. local time is a complaint. When the local time is unknown the safe answer is to hold, and the screen says so.</td></tr>
+          <tr><th>Regional rules as reviewed files, with a start date</th><td>Rules differ by region and change on a date. A decision from last spring must be judged by last spring’s rules, and a lawyer should review a document, not read code.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <blockquote>A person’s own later yes can bring them back. A system’s never can.</blockquote>
+  </section>
+
+  <section>
+    <h2>Five calls</h2>
+
+    <div class="call">
+      <h3>There is no “subscribed” field.</h3>
+      <p>The obvious build is a column on each contact, subscribed yes or no, updated whenever something happens. It is fast to read and every tool works this way.</p>
+      <p>That column only knows the present. The first time someone complains about a message from three weeks ago, it cannot say what was true then, and an import that overwrote it leaves no trace of what it replaced. optbook keeps only the history of what people said and did, and works out the answer from it every time.</p>
+      <p class="why"><strong>Why it matters commercially:</strong> when a complaint or a regulator’s letter arrives, the business can produce the record behind the decision instead of a best guess.</p>
+    </div>
+
+    <div class="call">
+      <h3>An import cannot switch anyone back on.</h3>
+      <p>The obvious build takes each row of an old system’s export and applies it, newest date wins. It is what “import” means in most tools.</p>
+      <p>An export from a webinar tool says “subscribed” for someone who unsubscribed in the email platform last month. Applied, it quietly re-subscribes them and the next campaign goes out. In optbook any row that would turn a no into a yes is held for a person to approve with a note, and I deliberately did not let attached evidence approve it automatically.</p>
+      <p class="why"><strong>Why it matters commercially:</strong> one wrongly sent message costs a complaint against the brand and the sender’s reputation with mail providers; a held row costs a minute of someone’s time.</p>
+    </div>
+
+    <div class="call">
+      <h3>An expired link can unsubscribe, and do nothing else.</h3>
+      <p>Links in messages are signed and expire. The obvious build treats an expired link as dead, which is simpler and safe.</p>
+      <p>A dead unsubscribe link in a four-month-old email sends the person to the spam button. A link that works forever for everything is no better: forwarded, it lets someone else change that person’s preferences. So an old link still says no, because saying no is always safe, and it can no longer say yes.</p>
+      <p class="why"><strong>Why it matters commercially:</strong> fewer spam reports and fewer “I already unsubscribed” emails reaching support.</p>
+    </div>
+
+    <div class="call">
+      <h3>The import preview download contains none of the file.</h3>
+      <p>The obvious build lets an admin download the preview with each row’s address beside its outcome, so they can work through it in a spreadsheet.</p>
+      <p>That download ends up in a shared drive or an email attachment, a new copy of every address that no erasure request will ever reach. optbook’s download has row numbers and outcomes only, and the admin matches them to the file they already have. The uploaded file itself is deleted when the import is committed or abandoned, and whenever any erasure completes.</p>
+      <p class="why"><strong>Why it matters commercially:</strong> every extra copy of personal data is one more place an erasure has to find; not making the copy is cheaper than tracking it.</p>
+    </div>
+
+    <div class="call">
+      <h3>My first fix to the confirmation link had a hole, and a review found it.</h3>
+      <p>Some rules require a new sign-up to be confirmed by clicking a link. An independent review found that a confirmation link still within its lifetime could confirm a sign-up made after the link was sent, so a link for one sign-up could confirm a later one it never saw. I decided it must not, and fixed it by checking when the sign-up happened.</p>
+      <p>A second review found the fix only checked one of the two clocks. An imported sign-up dated before the link but entered after it could still be confirmed by a link that knew nothing about it. The fix now checks both, which is the same rule the whole product rests on: what a decision knew is set by when facts were recorded, not only when they happened.</p>
+      <p class="why"><strong>Why it matters commercially:</strong> a confirmation is the proof of consent a privacy reviewer will ask for, and a proof that can confirm something it never saw proves nothing.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Evidence</h2>
+    <div class="nums">
+      <div class="num"><b>0</b><span>stored consent statuses. Every answer is worked out from the history, and a test fails if a status field is ever added.</span></div>
+      <div class="num"><b>4</b><span>situations no rule can exempt, even for a receipt: an open erasure, an erased person, a spam complaint, a hard bounce.</span></div>
+      <div class="num"><b>108/108</b><span>hand-worked cases where the software gives the expected answer, run again for this brief on 7 December 2026.</span></div>
+    </div>
+    <p>The expected answers were written by hand, before the code, by a separate working session from the one that wrote it. They are frozen: when the software and a case disagree, the case is not edited to pass. A second, deliberately simple version of the decision checks the real one against 2,000 random situations.</p>
+    <p>The part that makes decisions cannot read the clock, the database or the network; it is handed everything it needs, so the same inputs always give the same answer, and an automatic check rejects any change that breaks that. What all this shows is that the software does what its specification says. It does not show the specification is right or lawful.</p>
+  </section>
+
+  <section>
+    <h2>How I work</h2>
+    <dl>
+      <dt>Write the answer before the code.</dt>
+      <dd>The hand-worked cases came first and were never edited to fit what got built.</dd>
+      <dt>Write the decision down, with the option not taken.</dt>
+      <dd>195 recorded calls, each with its reason and its alternative, so a later reader can disagree with something specific.</dd>
+      <dt>Let the work run while I sleep, and review it in the morning.</dt>
+      <dd>Most phases were built by unattended AI coding sessions to a plan and a pass/fail gate I set. I made the calls, and independent reviews checked each phase’s plan and code.</dd>
+      <dt>Say where the knowledge came from.</dt>
+      <dd>The domain work is desk research: how consent records go wrong across tools, written into a specification. No marketing-operations lead or privacy lawyer has used it yet. That conversation is the next step, and the questions only a lawyer can answer are marked and ready for it.</dd>
+    </dl>
+  </section>
+
+  <section class="close">
+    <h2>What I would do next, and where</h2>
+    <p>With a team, I would sit with a marketing-operations lead and privacy counsel to settle the questions marked for legal review, then connect one real sending tool behind the same decision, so every send in an existing stack is checked and explained before it leaves.</p>
+    <p>I want to be in the room where marketing and privacy have to agree on what a yes means, and where the answer has to hold up months later in front of someone who was not there.</p>
+  </section>
+
+  <footer>optbook is a Lab Intelligence build-log project. The code and the decision record are public on GitHub.</footer>
+</main>

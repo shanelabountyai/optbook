@@ -34,27 +34,28 @@ Sign in at `/demo` as `admin@acme.demo.test` (marketing ops), `member@acme.demo.
 
 ## What was checked
 
-Each line is a count a command in this repository printed, with the command and where it ran. "CI" is the `ci (off)` job on the Phase 4 pull request (#10) at commit `5e8bf54` unless the line says otherwise.
+Each line is a count a command in this repository printed, with the command and where it ran. "CI" is the `ci (off)` job on pull request #12 at commit `750b4fb` (the code on `main` since) unless the line says otherwise. Local lines were rerun on 2026-12-07 for the exec brief.
 
 | What | Printed | Command | Where |
 |---|---|---|---|
-| Decision engine against the golden cases | `consent:eval: decisions 35/35, tokens 9/9, preferences 11/11, identity 4/4, erasure 9/9, import 19/19, audit 6/6; 93/93 OK` | `npm run consent:eval` | local, 2026-12-07, and CI |
+| Decision engine against the golden cases | `consent:eval: decisions 35/35, tokens 9/9, preferences 11/11, identity 4/4, erasure 9/9, import 19/19, audit 6/6, confirmations 15/15; 108/108 OK` | `npm run consent:eval` | local, 2026-12-07, and CI |
 | Engine against a second, naive implementation | `oracle: 2000/2000 agree` | `npm run consent:eval` | local, 2026-12-07, and CI |
-| Engine unit tests | `Tests 196 passed (196)` | `npm run test:consent` | local, 2026-12-07 |
+| Engine unit tests | `Tests 226 passed (226)` | `npm run test:consent` | local, 2026-12-07 |
 | Golden cases through Postgres | `golden-db: decisions 35/35, preferences 11/11, audit 3/3` | `npx vitest run` (`tests/optbook/golden-db.test.ts`) | CI |
 | Preference services | `preferences 11/11 (services)` | `npx vitest run` (`tests/optbook/public-db.test.ts`) | CI |
 | "Why" explainer on stored ledgers | `explain-db: decisions 35/35 (explainAt as known)` | `npx vitest run` (`tests/optbook/explain-db.test.ts`) | CI |
 | Demo seed | `demo-seed: reason codes 14/14 (13 at 2026-11-20T13:30:00Z, NO_RULE_SET_IN_FORCE at 2025-12-15T15:00:00Z)` | `npx vitest run` (`tests/optbook/demo-seed.test.ts`) | CI |
 | What the demo seed wrote | `contacts 41, identifiers 76, events 174, storedDecisions 15, mockSends 15, erasureRequests 4, erasuresCompleted 2, deadTasks 1, tombstonesActive 6, tombstonesLifted 1, importBatches 1, importRows 19, heldRowsOpen 1` | `npm run seed:demo:test` (run by `e2e/global-setup.ts`) | CI |
-| Whole vitest suite | `Test Files  94 passed (94)`; `Tests  899 passed \| 31 skipped (930)` | `npx vitest run` | CI |
-| Browser paths (production build) | `24 passed`, including one per PRD §2 role in `e2e/users.spec.ts` | `npx playwright test` | CI |
+| Whole vitest suite | `Test Files  97 passed (97)`; `Tests  953 passed \| 32 skipped (985)` | `npm test` | local, 2026-12-07, and CI |
+| Whole vitest suite with row-level security enforced | `Tests  984 passed \| 1 skipped (985)` | `npx vitest run` with `RLS_MODE=enforce` | CI (`ci (enforce)`) |
+| Browser paths (production build) | `27 passed`, including one per PRD §2 role in `e2e/users.spec.ts` and an axe WCAG A/AA pass on 19 pages (`0 violations`) | `npx playwright test` | CI, both legs |
 
 ## What was not checked
 
 - **Not whether the rules are right, complete or lawful.** The golden cases were written by one unattended run and implemented by another; agreement shows the two read the specification the same way, nothing more (PRD §10). The oracle compares two implementations written from the same text: it catches slips, not misunderstandings.
 - **No number in optbook is a measurement.** Caps, windows, lifetimes, retry delays and day counts are illustrative.
 - **No real provider.** Nothing has been run against a real mail or SMS provider, and nothing will be: every "send" is a row a mock adapter wrote, and every link a person "receives" is shown once to an admin.
-- **Row-level security is not verified** (D-117). On the Phase 4 pull request (#10) the `ci (enforce)` leg failed on four tests in three files Phase 4 did not change (row-level security refused `AuditEvent` inserts, and the app role was denied a sequence a test creates); `main` had never run that leg, and the open pull request #9 (`phase-3b`) carries a fix (D-183).
+- **Row-level security: the suite passes with it enforced, nothing more** (D-142, D-156). The `ci (enforce)` leg runs every test under a database role with no bypass and passed on #12 (`984 passed | 1 skipped`). That shows the code works under the policies; it does not show the policies keep every org's rows apart in every case.
 - **Not timing, load or response time**; public neutral responses are not timing-equalised (D-092).
 - **No full accessibility audit** and no assistive technology (D-113, D-132).
 - **Review notes kept, not changed** (D-131): a confirm link still in its lifetime confirms whichever opt-in for its pair is pending, including one that began after it was issued **[legal review]**; per-IP limits trust `x-forwarded-for`; the checker has no cap for a whole org.
