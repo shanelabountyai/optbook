@@ -2,7 +2,7 @@
 
 *Lab Intelligence build log. Draft for Shane to edit; written by the unattended Phase 4 run on 2026-12-07. Not published.*
 
-> **Note added 2026-12-07 (D-196), for Shane's edit.** Two statements below were true when this draft was written and are not true of `main` now. "What was left out" lists row-level security enforcement and a sign-up form "not merged yet": sign-up merged in pull request #9, and CI runs the suite with row-level security enforced (D-142, D-156). "What I would do next" says to turn that enforcement on once its leg is green: it is on and the leg passed on pull request #12. The draft's own sentences are left as written because the wording is Shane's.
+> **Note added 2026-12-07 (D-197), for Shane's edit.** Two statements below were true when this draft was written and are not true of `main` now. "What was left out" lists row-level security enforcement and a sign-up form "not merged yet": sign-up merged in pull request #9, and CI runs the suite with row-level security enforced (D-142, D-156). "What I would do next" says to turn that enforcement on once its leg is green: it is on and the leg passed on pull request #12. The draft's own sentences are left as written because the wording is Shane's.
 
 ## At a glance
 

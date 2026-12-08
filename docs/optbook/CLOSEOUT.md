@@ -2,7 +2,7 @@
 
 Written 2026-12-07 by the unattended Phase 4 run, on branch `phase-4` (draft pull request #10). optbook is a learning and portfolio project by Lab Intelligence: **not deployed, no users, synthetic data only, every send adapter a mock, not legal advice.**
 
-> **Note added 2026-12-07 (D-196).** This closeout was written on the Phase 4 branch before pull requests #9 to #13 merged. Three lines that `main` contradicted are corrected below and marked with this date: the design line, the Phase 4 row, and the confirm-link line under "Still the owner's". The counts are in the README's "What was checked" table.
+> **Note added 2026-12-07 (D-197).** This closeout was written on the Phase 4 branch before pull requests #9 to #13 merged. Three lines that `main` contradicted are corrected below and marked with this date: the design line, the Phase 4 row, and the confirm-link line under "Still the owner's". The counts are in the README's "What was checked" table.
 
 ## At a glance
 

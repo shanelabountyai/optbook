@@ -1,6 +1,6 @@
 # PRD: five-lens must-fix, 2026-12-07
 
-Status: **approved and built in this pull request.** Shane approved "all must-fixes become PRDs + fixes" in chat on 2026-12-07 at about 7:35 PM CT (as relayed by the scheduled task's prompt; recorded in D-196). Nothing is deployed; synthetic data only; every send is a mock; not legal advice.
+Status: **approved and built in this pull request.** Shane approved "all must-fixes become PRDs + fixes" in chat on 2026-12-07 at about 7:35 PM CT (as relayed by the scheduled task's prompt; recorded in D-197). Nothing is deployed; synthetic data only; every send is a mock; not legal advice.
 
 Source: `docs/reviews/FIVE-LENS-2026-12-07.md` on branch `review/five-lens-2026-12-07` (pull request #14, commit `72e20c6`), items 1 to 3. The review read `main` at `1186d48`. This PRD was checked against `main` at `66978e5`, which also holds pull request #13 (`closure-2`). That pull request had already done most of items 2 and 3, so each line below says what was still wrong on `main`.
 
@@ -38,7 +38,7 @@ Anyone who opens the public repository, and the owners of the other projects tho
 1. **Remove `audit/`, `CLONES.md` and `docs/audits/` from `main`** (Shane's default for the review's decision 1). 53 files deleted. **History is not rewritten:** the files stay in earlier commits, because a rewrite needs a force-push, which this repository forbids and which is Shane's call. Remove the one README pointer to `CLONES.md`.
 2. **README counts:** no edit needed after pull request #13; re-run and paste the two engine commands.
 3. **Stale statements:** correct `README.md:61`; in `CLOSEOUT.md` add a dated note and correct the design line, the Phase 4 row (and add a row for the design pull request) and the confirm-link line; in `PRD.md` say nothing was built *at that date* and add a dated note; in `BUILD-LOG-DRAFT.md` add a dated note that names the two stale statements and leave the draft's sentences alone, because the wording is Shane's.
-4. `DECISIONS.md` row D-196.
+4. `DECISIONS.md` row D-197.
 
 **Out of scope.** Rewriting history. Whether the things those files describe about other projects have been dealt with (the review recommends treating them as disclosed; that is Shane's, outside this repository). The same three paths in the template or in other clones. Mentions of the removed paths by name that are only names in prose, with no link and no import (`CHANGELOG.md`, `docs/v1.6.0-KICKOFF.md`, `docs/optbook/PHASE-0-PLAN.md`, D-001, older `NEXT.md` sections, a comment in `tests/integration/low-2026-09-28.test.ts`, a checklist line in `scripts/new-project.ts`). **And the template's own planning documents, which is a gap: see section 7.** Any file under `src/`, `tests/`, `prisma/`, `fixtures/` or `scripts/`.
 
@@ -57,7 +57,7 @@ Size S (estimate). Open, for Shane: **the history decision** (leave the files in
 
 ## 7. Found by the independent review of this change, and not fixed here
 
-The review of this pull request (D-197) found that removing the three paths does not finish the job. Four of the template's own documents, which also came with the tree copy, describe other projects in the same way the removed files did, some of it in the same sentences that name `audit/`:
+The review of this pull request (D-198) found that removing the three paths does not finish the job. Four of the template's own documents, which also came with the tree copy, describe other projects in the same way the removed files did, some of it in the same sentences that name `audit/`:
 
 | File | Lines naming other projects (a `grep` count made in this run) |
 |---|---|

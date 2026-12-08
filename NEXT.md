@@ -1,6 +1,6 @@
 # NEXT
 
-## ▶ 2026-12-07: five-lens must-fixes built (D-196, D-197) on `fix/five-lens-must-fix-2026-12-07`, one of them only in part; seven PRDs await Shane. Unattended cloud run. Not deployed.
+## ▶ 2026-12-07: five-lens must-fixes built (D-197, D-198) on `fix/five-lens-must-fix-2026-12-07`, one of them only in part; seven PRDs await Shane. Unattended cloud run. Not deployed.
 
 **Built (the review's three must-fix items):** `audit/`, `CLONES.md` and `docs/audits/` removed from `main` (53 files; history not rewritten). README confirm-link note, three `CLOSEOUT.md` lines and the PRD's status line corrected, each with a dated note; `BUILD-LOG-DRAFT.md` has a note only. README counts were already current after #13 and are unchanged. PRD: `docs/optbook/prds/PRD-five-lens-must-fix-2026-12-07.md`. Docs and deletions only: nothing under `src/`, `tests/`, `prisma/`, `fixtures/` or `scripts/` changed.
 
@@ -17,13 +17,13 @@
 - `npm run foundation:drift`: **could not run**: `fatal: bad revision 'v1.7.0'` (the template tag is not in this clone or on `origin`). In its place: `git diff --stat origin/main` over `src/core`, `src/modules`, `prisma`, `tests/invariants`, `scripts` and `src/app` prints nothing.
 - `npm test`, `npm run build`, `npm run test:e2e`: not run (no Prisma client, no Postgres). CI decides.
 
-**Independent review (D-197): one must-fix, not fixed, yours.** Four template documents (`FOUNDATION_SPEC.md`, `OLD_DO_NOT_USE_FOUNDATION_SPEC.drizzle-draft.md`, root `IMPLEMENTATION_PLAN.md`, `docs/v1.6.0-ADDENDUM.md`) describe other projects the way the removed paths did. Your go named three paths, so they are listed in the PRD's section 7 with options, not removed. Its should-fix items are fixed. Because a must-fix is open, merge-if-green (D-078) does not apply to this pull request.
+**Independent review (D-198): one must-fix, not fixed, yours.** Four template documents (`FOUNDATION_SPEC.md`, `OLD_DO_NOT_USE_FOUNDATION_SPEC.drizzle-draft.md`, root `IMPLEMENTATION_PLAN.md`, `docs/v1.6.0-ADDENDUM.md`) describe other projects the way the removed paths did. Your go named three paths, so they are listed in the PRD's section 7 with options, not removed. Its should-fix items are fixed. Because a must-fix is open, merge-if-green (D-078) does not apply to this pull request.
 
 **PRDs awaiting Shane's go (written, not built), in `docs/optbook/prds/`:** B remainder (demo counts, "never" wording), C (README in five minutes; needs decisions 4 and 5), D (import and ledger rules; needs decisions 2 and 3), E (erasure completeness), F (public flow), G (admin clarity), H (test and tooling coverage; three items are suspected, not confirmed).
 
 **Not verified:** how the pages render on github.com; `foundation:drift`, typecheck, the full suite and e2e (above); the three CI counts in the README table, which this run did not re-run. The independent review of this diff and CI are reported on the pull request.
 
-**Open:** pull request #14 (the review itself) is still a draft, untouched. DEMO.md "Reset" still unrun (needs Shane's yes).
+**Open:** pull request #14 (the review itself) is still a draft, untouched. (DEMO.md "Reset" was run on `closure-3`, D-196.)
 
 **You:**
 
@@ -32,6 +32,16 @@
 - You: check whether the template and the other clones carry the same three paths.
 - You: say go or no for PRDs B to H, and answer the review's decisions 2 to 5 (they gate C and D).
 - You: close or merge pull request #14.
+
+---
+
+## ▶ 2026-12-08: closure complete on `closure-3` (D-196). PR #13 merged (`66978e5`).
+
+**Done:** DEMO.md "Reset" run once with Shane's yes: `Database reset successful`, and the re-seed counts match the seed check exactly. The seed's refusal hint now points at DEMO.md "Reset" instead of `db:setup`. All four closure deliverables exist: DEMO.md, the brief, posts 195 and 196, the cost review (D-195).
+
+**Gate (closure-3):** typecheck clean; lint 0 errors, 1 template warning; `foundation:drift` clean. The change is one string in a script plus docs.
+
+**Open:** none. Posting 195 and 196 is Shane's.
 
 ---
 
