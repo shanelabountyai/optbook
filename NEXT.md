@@ -1,5 +1,37 @@
 # NEXT
 
+## ▶ 2026-12-07: five-lens must-fixes done (D-196) on `fix/five-lens-must-fix-2026-12-07`; seven PRDs await Shane. Unattended cloud run. Not deployed.
+
+**Built (the review's three must-fix items):** `audit/`, `CLONES.md` and `docs/audits/` removed from `main` (53 files; history not rewritten). README confirm-link note, three `CLOSEOUT.md` lines and the PRD's status line corrected, each with a dated note; `BUILD-LOG-DRAFT.md` has a note only. README counts were already current after #13 and are unchanged. PRD: `docs/optbook/prds/PRD-five-lens-must-fix-2026-12-07.md`. Docs and deletions only: nothing under `src/`, `tests/`, `prisma/`, `fixtures/` or `scripts/` changed.
+
+**Gate (cloud session, this branch), as printed:**
+
+- `npm ci`: **failed at `postinstall` (`prisma generate`)**: `Failed to fetch sha256 checksum at https://binaries.prisma.sh/.../schema-engine.sha256 - 403 Forbidden`. Packages were installed; the Prisma client was not generated.
+- `npm run consent:eval`: `oracle: 2000/2000 agree`; `consent:eval: decisions 35/35, tokens 9/9, preferences 11/11, identity 4/4, erasure 9/9, import 19/19, audit 6/6, confirmations 15/15; 108/108 OK`
+- `npm run test:consent`: `Test Files  15 passed (15)`, `Tests  226 passed (226)`
+- `npm run consent:lint`: `consent:lint: 12 files, 0 problem(s)`
+- `npm run fixtures:check`: both SHA-256 lines, then `clean`
+- `npm run mocks:lint`: `mocks:lint: 64 files, 0 problem(s)`
+- `npm run lint`: `✖ 1 problem (0 errors, 1 warning)` (`src/app/org-hooks.ts 8:39`, unused `orgId`; not from this change)
+- `npm run typecheck`: **could not run meaningfully**: exit 2, 295 `error TS` lines, 29 naming the missing `@/generated/prisma` client; the same count the review recorded on `main`.
+- `npm run foundation:drift`: **could not run**: `fatal: bad revision 'v1.7.0'` (the template tag is not in this clone or on `origin`). In its place: `git diff --stat origin/main` over `src/core`, `src/modules`, `prisma`, `tests/invariants`, `scripts` and `src/app` prints nothing.
+- `npm test`, `npm run build`, `npm run test:e2e`: not run (no Prisma client, no Postgres). CI decides.
+
+**PRDs awaiting Shane's go (written, not built), in `docs/optbook/prds/`:** B remainder (demo counts, "never" wording), C (README in five minutes; needs decisions 4 and 5), D (import and ledger rules; needs decisions 2 and 3), E (erasure completeness), F (public flow), G (admin clarity), H (test and tooling coverage; three items are suspected, not confirmed).
+
+**Not verified:** how the pages render on github.com; `foundation:drift`, typecheck, the full suite and e2e (above); the three CI counts in the README table, which this run did not re-run. The independent review of this diff and CI are reported on the pull request.
+
+**Open:** pull request #14 (the review itself) is still a draft, untouched. DEMO.md "Reset" still unrun (needs Shane's yes).
+
+**You:**
+
+- You: **decide about history.** The removed files are still in earlier commits of this public repository. Leaving them or rewriting history is yours; a run will not force-push.
+- You: check whether the template and the other clones carry the same three paths.
+- You: say go or no for PRDs B to H, and answer the review's decisions 2 to 5 (they gate C and D).
+- You: close or merge pull request #14.
+
+---
+
 ## ▶ 2026-12-07: cost review done (D-195) on `closure-2`. All four closure deliverables exist. Next: PR merges; then the DEMO.md "Reset" decision.
 
 **Done:** cost review: 0 billable resources (no Vercel project, no Neon project, no scheduled workflow, public repo, no keys). Recorded in `DECISIONS.md` and `CLOSEOUT.md`. `closure-2` PR opened.
