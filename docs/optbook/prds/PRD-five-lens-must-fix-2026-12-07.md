@@ -55,7 +55,9 @@ Anyone who opens the public repository, and the owners of the other projects tho
 
 Size S (estimate). Open, for Shane: **the history decision** (leave the files in history, or rewrite it himself), and whether the template and the other clones need the same removal.
 
-## 7. Found by the independent review of this change, and not fixed here
+## 7. Found by the independent review of this change; fixed in a follow-up (D-199)
+
+**2026-12-08:** Shane picked option (a). The four documents are removed on this branch (D-199), so problem statement 1 is now met on `main` once this merges. History is kept; the sibling check is the next step.
 
 The review of this pull request (D-198) found that removing the three paths does not finish the job. Four of the template's own documents, which also came with the tree copy, describe other projects in the same way the removed files did, some of it in the same sentences that name `audit/`:
 

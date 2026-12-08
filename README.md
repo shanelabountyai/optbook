@@ -70,7 +70,7 @@ A Next.js 16 + Prisma 7 + Postgres template with the parts every multi-tenant ap
 orgs and roles, one authorization path, an append-only audit log, share links, cron, and optional billing (Stripe) and
 notifications (SMS). Its safety rules are executable: `tests/invariants/` holds INV-01 to INV-28, and CI fails if one breaks.
 
-Design and decisions: `FOUNDATION_SPEC.md`. Milestones and the sync model: `IMPLEMENTATION_PLAN.md`. Releases: `CHANGELOG.md`.
+Releases: `CHANGELOG.md`. The template's design spec and plan stay in the saas-foundation repository; this clone does not carry them (D-199).
 
 ## Quickstart (about 10 minutes)
 
