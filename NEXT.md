@@ -1,5 +1,13 @@
 # NEXT
 
+## ▶ 2026-12-08: the sibling check is done. Its result is kept outside this public repo, in the owner's notes, as the previous item asked. Next item: Shane's go/no-go on PRDs B to H.
+
+**Done:** For each finding in the removed audits, the fixing release and whether each sibling took it. Template findings: closed in every clone that carries the affected modules, and in the deployed ones' production builds. Scorecard cells: the fix PRs merged; the cells left open each wait on an owner decision. Nothing in this repo changed apart from this file.
+
+**Next item:** say go or no for PRDs B to H in `docs/optbook/prds/`, and answer the review's decisions 2 to 5 (they gate C and D). PR #14 (the review) is still a draft.
+
+---
+
 ## ▶ 2026-12-08: the open must-fix is closed (D-199) on `fix/five-lens-must-fix-2026-12-07` (PR #16). Next item: the sibling check.
 
 **Done:** Shane picked "remove all four". `FOUNDATION_SPEC.md`, `OLD_DO_NOT_USE_FOUNDATION_SPEC.drizzle-draft.md`, the root `IMPLEMENTATION_PLAN.md` and `docs/v1.6.0-ADDENDUM.md` are removed (1,638 lines); the README pointer is updated. A sweep of the remaining tracked files found no home-directory paths or hosting ids, only provenance names (CHANGELOG, BACKLOG, v1.6.0-KICKOFF, code comments). History is kept (Shane's pick).
