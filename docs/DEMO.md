@@ -127,6 +127,8 @@ npx dotenv -e .env.local -- prisma migrate reset --force
 npm run seed:demo
 ```
 
+Run on 2026-12-08 against the local database: `Database reset successful`, then the seed printed exactly the counts in "Seed check" above. Prisma asks for the user's explicit consent when an AI agent runs `migrate reset`.
+
 ## Troubleshooting
 
 | What you see | Why | Fix |
