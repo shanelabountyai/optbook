@@ -232,7 +232,7 @@ export async function seedOptbookDemo(): Promise<{ seeded: boolean; orgId: strin
     const { orgId, adminId, done, existing } = await ids();
     let notes: string[] = [];
     if (!done) {
-      if (existing) throw new Error(`seed-optbook-demo: the ${DEMO_ORG} org already holds optbook data (${existing} contacts, erasure requests or import batches) and the demo seed has not run. It seeds an empty org only. Reset the database (npm run db:setup) and seed again.`);
+      if (existing) throw new Error(`seed-optbook-demo: the ${DEMO_ORG} org already holds optbook data (${existing} contacts, erasure requests or import batches) and the demo seed has not run. It seeds an empty org only. Reset the database (see "Reset" in docs/DEMO.md) and seed again.`);
       notes = await seedOnce(orgId, adminId);
     }
     const s = await demoSummary(orgId, { reasons: !done });

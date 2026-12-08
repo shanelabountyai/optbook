@@ -1,5 +1,15 @@
 # NEXT
 
+## ▶ 2026-12-08: closure complete on `closure-3` (D-196). PR #13 merged (`66978e5`).
+
+**Done:** DEMO.md "Reset" run once with Shane's yes: `Database reset successful`, and the re-seed counts match the seed check exactly. The seed's refusal hint now points at DEMO.md "Reset" instead of `db:setup`. All four closure deliverables exist: DEMO.md, the brief, posts 195 and 196, the cost review (D-195).
+
+**Gate (closure-3):** typecheck clean; lint 0 errors, 1 template warning; `foundation:drift` clean. The change is one string in a script plus docs.
+
+**Open:** none. Posting 195 and 196 is Shane's.
+
+---
+
 ## ▶ 2026-12-07: cost review done (D-195) on `closure-2`. All four closure deliverables exist. Next: PR merges; then the DEMO.md "Reset" decision.
 
 **Done:** cost review: 0 billable resources (no Vercel project, no Neon project, no scheduled workflow, public repo, no keys). Recorded in `DECISIONS.md` and `CLOSEOUT.md`. `closure-2` PR opened.
