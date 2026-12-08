@@ -1,5 +1,17 @@
 # NEXT
 
+## ▶ 2026-12-08: the open must-fix is closed (D-199) on `fix/five-lens-must-fix-2026-12-07` (PR #16). Next item: the sibling check.
+
+**Done:** Shane picked "remove all four". `FOUNDATION_SPEC.md`, `OLD_DO_NOT_USE_FOUNDATION_SPEC.drizzle-draft.md`, the root `IMPLEMENTATION_PLAN.md` and `docs/v1.6.0-ADDENDUM.md` are removed (1,638 lines); the README pointer is updated. A sweep of the remaining tracked files found no home-directory paths or hosting ids, only provenance names (CHANGELOG, BACKLOG, v1.6.0-KICKOFF, code comments). History is kept (Shane's pick).
+
+**Gate (local):** `foundation:drift: clean against v1.7.0 (modules removed: billing)`; no links point at the removed files. Docs and deletions only.
+
+**Next item (Shane's pick, own session, Opus):** check that the weaknesses the removed audits describe are closed in the sibling projects. Sources, still readable at `main` before #16 merges, or at `14cabaa` after: `docs/audits/AUDIT-2026-11-17.md` (template findings A-01 to A-14, A-01 high: webhook SSRF filter misses IPv6-mapped private IPv4) and the per-project files in `audit/*.md`. For each finding: the fixing release or commit in saas-foundation, and whether each clone took it. Record the result outside this public repo (the template's or the owner's notes), not here.
+
+**Still open (unchanged):** PRDs B to H await go/no-go; the review's decisions 2 to 5; PR #14 (the review) is a draft.
+
+---
+
 ## ▶ 2026-12-07: five-lens must-fixes built (D-197, D-198) on `fix/five-lens-must-fix-2026-12-07`, one of them only in part; seven PRDs await Shane. Unattended cloud run. Not deployed.
 
 **Built (the review's three must-fix items):** `audit/`, `CLONES.md` and `docs/audits/` removed from `main` (53 files; history not rewritten). README confirm-link note, three `CLOSEOUT.md` lines and the PRD's status line corrected, each with a dated note; `BUILD-LOG-DRAFT.md` has a note only. README counts were already current after #13 and are unchanged. PRD: `docs/optbook/prds/PRD-five-lens-must-fix-2026-12-07.md`. Docs and deletions only: nothing under `src/`, `tests/`, `prisma/`, `fixtures/` or `scripts/` changed.
