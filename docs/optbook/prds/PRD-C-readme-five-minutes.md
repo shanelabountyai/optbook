@@ -1,6 +1,6 @@
 # PRD C: a README a visitor can use in five minutes
 
-Status: **awaiting Shane's go. Not built.** Needs the review's decisions 4 and 5 first. Nothing is deployed; synthetic data only; every send is a mock; not legal advice.
+Status: **approved (D-200, 2026-12-08). Not built.** Nothing is deployed; synthetic data only; every send is a mock; not legal advice.
 
 Source: `docs/reviews/FIVE-LENS-2026-12-07.md` on branch `review/five-lens-2026-12-07` (pull request #14, commit `72e20c6`), which read `main` at `1186d48`. Line numbers under `src/`, `tests/` and `e2e/` are the review's; `git diff 1186d48..66978e5 --stat -- src tests` is empty, and under `e2e/` the only change is one added file (`e2e/brief-shots.spec.ts`), so they still hold on `main`. Items marked "re-read" were read again in the run that wrote this PRD (2026-12-07); the rest rest on the review. Items 7, 8 and 19.
 

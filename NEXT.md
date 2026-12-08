@@ -1,5 +1,15 @@
 # NEXT
 
+## ▶ 2026-12-08: PRDs B to H approved and decisions 2 to 5 answered (D-200). Next item: build PRD D (import and ledger rules), on Opus.
+
+**Decided:** every PRD from B to H gets a go. Decision 2 (a): an import that confirms a pending opt-in is held. Decision 3 (a): `region` and the source label are restricted to closed values. Decision 4 (a): the README template half is cut to a "Built on" section. Decision 5: MIT. Decision 6 (S-07) is still open.
+
+**Build order:** D, then E, then H (correctness, Opus), then B, then C, F and G (copy and UI, Sonnet will do). One PRD per branch and per pull request. In D, item 14 (`Object.hasOwn`) has no dependency and goes first. Items 4 and 5 each need a `D-` row before their golden case.
+
+**Still open:** PR #14 (the review) is a draft; close it or merge it once its PRDs are built.
+
+---
+
 ## ▶ 2026-12-08: the sibling check is done. Its result is kept outside this public repo, in the owner's notes, as the previous item asked. Next item: Shane's go/no-go on PRDs B to H.
 
 **Done:** For each finding in the removed audits, the fixing release and whether each sibling took it. Template findings: closed in every clone that carries the affected modules, and in the deployed ones' production builds. Scorecard cells: the fix PRs merged; the cells left open each wait on an owner decision. Nothing in this repo changed apart from this file.
