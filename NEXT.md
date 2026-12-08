@@ -1,5 +1,15 @@
 # NEXT
 
+## ▶ 2026-12-07: cost review done (D-195) on `closure-2`. All four closure deliverables exist. Next: PR merges; then the DEMO.md "Reset" decision.
+
+**Done:** cost review: 0 billable resources (no Vercel project, no Neon project, no scheduled workflow, public repo, no keys). Recorded in `DECISIONS.md` and `CLOSEOUT.md`. `closure-2` PR opened.
+
+**Gate:** not run; docs only, no code changed.
+
+**Open:** DEMO.md "Reset" (`prisma migrate reset` on the local `optbook` database) never run; needs Shane's yes. Seed refusal message names `db:setup`, which does not reset (from the #11 review).
+
+---
+
 ## ▶ 2026-12-07: LinkedIn posts written into the Ledger (D-194) on `closure-2`. Next: cost review.
 
 **Done:** posts 195 (MarTech, confirm link, D-147/D-151) and 196 (AI, `{next}`/`{caps}` found by walking the demo, D-187) in the Ledger https://claude.ai/artifact/Ai5xKScgT2sWtqXRQ1ZA8i, queued last after 194 (Impact). Recorded in `CLOSEOUT.md`.

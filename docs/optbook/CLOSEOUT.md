@@ -34,6 +34,10 @@ The README's "What was checked" table lists every count a command printed, with 
 
 Posts 195 (MarTech, confirm links) and 196 (AI, placeholders found by walking the demo) in the Lab Intelligence Ledger, https://claude.ai/artifact/Ai5xKScgT2sWtqXRQ1ZA8i (D-194). Not posted; posting is Shane's.
 
+## Cost review
+
+Nothing bills (D-195): no Vercel project, no Neon project, local Postgres only, no scheduled workflow, public repo, no LLM or provider key. The `vercel.json` cron is inert because nothing is deployed. Baseline: 0 billable resources.
+
 ## Still the owner's
 
 - The Phase 3 defaults D-109 to D-121 and the review notes in D-131, in particular whether a confirm link may confirm an opt-in made after it was issued **[legal review]** (PR #9 proposes an answer, D-147).
