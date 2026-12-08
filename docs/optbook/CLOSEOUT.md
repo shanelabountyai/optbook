@@ -43,7 +43,7 @@ Nothing bills (D-195): no Vercel project, no Neon project, local Postgres only, 
 
 ## Still the owner's
 
-- The Phase 3 defaults D-109 to D-121 and the review notes in D-131, in particular the confirm-link rule **[legal review]**: the owner decided a confirm link may not confirm an opt-in made or recorded after it was issued (D-147, D-151), and `main` does that since PR #9; whether that is the right rule is still a question for a qualified person (corrected 2026-12-07).
+- The Phase 3 defaults D-109 to D-121 and the review notes in D-131, in particular the confirm-link rule **[legal review]**: the owner decided a confirm link may not confirm an opt-in made after it was issued (D-147), a session judgment call extended that to one recorded after it (D-151), and `main` does both since PR #9; whether that is the right rule is still a question for a qualified person (corrected 2026-12-07).
 - The two Phase 4 defaults (D-164 demo size, D-165 demo time) and the reading in D-167 (`NO_RULE_SET_IN_FORCE` shown at a second fixed time, because no shipped rule set can give it at the demo time).
 - Row-level security: the `ci (enforce)` leg passes since PR #9 merged (D-156; `984 passed | 1 skipped` on #12). It shows the suite works under the policies, not that the policies are complete.
 - Every sentence in `src/lib/optbook/words.ts` is first-draft copy (D-099).

@@ -40,7 +40,7 @@ Anyone who opens the public repository, and the owners of the other projects tho
 3. **Stale statements:** correct `README.md:61`; in `CLOSEOUT.md` add a dated note and correct the design line, the Phase 4 row (and add a row for the design pull request) and the confirm-link line; in `PRD.md` say nothing was built *at that date* and add a dated note; in `BUILD-LOG-DRAFT.md` add a dated note that names the two stale statements and leave the draft's sentences alone, because the wording is Shane's.
 4. `DECISIONS.md` row D-196.
 
-**Out of scope.** Rewriting history. Whether the things those files describe about other projects have been dealt with (the review recommends treating them as disclosed; that is Shane's, outside this repository). The same three paths in the template or in other clones. Other mentions of the removed paths by name in template documents (`IMPLEMENTATION_PLAN.md`, `CHANGELOG.md`, `docs/v1.6.0-KICKOFF.md`, a comment in `tests/integration/low-2026-09-28.test.ts`, a checklist line in `scripts/new-project.ts`): they are names in prose, not links, and cleaning the template's documents is PRD C. Any file under `src/`, `tests/`, `prisma/`, `fixtures/` or `scripts/`.
+**Out of scope.** Rewriting history. Whether the things those files describe about other projects have been dealt with (the review recommends treating them as disclosed; that is Shane's, outside this repository). The same three paths in the template or in other clones. Mentions of the removed paths by name that are only names in prose, with no link and no import (`CHANGELOG.md`, `docs/v1.6.0-KICKOFF.md`, `docs/optbook/PHASE-0-PLAN.md`, D-001, older `NEXT.md` sections, a comment in `tests/integration/low-2026-09-28.test.ts`, a checklist line in `scripts/new-project.ts`). **And the template's own planning documents, which is a gap: see section 7.** Any file under `src/`, `tests/`, `prisma/`, `fixtures/` or `scripts/`.
 
 ## 5. Acceptance criteria
 
@@ -54,3 +54,20 @@ Anyone who opens the public repository, and the owners of the other projects tho
 ## 6. Dependencies, size, open questions
 
 Size S (estimate). Open, for Shane: **the history decision** (leave the files in history, or rewrite it himself), and whether the template and the other clones need the same removal.
+
+## 7. Found by the independent review of this change, and not fixed here
+
+The review of this pull request (D-197) found that removing the three paths does not finish the job. Four of the template's own documents, which also came with the tree copy, describe other projects in the same way the removed files did, some of it in the same sentences that name `audit/`:
+
+| File | Lines naming other projects (a `grep` count made in this run) |
+|---|---|
+| `FOUNDATION_SPEC.md` | 31 |
+| `OLD_DO_NOT_USE_FOUNDATION_SPEC.drizzle-draft.md` | 22 |
+| `IMPLEMENTATION_PLAN.md` (the root one, the template's; not `docs/optbook/IMPLEMENTATION_PLAN.md`) | 13 |
+| `docs/v1.6.0-ADDENDUM.md` | 13 (counted, not read line by line) |
+
+What they say is not repeated here. So problem statement 1 is **only partly met** by this pull request.
+
+Why it is not fixed here: Shane's go covered the three named paths. These four are the template's specification and plan; removing or redacting them is a bigger call (about 80 lines, or four whole documents the README's template half points to), it overlaps the review's decision 4 and PRD C, and a partial redaction by an unattended run would look complete without being so. None of the four is template-owned in the `foundation:drift` sense (`OWNED` does not list them), so nothing technical stops their removal.
+
+**Options for Shane:** (a) remove the four documents from this clone in a follow-up pull request (recommended: they are the template's, not optbook's, and the template keeps its own copies); (b) redact the lines; (c) leave them. Whichever he picks, the history question in section 6 covers these files too.

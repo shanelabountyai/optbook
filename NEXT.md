@@ -1,6 +1,6 @@
 # NEXT
 
-## ▶ 2026-12-07: five-lens must-fixes done (D-196) on `fix/five-lens-must-fix-2026-12-07`; seven PRDs await Shane. Unattended cloud run. Not deployed.
+## ▶ 2026-12-07: five-lens must-fixes built (D-196, D-197) on `fix/five-lens-must-fix-2026-12-07`, one of them only in part; seven PRDs await Shane. Unattended cloud run. Not deployed.
 
 **Built (the review's three must-fix items):** `audit/`, `CLONES.md` and `docs/audits/` removed from `main` (53 files; history not rewritten). README confirm-link note, three `CLOSEOUT.md` lines and the PRD's status line corrected, each with a dated note; `BUILD-LOG-DRAFT.md` has a note only. README counts were already current after #13 and are unchanged. PRD: `docs/optbook/prds/PRD-five-lens-must-fix-2026-12-07.md`. Docs and deletions only: nothing under `src/`, `tests/`, `prisma/`, `fixtures/` or `scripts/` changed.
 
@@ -13,9 +13,11 @@
 - `npm run fixtures:check`: both SHA-256 lines, then `clean`
 - `npm run mocks:lint`: `mocks:lint: 64 files, 0 problem(s)`
 - `npm run lint`: `✖ 1 problem (0 errors, 1 warning)` (`src/app/org-hooks.ts 8:39`, unused `orgId`; not from this change)
-- `npm run typecheck`: **could not run meaningfully**: exit 2, 295 `error TS` lines, 29 naming the missing `@/generated/prisma` client; the same count the review recorded on `main`.
+- `npm run typecheck`: **could not run meaningfully**: it exits non-zero with 295 `error TS` lines, 29 naming the missing `@/generated/prisma` client; the same count the review recorded on `main`.
 - `npm run foundation:drift`: **could not run**: `fatal: bad revision 'v1.7.0'` (the template tag is not in this clone or on `origin`). In its place: `git diff --stat origin/main` over `src/core`, `src/modules`, `prisma`, `tests/invariants`, `scripts` and `src/app` prints nothing.
 - `npm test`, `npm run build`, `npm run test:e2e`: not run (no Prisma client, no Postgres). CI decides.
+
+**Independent review (D-197): one must-fix, not fixed, yours.** Four template documents (`FOUNDATION_SPEC.md`, `OLD_DO_NOT_USE_FOUNDATION_SPEC.drizzle-draft.md`, root `IMPLEMENTATION_PLAN.md`, `docs/v1.6.0-ADDENDUM.md`) describe other projects the way the removed paths did. Your go named three paths, so they are listed in the PRD's section 7 with options, not removed. Its should-fix items are fixed. Because a must-fix is open, merge-if-green (D-078) does not apply to this pull request.
 
 **PRDs awaiting Shane's go (written, not built), in `docs/optbook/prds/`:** B remainder (demo counts, "never" wording), C (README in five minutes; needs decisions 4 and 5), D (import and ledger rules; needs decisions 2 and 3), E (erasure completeness), F (public flow), G (admin clarity), H (test and tooling coverage; three items are suspected, not confirmed).
 
@@ -25,6 +27,7 @@
 
 **You:**
 
+- You: **decide about the four template documents** (PRD section 7: remove them from this clone, redact, or leave), then merge this pull request yourself or ask for the follow-up.
 - You: **decide about history.** The removed files are still in earlier commits of this public repository. Leaving them or rewriting history is yours; a run will not force-push.
 - You: check whether the template and the other clones carry the same three paths.
 - You: say go or no for PRDs B to H, and answer the review's decisions 2 to 5 (they gate C and D).
