@@ -1,6 +1,9 @@
 # PRD: optbook — Consent & Preference Center
 
-Status: draft for owner review, written 2026-11-26 by an unattended run. Nothing is built yet.
+Status: draft for owner review, written 2026-11-26 by an unattended run. At that date nothing was built.
+
+> **Note added 2026-12-07 (D-197).** Phases 0 to 4, sign-up (3b) and the design pass have since been built and merged to `main` (pull requests #1 to #13). This document is still the specification; `DECISIONS.md` outranks it where they differ, and the README says what was and was not checked. Not deployed, synthetic data only, every send a mock, not legal advice.
+
 Companion documents: `DECISIONS.md` (authoritative; outranks this PRD where they differ), `IMPLEMENTATION_PLAN.md`, `PHASE-0-PLAN.md`, `PHASE-1-PLAN.md`, `GOLDEN-DECISIONS.md`, `../../fixtures/README.md`.
 
 ## Scope honesty (read first; copy this block into README.md verbatim in Phase 0)

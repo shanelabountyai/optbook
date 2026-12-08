@@ -58,7 +58,7 @@ Each line is a count a command in this repository printed, with the command and 
 - **Row-level security: the suite passes with it enforced, nothing more** (D-142, D-156). The `ci (enforce)` leg runs every test under a database role with no bypass and passed on #12 (`984 passed | 1 skipped`). That shows the code works under the policies; it does not show the policies keep every org's rows apart in every case.
 - **Not timing, load or response time**; public neutral responses are not timing-equalised (D-092).
 - **No full accessibility audit** and no assistive technology (D-113, D-132).
-- **Review notes kept, not changed** (D-131): a confirm link still in its lifetime confirms whichever opt-in for its pair is pending, including one that began after it was issued **[legal review]**; per-IP limits trust `x-forwarded-for`; the checker has no cap for a whole org.
+- **Review notes** (D-131). One was changed: a confirm link confirms only a pending opt-in that occurred and was recorded at or before the link was issued; a later one gets the neutral answer and nothing is appended (D-147, D-151; `confirmOptIn` in `src/lib/optbook/public.ts`) **[legal review]**. Three are kept as limits: the words on `/u/[token]?done=…` come from the query string; per-IP limits trust `x-forwarded-for`; the checker has no cap for a whole org.
 
 **Sign-up is simulated end to end.** The public sign-up form at `/j/<org>` stores a pending row; no message is delivered, and the confirm link is shown once to an admin on the org's Sign-ups page, who passes it on. So the "proof of control" behind a sign-up, and behind lifting an erased address's tombstone, is simulated: an admin who signs up an erased address can confirm it themselves (D-155). **[legal review]**
 
@@ -70,7 +70,7 @@ A Next.js 16 + Prisma 7 + Postgres template with the parts every multi-tenant ap
 orgs and roles, one authorization path, an append-only audit log, share links, cron, and optional billing (Stripe) and
 notifications (SMS). Its safety rules are executable: `tests/invariants/` holds INV-01 to INV-28, and CI fails if one breaks.
 
-Design and decisions: `FOUNDATION_SPEC.md`. Milestones and the sync model: `IMPLEMENTATION_PLAN.md`. Releases: `CHANGELOG.md`. Clones: `CLONES.md`.
+Releases: `CHANGELOG.md`. The template's design spec and plan stay in the saas-foundation repository; this clone does not carry them (D-199).
 
 ## Quickstart (about 10 minutes)
 
