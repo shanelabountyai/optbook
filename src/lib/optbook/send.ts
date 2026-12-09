@@ -12,7 +12,7 @@ import { sendEmail } from './adapters/mock-email';
 import { sendSms } from './adapters/mock-sms';
 import { longestWindowSeconds, OPTBOOK } from './config';
 import { createContactTx } from './contacts';
-import { appendDraftsTx, asValue, contactExists, loadEvents, Refusal, type Ctx, type Fail } from './ledger';
+import { appendDraftsTx, asValue, contactExists, loadEvents, Refusal, timeOf, type Ctx, type Fail, type When } from './ledger';
 import { lockContacts } from './lock';
 import { proofToRow, sendFromRow } from './repo';
 import { tombstoneMatch } from './tombstones';
@@ -37,7 +37,7 @@ export async function recentSends(tx: Tx, orgId: string, contactId: string, at: 
 export async function sendMessage(
   ctx: Ctx,
   msg: { contactId: string; channel: string; purpose: string; confirms?: string; messageId?: string | null },
-  at: string,
+  when: When,
 ): Promise<SendResult | Fail<SendError>> {
   // D-154: `confirms` is in the message only when given, so every other message fingerprints as before.
   const message: Message = msg.confirms === undefined ? { channel: msg.channel, purpose: msg.purpose } : { channel: msg.channel, purpose: msg.purpose, confirms: msg.confirms };
@@ -47,6 +47,7 @@ export async function sendMessage(
     withOrg(ctx, async (tx) => {
       const { orgId } = ctx;
       await lockContacts(tx, orgId, [msg.contactId]);
+      const at = timeOf(when); // after the lock (D-207): an opt-out that committed while this waited is known at `at`
       if (!(await contactExists(tx, orgId, msg.contactId))) throw new Refusal('UNKNOWN_CONTACT');
       const identifier = await tx.contactIdentifier.count({ where: { orgId, contactId: msg.contactId, channel: msg.channel } });
       if (!identifier) throw new Refusal('NO_IDENTIFIER');
@@ -85,6 +86,8 @@ export async function inboundStop(ctx: Ctx, rawNumber: string, at: string): Prom
   return asValue<StopResult, 'BAD_IDENTIFIER' | 'ERASED_IDENTIFIER'>(() =>
     withOrg(ctx, async (tx) => {
       const { orgId } = ctx;
+      // the number's own lock first (D-207): a second STOP for a number not on file waits, then finds the first's contact
+      await lockContacts(tx, orgId, [`sms:${n.value}`]);
       let created = false;
       let contactId = (await tx.contactIdentifier.findFirst({ where: { orgId, channel: 'sms', value: n.value }, select: { contactId: true } }))?.contactId;
       if (!contactId) {

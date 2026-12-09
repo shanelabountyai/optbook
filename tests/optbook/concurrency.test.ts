@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { decide } from '@/lib/consent/decide';
 import { OPTBOOK } from '@/lib/optbook/config';
-import { sendMessage } from '@/lib/optbook/send';
+import { inboundStop, sendMessage } from '@/lib/optbook/send';
 import { loadGolden } from '../consent/helpers/golden';
 import { resetAuthTables } from '../helpers/auth';
 import { db, insertEvents, newOrg, rawConnection, rawContact, waitingAdvisoryLocks } from './helpers/db';
@@ -52,6 +52,69 @@ describe('2.7 concurrency on the contact lock', () => {
       expect(r.decision.reasons.map((x) => x.code)).toEqual(['FREQUENCY_CAP']);
       const stored = await db.decisionRecord.findUniqueOrThrow({ where: { id: r.decisionId } });
       expect(stored.outcome).toBe('deny');
+    } finally {
+      await a.query('ROLLBACK').catch(() => {});
+      await a.end();
+    }
+  });
+});
+
+// PRD H item 15 (D-207): an opt-out that commits while a send waits on the contact lock, recorded one minute after
+// the send's caller read the clock. The send's decision time is read after the lock, so the opt-out is known.
+describe('PRD H 15: the send decides at a time read after the contact lock', () => {
+  it('an opt-out committed while B waits denies B', { timeout: 30_000 }, async () => {
+    const { orgId, ctx } = await newOrg();
+    const contactId = await rawContact(orgId, [{ channel: 'email', value: 'late.optout@example.com' }]);
+    await insertEvents(orgId, contactId, we01.input.events);
+    const optOut = { ...we01.input.events[2]!, event_id: 'H15-e5', type: 'OPT_OUT' as const, occurred_at: '2026-11-20T15:01:00Z', recorded_at: '2026-11-20T15:01:00Z', method: 'form' as const, evidence_ref: null };
+    const a = await rawConnection();
+    try {
+      await a.query('BEGIN');
+      await a.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`optbook:${orgId}:${contactId}`]);
+      // B's caller read the clock at AT; the clock B reads under the lock says two minutes later
+      let committed = false;
+      let readAfterCommit: boolean | null = null;
+      const clock = () => ((readAfterCommit = committed), '2026-11-20T15:02:00Z');
+      const b = sendMessage(ctx, { contactId, channel: 'email', purpose: 'newsletter' }, clock);
+      let waiting = 0;
+      for (let i = 0; i < 100 && waiting === 0; i += 1) {
+        waiting = await waitingAdvisoryLocks();
+        if (!waiting) await new Promise((r) => setTimeout(r, 20));
+      }
+      expect(waiting).toBeGreaterThan(0);
+      await insertEvents(orgId, contactId, [optOut]); // committed before A releases the lock B waits on
+      await a.query('COMMIT');
+      committed = true;
+      const r = await b;
+      if (!r.ok) throw new Error(r.error);
+      expect(readAfterCommit).toBe(true);
+      expect(r.decision.outcome).toBe('deny');
+      expect(r.sendLogId).toBeNull();
+    } finally {
+      await a.query('ROLLBACK').catch(() => {});
+      await a.end();
+    }
+  });
+});
+
+// PRD H item 24 (D-207): two inbound STOPs for one number not on file. A holds the number's lock and has inserted
+// the contact and identifier, uncommitted, as a first inboundStop would. B must wait, then find A's contact.
+describe('PRD H 24: two inbound STOPs for one unknown number', () => {
+  it('the second waits for the first and appends to its contact; no raw unique-index error', { timeout: 30_000 }, async () => {
+    const { orgId, ctx } = await newOrg();
+    const number = '+15550100888';
+    const a = await rawConnection();
+    try {
+      await a.query('BEGIN');
+      await a.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`optbook:${orgId}:sms:${number}`]);
+      const { rows } = await a.query(`INSERT INTO "Contact" (id, "orgId") VALUES (gen_random_uuid(), $1::uuid) RETURNING id`, [orgId]);
+      const first = rows[0].id as string;
+      await a.query(`INSERT INTO "ContactIdentifier" (id, "orgId", "contactId", channel, value) VALUES (gen_random_uuid(), $1::uuid, $2::uuid, 'sms', $3)`, [orgId, first, number]);
+      const b = inboundStop(ctx, number, AT);
+      await new Promise((r) => setTimeout(r, 300)); // let B reach its lookup before A commits
+      await a.query('COMMIT');
+      const r = await b;
+      expect(r).toMatchObject({ ok: true, contactId: first, created: false, appended: 1 });
     } finally {
       await a.query('ROLLBACK').catch(() => {});
       await a.end();

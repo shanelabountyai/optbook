@@ -13,7 +13,7 @@ import { issueToken, lifetimeFor } from '@/lib/consent/tokens';
 import { toEpoch } from '@/lib/consent/time';
 import { OPTBOOK } from './config';
 import { orgKey } from './keys';
-import { contactExists, loadEvents, orgAudit, type Ctx, type Fail } from './ledger';
+import { contactExists, loadEvents, orgAudit, timeOf, type Ctx, type Fail, type When } from './ledger';
 import { sendMessage, type SendError } from './send';
 
 export type LinkError = 'UNKNOWN_CONTACT' | 'UNKNOWN_CHANNEL' | 'NO_IDENTIFIER' | 'UNKNOWN_PURPOSE' | 'PURPOSE_NOT_CONSENTABLE' | 'PURPOSE_REQUIRED';
@@ -82,8 +82,9 @@ export async function requestConfirmation(
   ctx: Ctx,
   args: { contactId: string; channel: string; purpose: string },
   userId: string,
-  at: string,
+  when: When,
 ): Promise<ConfirmationResult | Fail<LinkError | SendError | 'NOT_PENDING'>> {
+  const at = timeOf(when); // the pending check and the link; the send reads `when` again under its lock (D-207)
   if (!OPTBOOK.config.catalog.channels.includes(args.channel)) return { ok: false, error: 'UNKNOWN_CHANNEL' };
   const bad = purposeError(args.purpose, 'confirm');
   if (bad) return { ok: false, error: bad };
@@ -103,7 +104,7 @@ export async function requestConfirmation(
   const messageId = randomUUID();
   // D-145: the send names the pair it confirms, so a rule set's confirmation_exempt_from can apply; it is stored in
   // the decision's inputs and re-derived by proof (D-154).
-  const sent = await sendMessage(ctx, { contactId: args.contactId, channel: args.channel, purpose: 'transactional', confirms: args.purpose, messageId }, at);
+  const sent = await sendMessage(ctx, { contactId: args.contactId, channel: args.channel, purpose: 'transactional', confirms: args.purpose, messageId }, when);
   if (!sent.ok) return sent;
   await orgAudit({ orgId, userId }, 'optbook.send.mock', { targetType: 'contact', targetId: args.contactId, data: { channel: args.channel, purpose: 'transactional', outcome: sent.decision.outcome, decisionId: sent.decisionId } });
   if (sent.decision.outcome !== 'allow') return { ok: true, decisionId: sent.decisionId, decision: sent.decision, url: null };
@@ -113,8 +114,8 @@ export async function requestConfirmation(
 }
 
 /** An admin's mock send of any purpose, transactional included (PRD §5b.5, D-101). A row, never a message. */
-export async function adminSend(ctx: Ctx, args: { contactId: string; channel: string; purpose: string }, userId: string, at: string) {
-  const sent = await sendMessage(ctx, { contactId: args.contactId, channel: args.channel, purpose: args.purpose, messageId: randomUUID() }, at);
+export async function adminSend(ctx: Ctx, args: { contactId: string; channel: string; purpose: string }, userId: string, when: When) {
+  const sent = await sendMessage(ctx, { contactId: args.contactId, channel: args.channel, purpose: args.purpose, messageId: randomUUID() }, when);
   if (sent.ok) {
     await orgAudit({ orgId: ctx.orgId, userId }, 'optbook.send.mock', { targetType: 'contact', targetId: args.contactId, data: { channel: args.channel, purpose: args.purpose, outcome: sent.decision.outcome, decisionId: sent.decisionId } });
   }
