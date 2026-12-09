@@ -99,7 +99,7 @@ Private window: `/demo` → `member@acme.demo.test` → **Erasure queue**. No Re
 Run these (no browser; all passed on 2026-12-07):
 
 ```bash
-npm run consent:eval   # ends: 108/108 OK, after "oracle: 2000/2000 agree"
+npm run consent:eval   # ends: 109/109 OK, after "oracle: 2000/2000 agree"
 npm run test:consent   # Tests 226 passed (226)
 npm run consent:lint   # 12 files, 0 problem(s): the engine imports no clock, network or database
 npm run fixtures:check # golden values unchanged
