@@ -53,7 +53,7 @@ describe('preferences: rules', () => {
       const sub = randomSubmission(r);
       const d = diffPreferences({ state: s, ruleSet: strict(), catalog: CONFIG.catalog, identifierChannels: ['email', 'sms'], submission: sub, token: token(r.pick(['email', 'sms'])), at: AT });
       if (!d.ok) throw new Error(d.error);
-      for (const [i, x] of d.drafts.entries()) expect(validateEvent({ ...x, event_id: `d${i}` }, CONFIG.catalog).ok).toBe(true);
+      for (const [i, x] of d.drafts.entries()) expect(validateEvent({ ...x, event_id: `d${i}` }, CONFIG.catalog, CONFIG.region_map).ok).toBe(true);
       if (d.drafts.some((x) => x.type === 'GLOBAL_UNSUBSCRIBE')) expect(d.drafts.some((x) => x.type === 'OPT_IN')).toBe(false);
     }
   });

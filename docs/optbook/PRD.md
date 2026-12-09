@@ -161,6 +161,7 @@ Consequence worth stating plainly: a later opt-in by the person revives exactly 
 - AC-a2. For every worked example in §6, replaying the events in the listed order, in reverse, and in 20 seeded shuffles gives the same state.
 - AC-a3. No code path updates or deletes an event (Phase 2: enforced by a database trigger and a test that tries).
 - AC-a4. Validation refuses (`BAD_FIELD:<name>`) any event with a string field containing a match for `[^\s@]+@[^\s@]+\.[^\s@]+` or `\+[1-9][0-9]{7,14}` (L-2). Ids must therefore not contain `@` or a `+` followed by digits.
+- AC-a4b (D-202). `source` matches `^[a-z][a-z0-9_]{0,39}$` (`BAD_FIELD:source` otherwise), and a `FACT_SET` of `region` names a key of the region map (`BAD_FIELD:value` otherwise). An import mapping whose source label is not such a slug is refused with `BAD_SOURCE_LABEL` before any row is read.
 - AC-a5. The state shown anywhere in the product equals a fresh replay (Phase 2 and 3: a test compares them after every write path).
 
 ### 5b. Send-eligibility decision
@@ -581,5 +582,6 @@ Each phase is one branch and one pull request, never merged by the run that wrot
 
 - The 35 decision cases and the other tables in this PRD were written by one unattended run and checked against a throwaway implementation by the same run. Phase 1 is a second implementation by a different run. Agreement shows the two read the specification the same way. It does not show the specification is right, complete, or lawful.
 - The oracle comparison (AC-b6) compares two implementations written in the same session from the same text. It catches slips, not misunderstandings.
+- The identifier guard (AC-a4, AC-a4b) narrows what an event field can hold: two identifier patterns, a slug for `source`, a closed list for `region`. A slug can still spell a name (`ada_lovelace`), so the tests show the guard refuses the shapes listed, not that no field can ever hold a name (D-202).
 - No number in this document is a measurement. Caps, windows, lifetimes, retry delays and day counts are illustrative values chosen to make the examples readable.
 - Nothing here has been run against a real mail or SMS provider, and nothing will be.

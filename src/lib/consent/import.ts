@@ -4,7 +4,7 @@ import { fingerprint } from './canonical';
 import { identifierHash, normalizeIdentifier } from './identity';
 import { factValue, knownAt, occurredBy, pairStatus, pairView, replay } from './ledger';
 import { selectRuleSet } from './ruleset';
-import { isConsentable, type Config, type ConsentEvent, type EventDraft, type SuppressionKind } from './schema';
+import { isConsentable, SOURCE_SLUG, type Config, type ConsentEvent, type EventDraft, type SuppressionKind } from './schema';
 import { dateOnlyToTimestamp, isCivilDate, isTimestamp, toEpoch } from './time';
 
 // ---- CSV ----------------------------------------------------------------------------------------------------------
@@ -188,6 +188,7 @@ export function planImport(args: {
   import_time: string;
 }): { ok: true; plan: ImportPlan } | { ok: false; error: string; row: number } {
   const { mapping, config, import_time: now } = args;
+  if (!SOURCE_SLUG.test(mapping.source_label)) return { ok: false, error: 'BAD_SOURCE_LABEL', row: 0 };
   const csv = parseCsv(args.csv);
   if (!csv.ok) return csv;
   const col = (name: string) => csv.header.indexOf(name);

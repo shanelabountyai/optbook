@@ -60,6 +60,11 @@ describe('import: CSV reader (AC-e5)', () => {
     expect(parseCsv('a,b\n1,2,3\n')).toEqual({ ok: false, error: 'BAD_COLUMN_COUNT', row: 1 });
     expect(parseCsv('a,b\n"1,2\n')).toMatchObject({ ok: false, error: 'UNTERMINATED_QUOTE' });
   });
+  it('a source label that is not a slug is refused before any row is read (D-202)', () => {
+    const { args } = importSetup();
+    for (const bad of ['Ada Lovelace', 'CRM import', ''])
+      expect(planImport({ ...args, mapping: { ...args.mapping, source_label: bad } }), bad).toEqual({ ok: false, error: 'BAD_SOURCE_LABEL', row: 0 });
+  });
   it('dates are parsed only in the declared format', () => {
     const { args } = importSetup(`email,topic,status,date,confirmed\nq@example.com,newsletter,yes,03/04/2025,\nq@example.com,newsletter,yes,2025-03-04,\n`);
     const mdy = planImport({ ...args, mapping: { ...args.mapping, date_format: 'mdy' } as ImportMapping });

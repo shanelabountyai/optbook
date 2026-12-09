@@ -173,6 +173,8 @@ export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 /** L-2: an email address or an international phone number anywhere in a string field. */
 export const EMAIL_LIKE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 export const PHONE_LIKE = /\+[1-9][0-9]{7,14}/;
+/** D-202: an event's `source` (and an import's source label) is a short lowercase slug, never free text. */
+export const SOURCE_SLUG = /^[a-z][a-z0-9_]{0,39}$/;
 
 export function isConsentable(catalog: Catalog, purpose: string): boolean {
   return catalog.purposes[purpose]?.class === 'marketing';
@@ -200,7 +202,7 @@ function identifierField(e: Record<string, unknown>): string | null {
 }
 
 /** Validates one event against the per-type field table of PRD §4.4. Needs no ledger and no clock. */
-export function validateEvent(input: unknown, catalog: Catalog): Result<ConsentEvent, EventError> {
+export function validateEvent(input: unknown, catalog: Catalog, regionMap: RegionMap): Result<ConsentEvent, EventError> {
   const fail = (error: EventError) => ({ ok: false as const, error });
   if (!input || typeof input !== 'object' || Array.isArray(input)) return fail('BAD_FIELD:event');
   const e = input as Record<string, unknown>;
@@ -209,6 +211,7 @@ export function validateEvent(input: unknown, catalog: Catalog): Result<ConsentE
     if (!present(e[f])) return fail(`MISSING_FIELD:${f}`);
     if (typeof e[f] !== 'string' || e[f] === '') return fail(`BAD_FIELD:${f}`);
   }
+  if (!SOURCE_SLUG.test(e.source as string)) return fail('BAD_FIELD:source');
   if (present(e.contact_id) && typeof e.contact_id !== 'string') return fail('BAD_FIELD:contact_id');
   if (!present(e.type)) return fail('MISSING_FIELD:type');
   if (!EVENT_TYPES.includes(e.type as EventType)) return fail('BAD_FIELD:type');
@@ -280,7 +283,7 @@ export function validateEvent(input: unknown, catalog: Catalog): Result<ConsentE
       if (!present(e.fact)) return fail('MISSING_FIELD:fact');
       if (!FACTS.includes(e.fact as (typeof FACTS)[number])) return fail('BAD_FIELD:fact');
       if (!present(e.value)) return fail('MISSING_FIELD:value');
-      if (e.fact === 'region' && (typeof e.value !== 'string' || e.value === '')) return fail('BAD_FIELD:value');
+      if (e.fact === 'region' && (typeof e.value !== 'string' || !Object.hasOwn(regionMap.map, e.value))) return fail('BAD_FIELD:value');
       if (e.fact === 'utc_offset_minutes' && !(Number.isInteger(e.value) && (e.value as number) >= -720 && (e.value as number) <= 840)) {
         return fail('BAD_FIELD:value');
       }
