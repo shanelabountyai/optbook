@@ -1,12 +1,12 @@
 # NEXT
 
-## ▶ 2026-12-08: PRD D built on `feat/prd-d-import-ledger-rules` (D-201 to D-203). Waiting on Shane: look at golden case IM-19, then merge. Next item after that: PRD E (erasure completeness), on Opus.
+## ▶ 2026-12-08: PRD D built on `feat/prd-d-import-ledger-rules`, PR #20 (D-201 to D-204). Waiting on Shane: look at IM-19 and IM-20, then merge. Next item after that: PRD E (erasure completeness), on Opus.
 
-**Built:** item 14: `Object.hasOwn` in 3 catalog lookups. Item 5: `source` must be a slug and `region` a region-map key; `validateEvent` and `checkAppend` take the region map; `BAD_SOURCE_LABEL` before planning; region inputs are now selects. Item 4: an import row whose confirmation date would confirm a pending opt-in is `HOLD_REVIEW` with the new note `CONFIRMS_PENDING_OPT_IN`. New golden case IM-19 (its own one-row file, inline in `import.json`); property AC-e3 extended to pending pairs. PR #19 was merged under D-078 before the branch.
+**Built:** item 14: `Object.hasOwn` in 3 catalog lookups. Item 5: `source` must be a slug and `region` a region-map key (a slug can still spell a name; listed in PRD §10, D-202). Item 4: an import row whose confirmation date would confirm a pending opt-in is `HOLD_REVIEW` with the note `CONFIRMS_PENDING_OPT_IN` (golden IM-19). An independent review signed off IM-19 and found that rule 5b missed pending rows dated later in the same file. Shane picked "fix the code" (D-204): the plan is repeated until stable (golden IM-20).
 
-**Gate (local, 2026-12-08):** `consent:eval` `109/109 OK` (import 20/20), `oracle: 2000/2000 agree`; `test:consent` 231 passed; `npm test` `958 passed | 32 skipped (990)`; `consent:lint` 0 problems; `fixtures:check` clean; `mocks:lint` 0 problems; typecheck 0 errors; lint 0 errors, 1 template warning; `foundation:drift` clean. e2e not run locally (two contact pages changed an input to a select); CI decides.
+**Gate (local, 2026-12-08):** `consent:eval` `110/110 OK` (import 21/21), `oracle: 2000/2000 agree`; `test:consent` 233 passed; `npm test` `960 passed | 32 skipped (992)`; `consent:lint` 0 problems; `fixtures:check` clean; typecheck 0 errors; lint 0 errors, 1 template warning; `foundation:drift` clean (earlier in the session). e2e not run locally; CI decides.
 
-**Open, yours:** IM-19 is a new golden case you have not seen, so the PR is **not** merged under D-078 (D-203). Wording drafts in `plain-words.ts` (held row, new note) are yours to edit. PR #14 (the review) is still a draft.
+**Open, yours:** IM-19 and IM-20 are new golden cases, so PR #20 is not merged under D-078. The wording drafts in `plain-words.ts` are yours. PR #14 is still a draft.
 
 ---
 
