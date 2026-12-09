@@ -13,7 +13,7 @@ import { sendSms } from './adapters/mock-sms';
 import { longestWindowSeconds, OPTBOOK } from './config';
 import { createContactTx } from './contacts';
 import { appendDraftsTx, asValue, contactExists, loadEvents, Refusal, timeOf, type Ctx, type Fail, type When } from './ledger';
-import { lockContacts } from './lock';
+import { identifierLock, lockContacts } from './lock';
 import { proofToRow, sendFromRow } from './repo';
 import { tombstoneMatch } from './tombstones';
 
@@ -86,8 +86,8 @@ export async function inboundStop(ctx: Ctx, rawNumber: string, at: string): Prom
   return asValue<StopResult, 'BAD_IDENTIFIER' | 'ERASED_IDENTIFIER'>(() =>
     withOrg(ctx, async (tx) => {
       const { orgId } = ctx;
-      // the number's own lock first (D-207): a second STOP for a number not on file waits, then finds the first's contact
-      await lockContacts(tx, orgId, [`sms:${n.value}`]);
+      // the number's lock first, the one sign-ups take (D-207): a second STOP for a number not on file waits, then finds the first's contact
+      await lockContacts(tx, orgId, [identifierLock('sms', n.value)]);
       let created = false;
       let contactId = (await tx.contactIdentifier.findFirst({ where: { orgId, channel: 'sms', value: n.value }, select: { contactId: true } }))?.contactId;
       if (!contactId) {

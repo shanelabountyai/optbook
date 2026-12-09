@@ -7,3 +7,9 @@ export async function lockContacts(tx: Tx, orgId: string, contactIds: readonly s
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`optbook:${orgId}:${id}`}, 0))`;
   }
 }
+
+/**
+ * The advisory-lock key for one identifier, passed to `lockContacts`: serialises sign-ups, sign-up confirmations and
+ * inbound STOPs of the same address or number (D-207). Taken before any contact lock, never after one.
+ */
+export const identifierLock = (channel: string, value: string) => `id:${channel}:${value}`;

@@ -6,7 +6,9 @@
 
 **Gate (local, 2026-12-09):** `consent:eval` `110/110 OK`, `oracle: 2000/2000 agree`; `npm test` `963 passed | 32 skipped (995)` (after `npm ci` on the new lockfile); `consent:lint` 0 problems; `fixtures:check` clean; `mocks:lint` 0 problems; typecheck exit 0; lint 0 errors, 1 template warning; `foundation:drift` clean. `npx playwright test e2e/a11y.spec.ts` `2 passed`, 48 checks, `0 violations`. Full e2e not run locally; CI decides. `npm audit --omit=dev`: before `4 vulnerabilities (3 high, 1 critical)`, after `3 high severity vulnerabilities`.
 
-**Open, yours:** the effect advisory waits on Prisma (D-208 restore note). PR #14 is still a draft.
+**Independent review:** no must-fix. Should-fix taken: STOP shares the sign-up `identifierLock`; both new concurrency tests poll `pg_locks` instead of sleeping or racing a flag; JSDoc order; erasure regions `aria-labelledby` their captions; README vitest row 963/995. Recorded, not fixed: writers other than the send and public paths (admin, holds, imports, STOP) still stamp `recorded_at` before the contact lock, so a proof mismatch is possible in the reverse interleaving (D-207 known limit).
+
+**Open, yours:** whether to fix the D-207 known limit (pass `When` to the remaining writers) before PRD B. The effect advisory waits on Prisma (D-208 restore note). PR #14 is still a draft.
 
 ---
 

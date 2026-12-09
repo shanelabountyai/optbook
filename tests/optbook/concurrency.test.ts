@@ -72,9 +72,7 @@ describe('PRD H 15: the send decides at a time read after the contact lock', () 
       await a.query('BEGIN');
       await a.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`optbook:${orgId}:${contactId}`]);
       // B's caller read the clock at AT; the clock B reads under the lock says two minutes later
-      let committed = false;
-      let readAfterCommit: boolean | null = null;
-      const clock = () => ((readAfterCommit = committed), '2026-11-20T15:02:00Z');
+      const clock = () => '2026-11-20T15:02:00Z';
       const b = sendMessage(ctx, { contactId, channel: 'email', purpose: 'newsletter' }, clock);
       let waiting = 0;
       for (let i = 0; i < 100 && waiting === 0; i += 1) {
@@ -84,10 +82,8 @@ describe('PRD H 15: the send decides at a time read after the contact lock', () 
       expect(waiting).toBeGreaterThan(0);
       await insertEvents(orgId, contactId, [optOut]); // committed before A releases the lock B waits on
       await a.query('COMMIT');
-      committed = true;
       const r = await b;
       if (!r.ok) throw new Error(r.error);
-      expect(readAfterCommit).toBe(true);
       expect(r.decision.outcome).toBe('deny');
       expect(r.sendLogId).toBeNull();
     } finally {
@@ -106,12 +102,17 @@ describe('PRD H 24: two inbound STOPs for one unknown number', () => {
     const a = await rawConnection();
     try {
       await a.query('BEGIN');
-      await a.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`optbook:${orgId}:sms:${number}`]);
+      await a.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`optbook:${orgId}:id:sms:${number}`]);
       const { rows } = await a.query(`INSERT INTO "Contact" (id, "orgId") VALUES (gen_random_uuid(), $1::uuid) RETURNING id`, [orgId]);
       const first = rows[0].id as string;
       await a.query(`INSERT INTO "ContactIdentifier" (id, "orgId", "contactId", channel, value) VALUES (gen_random_uuid(), $1::uuid, $2::uuid, 'sms', $3)`, [orgId, first, number]);
       const b = inboundStop(ctx, number, AT);
-      await new Promise((r) => setTimeout(r, 300)); // let B reach its lookup before A commits
+      let waiting = 0; // B must be waiting on the number's lock, so it cannot have looked the number up yet
+      for (let i = 0; i < 100 && waiting === 0; i += 1) {
+        waiting = await waitingAdvisoryLocks();
+        if (!waiting) await new Promise((r) => setTimeout(r, 20));
+      }
+      expect(waiting).toBeGreaterThan(0);
       await a.query('COMMIT');
       const r = await b;
       expect(r).toMatchObject({ ok: true, contactId: first, created: false, appended: 1 });
