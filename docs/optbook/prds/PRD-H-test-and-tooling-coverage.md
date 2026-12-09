@@ -1,6 +1,6 @@
 # PRD H: test and tooling coverage
 
-Status: **approved (D-200, 2026-12-08). Built 2026-12-09 (D-207); item 17 waits on the owner (D-208).** Nothing is deployed; synthetic data only; every send is a mock; not legal advice.
+Status: **approved (D-200, 2026-12-08). Built 2026-12-09 (D-207, D-208).** Nothing is deployed; synthetic data only; every send is a mock; not legal advice.
 
 Source: `docs/reviews/FIVE-LENS-2026-12-07.md` on branch `review/five-lens-2026-12-07` (pull request #14, commit `72e20c6`), which read `main` at `1186d48`. Line numbers under `src/`, `tests/` and `e2e/` are the review's; `git diff 1186d48..66978e5 --stat -- src tests` is empty, and under `e2e/` the only change is one added file (`e2e/brief-shots.spec.ts`), so they still hold on `main`. Items marked "re-read" were read again in the run that wrote this PRD (2026-12-07); the rest rest on the review. Items 15, 16, 17, 23, 24 and 25. **Items 15, 24 and 25 are suspected, not confirmed:** nobody has reproduced them. The first step for each is to confirm it with a database.
 
