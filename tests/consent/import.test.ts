@@ -76,6 +76,19 @@ describe('import: CSV reader (AC-e5)', () => {
   });
 });
 
+describe('import: rule 5b does not depend on row order (AC-e2, D-204)', () => {
+  it('IM-20 reversed holds the same row', () => {
+    const lines = ['fay@example.com,newsletter,pending,2026-10-05,', 'fay@example.com,newsletter,subscribed,2026-10-02,2026-10-06'];
+    const outcomes = (rows: string[]) => {
+      const r = planImport(importSetup(`email,topic,status,date,confirmed\n${rows.join('\n')}\n`, []).args);
+      if (!r.ok) throw new Error(r.error);
+      return r.plan.rows.map((x) => `${x.cells[2]}:${x.outcome}:${x.notes.join('+')}`).sort();
+    };
+    expect(outcomes([...lines].reverse())).toEqual(outcomes(lines));
+    expect(outcomes(lines)).toContain('subscribed:HOLD_REVIEW:CONFIRMS_PENDING_OPT_IN');
+  });
+});
+
 describe('import: an import never turns a no into a yes (AC-e3)', () => {
   it('for generated ledgers and permissive-heavy files, no pair that is "no" before is "on" after', () => {
     const r = prng(SEED + 41);

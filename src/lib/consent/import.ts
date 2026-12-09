@@ -174,7 +174,18 @@ type Candidate = {
  * rejection, notes, and the event drafts a commit would append, plus the fingerprint of the ledger it was computed
  * against.
  */
-export function planImport(args: {
+export function planImport(args: PlanArgs): { ok: true; plan: ImportPlan } | { ok: false; error: string; row: number } {
+  // D-204: rule 5b against the whole file. Plan, hold every accepted row whose confirmation now finds its pair pending,
+  // plan again; the held set only grows, so this ends within one pass per row.
+  const held = new Set<number>();
+  for (;;) {
+    const r = planOnce(args, held);
+    if (!r.ok || r.late.length === 0) return r.ok ? { ok: true, plan: r.plan } : r;
+    for (const n of r.late) held.add(n);
+  }
+}
+
+type PlanArgs = {
   csv: string;
   mapping: ImportMapping;
   vocabulary: StatusVocabulary;
@@ -186,7 +197,9 @@ export function planImport(args: {
   config: Config;
   batch_id: string;
   import_time: string;
-}): { ok: true; plan: ImportPlan } | { ok: false; error: string; row: number } {
+};
+
+function planOnce(args: PlanArgs, held: ReadonlySet<number>): { ok: true; plan: ImportPlan; late: number[] } | { ok: false; error: string; row: number } {
   const { mapping, config, import_time: now } = args;
   if (!SOURCE_SLUG.test(mapping.source_label)) return { ok: false, error: 'BAD_SOURCE_LABEL', row: 0 };
   const csv = parseCsv(args.csv);
@@ -356,7 +369,7 @@ export function planImport(args: {
       // D-203: a file's confirmation date never confirms an opt-in already pending at that date; only the person can.
       if (c.confirm_at) {
         const sel = selectRuleSet(config, factValue(replay(events), 'region'), now);
-        if (sel.ok && pairStatus(replay(occurredBy(events, c.confirm_at)), sel.ruleSet, c.channel, purpose!) === 'pending') {
+        if (held.has(c.row) || (sel.ok && pairStatus(replay(occurredBy(events, c.confirm_at)), sel.ruleSet, c.channel, purpose!) === 'pending')) {
           done.push({ row: c.row, cells: c.cells, outcome: 'HOLD_REVIEW', notes: ['CONFIRMS_PENDING_OPT_IN'], contact, drafts: [], identifier_hash: c.hash, held_drafts: drafts });
           continue;
         }
@@ -389,10 +402,19 @@ export function planImport(args: {
     planned.notes = NOTE_ORDER.filter((n) => cand.notes.has(n));
   }
 
+  // D-204: the same 5b check against the final working ledger, which also holds rows dated after this one.
+  const late: number[] = [];
+  for (const { cand, ids } of accepted) {
+    if (cand.kind !== 'permissive' || !cand.confirm_at) continue;
+    const others = working.get(cand.hash)!.filter((e) => !ids.includes(e.event_id));
+    const sel = selectRuleSet(config, factValue(replay(working.get(cand.hash)!), 'region'), now);
+    if (sel.ok && pairStatus(replay(occurredBy(others, cand.confirm_at)), sel.ruleSet, cand.channel, cand.purpose!) === 'pending') late.push(cand.row);
+  }
+
   done.sort((a, b) => a.row - b.row);
   const summary = Object.fromEntries(IMPORT_OUTCOMES.map((o) => [o, done.filter((r) => r.outcome === o).length])) as Record<ImportOutcome, number>;
   const ledger = Object.keys(args.ledgers)
     .sort()
     .map((h) => ({ hash: h, contact_id: args.ledgers[h]!.contact_id, event_ids: args.ledgers[h]!.events.map((e) => e.event_id).sort() }));
-  return { ok: true, plan: { rows: done, summary, ledger_fingerprint: fingerprint({ ledger, tombstones: [...args.tombstones].sort() }) } };
+  return { ok: true, late, plan: { rows: done, summary, ledger_fingerprint: fingerprint({ ledger, tombstones: [...args.tombstones].sort() }) } };
 }
