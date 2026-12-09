@@ -8,8 +8,10 @@ import { db, seedOrg, token } from './helpers-optbook';
 // every optbook admin page: every form control has an accessible name, one h1 and one main landmark, Tab reaches the
 // interactive elements in document order and each shows a focus indicator, and no element relies on an inline colour.
 // It also prints each page's accessibility tree so the checklist in the pull request is read from rendered pages.
-// This is not a full audit.
+// PRD H item 16 (D-207): every page is checked twice, light at the desktop viewport and dark at 390x844 (a phone
+// width), and the after-action states and the import batch page are on the lists. This is not a full audit.
 test.beforeEach(() => db.query('DELETE FROM "RateLimit"'));
+test.describe.configure({ timeout: 240_000 }); // two passes over every page
 
 type Report = { unnamed: string[]; h1: number; main: number; inlineColour: number };
 
@@ -59,7 +61,22 @@ async function keyboard(page: Page) {
   return { total, reached, problems };
 }
 
-async function check(page: Page, path: string) {
+/** The two passes every page gets: light at the configured desktop viewport, then dark at a phone width. */
+const PASSES = [
+  { name: 'light desktop', scheme: 'light', viewport: null },
+  { name: 'dark 390x844', scheme: 'dark', viewport: { width: 390, height: 844 } },
+] as const;
+
+async function checkAll(page: Page, paths: readonly string[]) {
+  const desktop = page.viewportSize();
+  for (const pass of PASSES) {
+    await page.emulateMedia({ colorScheme: pass.scheme });
+    await page.setViewportSize(pass.viewport ?? desktop!);
+    for (const path of paths) await check(page, path, pass.name);
+  }
+}
+
+async function check(page: Page, path: string, pass: string) {
   const res = await page.goto(path);
   expect(res!.status(), path).toBeLessThan(500);
   await page.locator('details').evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true))); // axe skips closed panels
@@ -73,23 +90,26 @@ async function check(page: Page, path: string) {
   const k = await keyboard(page);
   expect(k.problems, path).toEqual([]);
   if (k.total > 0) expect(k.reached, `${path}: Tab reached`).toBeGreaterThan(0); // the neutral page has nothing to focus
-  console.log(`a11y ${path.replace(/v1\.[\w.-]+/g, '<token>').replace(/[0-9a-f-]{36}/g, '<id>')}: axe ${axe.passes.length} rules passed, 0 violations, controls named, h1 ${s.h1}, main ${s.main}, Tab reached ${k.reached} of ${k.total}\n${await page.locator('body').ariaSnapshot()}`);
+  console.log(`a11y [${pass}] ${path.replace(/v1\.[\w.-]+/g, '<token>').replace(/[0-9a-f-]{36}/g, '<id>')}: axe ${axe.passes.length} rules passed, 0 violations, controls named, h1 ${s.h1}, main ${s.main}, Tab reached ${k.reached} of ${k.total}\n${await page.locator('body').ariaSnapshot()}`);
 }
 
 test('public pages', async ({ page }) => {
   const a = await seedOrg('a11y');
   await page.setExtraHTTPHeaders({ 'x-forwarded-for': '203.0.113.60' });
-  for (const path of [
+  const paths = [
     `/p/${token(a.org, a.cid, 'preferences')}`,
     `/p/${token(a.org, a.cid, 'preferences', { expired: true })}`,
     `/u/${token(a.org, a.cid, 'unsubscribe', { pur: 'newsletter' })}`,
     `/u/${token(a.org, a.cid, 'unsubscribe', { pur: 'newsletter' })}?done=channel`,
+    `/u/${token(a.org, a.cid, 'unsubscribe', { pur: 'newsletter' })}?done=global`,
+    `/p/${token(a.org, a.cid, 'preferences')}?saved=1`,
+    `/p/${token(a.org, a.cid, 'preferences')}?error=NO_IDENTIFIER`,
     `/c/${token(a.org, a.cid, 'confirm', { ch: 'sms', pur: 'promotional' })}`,
+    `/c/${token(a.org, a.cid, 'confirm', { ch: 'sms', pur: 'promotional' })}?done=1`,
     `/p/v1.not-a-token.x`,
     `/j/${a.slug}`,
-  ]) {
-    await check(page, path);
-  }
+  ];
+  await checkAll(page, paths);
 });
 
 test('admin pages for a demo org', async ({ page }) => {
@@ -108,7 +128,8 @@ test('admin pages for a demo org', async ({ page }) => {
   await page.getByRole('button', { name: 'Mock send' }).click();
   await expect(page.getByRole('status').filter({ hasText: /stored|mock adapter/ })).toBeVisible();
   const decision = (await db.query('SELECT id FROM "DecisionRecord" WHERE "contactId" = $1', [cid])).rows[0] as { id: string };
-  for (const path of [
+  const batch = (await db.query('SELECT id FROM "ImportBatch" WHERE "orgId" = $1 ORDER BY id LIMIT 1', [org.id])).rows[0] as { id: string };
+  const paths = [
     base,
     `${base}/contacts`,
     `${base}/contacts/${cid}`,
@@ -117,11 +138,11 @@ test('admin pages for a demo org', async ({ page }) => {
     `${base}/check`,
     `${base}/check?channel=email&purpose=newsletter&at=2026-11-20T15%3A00%3A00Z`,
     `${base}/imports`,
+    `${base}/imports/${batch.id}`,
     `${base}/erasure`,
     `${base}/rules`,
     `${base}/reports`,
     `${base}/signups`,
-  ]) {
-    await check(page, path);
-  }
+  ];
+  await checkAll(page, paths);
 });
