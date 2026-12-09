@@ -137,7 +137,7 @@ The erasure worker, import-preview expiry and sign-up expiry normally run from `
 npm run sweeps:local
 ```
 
-It prints one JSON object, a key per job. It uses today's clock, so on the seeded demo it moves the erasure clocks the seed back-dated and the "Seed check" counts no longer hold: "Reset" before a demo. Run on 2026-12-09 against the test database only, not the demo database.
+It prints one JSON object, a key per job. It uses today's clock, so on the seeded demo it moves the erasure clocks the seed back-dated and the "Seed check" counts no longer hold: "Reset" before a demo. On 2026-12-09 the script was run once, as `npx dotenv -e .env.test -e .env.local -- tsx scripts/optbook-sweeps.ts` (the test database), exit 0. `npm run sweeps:local` itself, on the demo database, has not been run.
 
 ## Troubleshooting
 
