@@ -65,7 +65,7 @@ describe('2.10 preview: IM-01..IM-18 and the summary on stored rows (acceptance 
     const rows = await db.importRow.findMany({ where: { batchId: r.batchId }, orderBy: { rowNumber: 'asc' } });
     expect(rows).toHaveLength(19);
     let ok = 0;
-    for (const c of f.cases) {
+    for (const c of f.cases.filter((x: { input: { rows?: number[] } }) => x.input.rows)) { // IM-19 has its own file (D-203); the engine suite runs it
       const actual = {
         rows: (c.input.rows as number[]).map((n) => {
           const x = rows.find((y) => y.rowNumber === n)!;
