@@ -43,4 +43,10 @@ describe('validateEvent (PHASE-1-PLAN 1.5, AC-a1, AC-a4)', () => {
     expect(err({ ...optIn, actor: { kind: 'user', id: 'ops@example.com' } })).toBe('BAD_FIELD:actor');
     expect(err({ ...optIn, event_id: 'a@b.co' })).toBe('BAD_FIELD:event_id');
   });
+  it('an inherited key is not a catalog key (PRD D item 14)', () => {
+    for (const k of ['constructor', 'toString', '__proto__']) {
+      expect(err({ ...optIn, type: 'FREQUENCY_SET', purpose: null, choice: k }), k).toBe('BAD_FIELD:choice');
+      expect(err({ ...optIn, purpose: k }), k).toBe('UNKNOWN_PURPOSE');
+    }
+  });
 });

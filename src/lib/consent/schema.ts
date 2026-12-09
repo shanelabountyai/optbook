@@ -241,7 +241,7 @@ export function validateEvent(input: unknown, catalog: Catalog): Result<ConsentE
   if (purposeRule === 'null' && present(e.purpose)) return fail('BAD_FIELD:purpose');
   if (purposeRule === 'required' && !present(e.purpose)) return fail('MISSING_FIELD:purpose');
   if (present(e.purpose)) {
-    if (typeof e.purpose !== 'string' || !(e.purpose in catalog.purposes)) return fail('UNKNOWN_PURPOSE');
+    if (typeof e.purpose !== 'string' || !Object.hasOwn(catalog.purposes, e.purpose)) return fail('UNKNOWN_PURPOSE');
     if (!isConsentable(catalog, e.purpose)) return fail('PURPOSE_NOT_CONSENTABLE');
   }
 
@@ -263,7 +263,7 @@ export function validateEvent(input: unknown, catalog: Catalog): Result<ConsentE
       break;
     case 'FREQUENCY_SET':
       if (!present(e.choice)) return fail('MISSING_FIELD:choice');
-      if (typeof e.choice !== 'string' || !(e.choice in catalog.frequency_choices)) return fail('BAD_FIELD:choice');
+      if (typeof e.choice !== 'string' || !Object.hasOwn(catalog.frequency_choices, e.choice)) return fail('BAD_FIELD:choice');
       break;
     case 'SUPPRESSION_ADD':
       if (!present(e.kind)) return fail('MISSING_FIELD:kind');
