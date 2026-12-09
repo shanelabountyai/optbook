@@ -14,8 +14,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const form = await formOf(request);
   const submission = form && toSubmission(form);
   if (!submission) return neutralResponse(); // an unparseable body is neutral, not 400 (D-092)
-  const r = await savePreferences(token, submission, nowTs());
+  const r = await savePreferences(token, submission, nowTs);
   if ('kind' in r) return neutralResponse();
-  if (!r.ok) return seeOther(`/p/${token}?error=${encodeURIComponent(r.error)}`);
-  return seeOther(`/p/${token}?saved=1`);
+  if (!r.ok) return seeOther(`/p/${encodeURIComponent(token)}?error=${encodeURIComponent(r.error)}`);
+  return seeOther(`/p/${encodeURIComponent(token)}?saved=1`);
 }

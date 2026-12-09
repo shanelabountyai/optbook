@@ -13,13 +13,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   if (!(await publicLimit('unsubscribe', clientIp(request.headers), token))) return tooManyResponse();
   const body = await oneClickBody(request);
   if (!body) return neutralResponse();
-  const r = await oneClickUnsubscribe(token, nowTs(), body);
+  const r = await oneClickUnsubscribe(token, nowTs, body);
   if ('kind' in r || !r.ok) return neutralResponse();
-  return seeOther(`/u/${token}?done=${r.scope}`);
+  return seeOther(`/u/${encodeURIComponent(token)}?done=${r.scope}`);
 }
 
 /** A GET on the one-click target writes nothing: it sends the person to the page with the button. */
 export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  return seeOther(`/u/${token}`);
+  return seeOther(`/u/${encodeURIComponent(token)}`); // D-207: any segment is a valid header value
 }

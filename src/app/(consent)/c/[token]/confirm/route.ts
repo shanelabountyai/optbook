@@ -13,13 +13,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const { token } = await params;
   if (!(await publicLimit('confirm', clientIp(request.headers), token))) return tooManyResponse();
   if (!sameOriginForm(request.headers, isSameOrigin)) return forbiddenResponse();
-  const at = nowTs();
-  const r = await confirmOptIn(token, at);
+  const r = await confirmOptIn(token, nowTs);
   if ('kind' in r) {
     // not a contact's token: perhaps a sign-up's (D-097)
-    if ('kind' in (await confirmSignup(token, at))) return neutralResponse();
-    return seeOther(`/c/${token}?done=1`);
+    if ('kind' in (await confirmSignup(token, nowTs()))) return neutralResponse();
+    return seeOther(`/c/${encodeURIComponent(token)}?done=1`);
   }
   if (!r.ok) return neutralResponse();
-  return seeOther(`/c/${token}?done=1`);
+  return seeOther(`/c/${encodeURIComponent(token)}?done=1`);
 }

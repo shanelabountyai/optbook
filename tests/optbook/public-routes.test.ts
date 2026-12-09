@@ -73,3 +73,16 @@ describe('3.6 the same-origin check on the save and confirm forms (D-133)', () =
     expect(sameOriginForm(h({}), isSameOrigin)).toBe(false);
   });
 });
+
+// PRD H item 25 (D-207): a GET on the one-click target with a segment that is not a valid header value (Next decodes
+// `%E2%98%83` to a snowman) answers the same 303 as any other token, never a 500.
+describe('PRD H 25: the one-click GET redirects whatever the token segment holds', () => {
+  it('encodes the segment into the Location header', async () => {
+    const { GET } = await import('@/app/(consent)/u/[token]/unsubscribe/route');
+    const res = await GET(new Request('http://x/u/x/unsubscribe'), { params: Promise.resolve({ token: '☃\n' }) });
+    expect(res.status).toBe(303);
+    expect(res.headers.get('location')).toBe('/u/%E2%98%83%0A');
+    const ok = await GET(new Request('http://x/u/x/unsubscribe'), { params: Promise.resolve({ token: 'aB-_.c9' }) });
+    expect(ok.headers.get('location')).toBe('/u/aB-_.c9');
+  });
+});
