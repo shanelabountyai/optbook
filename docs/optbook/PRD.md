@@ -550,6 +550,7 @@ optbook models these as data and takes no position on what the values should be.
 | LR-15 | Whether complaint and hard-bounce suppression should block transactional messages | §5b.5 |
 | LR-16 | Whether a change of region may move a contact to a rule set that asks less of the sender | §5b.4 |
 | LR-17 | Whether a confirmation of a person's own new opt-in may be sent on a channel they opted out of, and whether a confirm link may confirm an opt-in made after it was issued (D-147, D-151) | `confirmation_exempt_from`, §5b.5 |
+| LR-18 | How long a pending sign-up (an unconfirmed address or number) may be kept, and whether an erasure must clear it (D-206) | `tokens.lifetimes.confirm`, erasure completion |
 
 ## 8. Open questions (defaults are in force until the owner says otherwise)
 

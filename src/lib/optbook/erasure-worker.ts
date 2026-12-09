@@ -5,6 +5,7 @@
 // depend on how often the worker runs. When every task is acknowledged the completion step runs once.
 // It only ever talks to the mock in adapters/mock-downstream.ts.
 import { isDeepStrictEqual } from 'node:util';
+import { audit } from '@/core/audit';
 import { withOrg, type Tx } from '@/core/db/rls';
 import { Prisma } from '@/generated/prisma/client';
 import { applyTaskEvent, requestStatus, tick, type Task } from '@/lib/consent/erasure';
@@ -49,7 +50,8 @@ export function stepTask(task: Task, at: string, deps: WorkerDeps): { task: Task
 
 /**
  * The completion step (PRD §5d step 5), in the caller's transaction: append ERASURE_COMPLETED once, delete the contact
- * row (its identifiers cascade) and its evidence snapshots, null every task payload, set completedAt, and null the file
+ * row (its identifiers cascade) and its evidence snapshots, mark the contact's pending sign-ups `erased` without their
+ * identifier (D-206), null every task payload, set completedAt, and null the file
  * of every previewed import batch of the org, marking it stale (D-066: a file can hold the address in a row the plan
  * gave no hash, so batches are not picked).
  */
@@ -58,6 +60,12 @@ async function complete(tx: Tx, orgId: string, request: { id: string; contactId:
   if (!events.some((e) => e.type === 'ERASURE_COMPLETED')) {
     const r = await appendDraftsTx(tx, orgId, request.contactId, [draft], at, { requireContact: false });
     if (!r.ok) throw new Error(`erasure completion refused: ${r.error}`);
+  }
+  // PRD E (D-206): a pending sign-up for one of the contact's identifiers keeps its row for proof, without the identifier
+  const ids = await tx.contactIdentifier.findMany({ where: { orgId, contactId: request.contactId }, select: { channel: true, value: true } });
+  if (ids.length) {
+    const s = await tx.pendingSignup.updateMany({ where: { orgId, status: 'pending', OR: ids.map((i) => ({ channel: i.channel, identifier: i.value })) }, data: { status: 'erased', identifier: null } });
+    if (s.count) await audit({ orgId, userId: null }, 'optbook.signup.erased', { targetType: 'erasure_request', targetId: request.id, data: { pendingSignups: s.count } }, tx);
   }
   await tx.contact.deleteMany({ where: { orgId, id: request.contactId } });
   await tx.evidenceSnapshot.deleteMany({ where: { orgId, contactId: request.contactId } });

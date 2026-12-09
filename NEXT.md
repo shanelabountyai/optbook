@@ -1,5 +1,17 @@
 # NEXT
 
+## ▶ 2026-12-09: PRD E built on `feat/prd-e-erasure-completeness`, PR #21 (D-206). Next item: PRD H (test and tooling coverage), on Opus.
+
+**Built:** erasure completion marks the contact's pending sign-ups `erased` and nulls the identifier, in the same transaction, with one `optbook.signup.erased` audit row (count only). Migration `20261209000000_optbook_pending_signup_erased` (applied to the local test and dev databases). The erasure scan test now holds a pending sign-up; it failed before the fix with a `PendingSignup.identifier` hit. `npm run sweeps:local` runs `cronJobs()` with no `CRON_SECRET`. LR-18 (how long a pending sign-up may be kept) added to PRD §7. PRD's open question (delete or keep) defaulted to keep; reversible (D-206).
+
+**Gate (local, 2026-12-09):** `consent:eval` `110/110 OK`, `oracle: 2000/2000 agree`; `test:consent` 233 passed; `npm test` `960 passed | 32 skipped (992)`; `consent:lint` 0 problems; `fixtures:check` clean; typecheck exit 0; lint 0 errors, 1 template warning; `foundation:drift` clean. e2e not run locally; CI decides. `sweeps:local` not run on the demo database (it would move the seeded erasure clocks).
+
+**Independent review:** no must-fix. The should-fix (DEMO.md overstated what ran) and two nits were fixed; the nit about `$disconnect` on throw was left as is.
+
+**Open, yours:** say "delete" if you would rather erased sign-up rows go entirely (D-206). PR #14 is still a draft.
+
+---
+
 ## ▶ 2026-12-08: PRD D built on `feat/prd-d-import-ledger-rules`, PR #20 (D-201 to D-204). IM-19 and IM-20 accepted (D-205); merged under D-078. Next item: PRD E (erasure completeness), on Opus.
 
 **Built:** item 14: `Object.hasOwn` in 3 catalog lookups. Item 5: `source` must be a slug and `region` a region-map key (a slug can still spell a name; listed in PRD §10, D-202). Item 4: an import row whose confirmation date would confirm a pending opt-in is `HOLD_REVIEW` with the note `CONFIRMS_PENDING_OPT_IN` (golden IM-19). An independent review signed off IM-19 and found that rule 5b missed pending rows dated later in the same file. Shane picked "fix the code" (D-204): the plan is repeated until stable (golden IM-20).
