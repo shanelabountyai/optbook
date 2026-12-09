@@ -1,5 +1,15 @@
 # NEXT
 
+## ▶ 2026-12-09: PRD H built on `feat/prd-h-test-tooling` (D-207, D-208). Next item: PRD B (docs truth remainder), Sonnet will do.
+
+**Built:** all three suspected items reproduced before they were fixed. (15) A send allowed after an opt-out that committed while it waited on the contact lock; the send and the public write paths now read the clock after the lock (`When`, `timeOf`). (24) A second inbound STOP for an unknown number threw a raw P2002; `inboundStop` now locks the number first. (25) `GET /u/<snowman>/unsubscribe` was a 500; 5 token redirects now encode the segment. (23) CI `permissions: contents: read`, actions pinned by commit. (16) The axe spec checks 24 pages, light at the desktop viewport and dark at 390x844; its first run found 3 keyboard-unreachable scroll regions on `/erasure`, and all 5 `.scroll` wrappers are now focusable named regions. (17) Shane picked "Lockfile fix": cross-spawn 7.0.6 to 7.1.2; effect (prisma@6 downgrade only) accepted.
+
+**Gate (local, 2026-12-09):** `consent:eval` `110/110 OK`, `oracle: 2000/2000 agree`; `npm test` `963 passed | 32 skipped (995)` (after `npm ci` on the new lockfile); `consent:lint` 0 problems; `fixtures:check` clean; `mocks:lint` 0 problems; typecheck exit 0; lint 0 errors, 1 template warning; `foundation:drift` clean. `npx playwright test e2e/a11y.spec.ts` `2 passed`, 48 checks, `0 violations`. Full e2e not run locally; CI decides. `npm audit --omit=dev`: before `4 vulnerabilities (3 high, 1 critical)`, after `3 high severity vulnerabilities`.
+
+**Open, yours:** the effect advisory waits on Prisma (D-208 restore note). PR #14 is still a draft.
+
+---
+
 ## ▶ 2026-12-09: PRD E built on `feat/prd-e-erasure-completeness`, PR #21 (D-206). Next item: PRD H (test and tooling coverage), on Opus.
 
 **Built:** erasure completion marks the contact's pending sign-ups `erased` and nulls the identifier, in the same transaction, with one `optbook.signup.erased` audit row (count only). Migration `20261209000000_optbook_pending_signup_erased` (applied to the local test and dev databases). The erasure scan test now holds a pending sign-up; it failed before the fix with a `PendingSignup.identifier` hit. `npm run sweeps:local` runs `cronJobs()` with no `CRON_SECRET`. LR-18 (how long a pending sign-up may be kept) added to PRD §7. PRD's open question (delete or keep) defaulted to keep; reversible (D-206).
