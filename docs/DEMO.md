@@ -129,6 +129,16 @@ npm run seed:demo
 
 Run on 2026-12-08 against the local database: `Database reset successful`, then the seed printed exactly the counts in "Seed check" above. Prisma asks for the user's explicit consent when an AI agent runs `migrate reset`.
 
+## Running the sweeps locally
+
+The erasure worker, import-preview expiry and sign-up expiry normally run from `/api/cron`, which answers 401 unless `CRON_SECRET` is set. Locally, skip the route:
+
+```bash
+npm run sweeps:local
+```
+
+It prints one JSON object, a key per job. It uses today's clock, so on the seeded demo it moves the erasure clocks the seed back-dated and the "Seed check" counts no longer hold: "Reset" before a demo. Run on 2026-12-09 against the test database only, not the demo database.
+
 ## Troubleshooting
 
 | What you see | Why | Fix |
