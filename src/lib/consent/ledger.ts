@@ -1,6 +1,6 @@
 // The consent ledger: knowledge gate, the tie rule, append checks and replay (PRD §5a, L-1 to L-5).
 // State is derived, never stored (L-3). Nothing here takes a rule set: the rule set is applied when state is read.
-import { validateEvent, type Catalog, type ConsentEvent, type EventError, type Result, type RuleSet, type SuppressionKind } from './schema';
+import { validateEvent, type Catalog, type RegionMap, type ConsentEvent, type EventError, type Result, type RuleSet, type SuppressionKind } from './schema';
 import { toEpoch } from './time';
 
 /** Events the ledger knew at `at`: `recorded_at <= at` (D-008). */
@@ -33,8 +33,8 @@ export function latest(events: readonly ConsentEvent[]): ConsentEvent | null {
 const sorted = (events: ConsentEvent[]) => [...events].sort(compareEvents);
 
 /** Validates a candidate against the field rules and the existing ledger (AC-a1, L-5). */
-export function checkAppend(existing: readonly ConsentEvent[], candidate: unknown, catalog: Catalog): Result<ConsentEvent, EventError> {
-  const v = validateEvent(candidate, catalog);
+export function checkAppend(existing: readonly ConsentEvent[], candidate: unknown, catalog: Catalog, regionMap: RegionMap): Result<ConsentEvent, EventError> {
+  const v = validateEvent(candidate, catalog, regionMap);
   if (!v.ok) return v;
   if (existing.some((e) => e.event_id === v.value.event_id)) return { ok: false, error: 'DUPLICATE_EVENT_ID' };
   if (existing.some((e) => e.type === 'ERASURE_COMPLETED')) return { ok: false, error: 'CONTACT_ERASED' };

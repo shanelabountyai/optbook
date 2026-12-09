@@ -79,7 +79,7 @@ export async function appendDraftsTx(
   const accepted: ConsentEvent[] = [];
   for (const d of drafts) {
     const candidate: ConsentEvent = { ...d, recorded_at: recorded, event_id: randomUUID(), contact_id: contactId };
-    const r = checkAppend([...existing, ...accepted], candidate, OPTBOOK.config.catalog);
+    const r = checkAppend([...existing, ...accepted], candidate, OPTBOOK.config.catalog, OPTBOOK.config.region_map);
     if (!r.ok) return r;
     accepted.push(candidate);
   }

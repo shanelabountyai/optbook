@@ -38,9 +38,9 @@ Each line is a count a command in this repository printed, with the command and 
 
 | What | Printed | Command | Where |
 |---|---|---|---|
-| Decision engine against the golden cases | `consent:eval: decisions 35/35, tokens 9/9, preferences 11/11, identity 4/4, erasure 9/9, import 19/19, audit 6/6, confirmations 15/15; 108/108 OK` | `npm run consent:eval` | local, 2026-12-07, and CI |
+| Decision engine against the golden cases | `consent:eval: decisions 35/35, tokens 9/9, preferences 11/11, identity 4/4, erasure 9/9, import 21/21, audit 6/6, confirmations 15/15; 110/110 OK` | `npm run consent:eval` | local, 2026-12-08 |
 | Engine against a second, naive implementation | `oracle: 2000/2000 agree` | `npm run consent:eval` | local, 2026-12-07, and CI |
-| Engine unit tests | `Tests 226 passed (226)` | `npm run test:consent` | local, 2026-12-07 |
+| Engine unit tests | `Tests 233 passed (233)` | `npm run test:consent` | local, 2026-12-08 |
 | Golden cases through Postgres | `golden-db: decisions 35/35, preferences 11/11, audit 3/3` | `npx vitest run` (`tests/optbook/golden-db.test.ts`) | CI |
 | Preference services | `preferences 11/11 (services)` | `npx vitest run` (`tests/optbook/public-db.test.ts`) | CI |
 | "Why" explainer on stored ledgers | `explain-db: decisions 35/35 (explainAt as known)` | `npx vitest run` (`tests/optbook/explain-db.test.ts`) | CI |

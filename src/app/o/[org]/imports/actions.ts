@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { orgAudit } from '@/lib/optbook/ledger';
 import { orgAction } from '@/core/authz/action';
 import { parseCsv, type ImportMapping } from '@/lib/consent/import';
+import { SOURCE_SLUG } from '@/lib/consent/schema';
 import { nowTs } from '@/lib/optbook/clock';
 import { OPTBOOK } from '@/lib/optbook/config';
 import { previewImport } from '@/lib/optbook/import';
@@ -16,7 +17,7 @@ export const uploadImport = orgAction(
   'org.update',
   z.object({
     csv: z.string().max(OPTBOOK.importPolicy.max_file_bytes * 4), // characters; the byte cap is checked below
-    sourceLabel: text(80).min(1, 'Name the source of this file.'),
+    sourceLabel: text(80).min(1, 'Name the source of this file.').regex(SOURCE_SLUG, 'Name the source in lowercase letters, digits and underscores, starting with a letter, for example crm_import.'),
     identifierColumn: text(80).min(1, 'Name the column with the address or number.'),
     channelColumn: text(80).optional(),
     channelConstant: text(20).optional(),

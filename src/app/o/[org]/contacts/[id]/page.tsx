@@ -190,7 +190,13 @@ export default async function ContactDetail({ params, searchParams }: { params: 
           <summary>Set facts</summary>
           <ActionForm action={setContactFacts.bind(null, ctx.slug)}>
             <input type="hidden" name="contactId" value={id} />
-            <label htmlFor="f-region">Region</label> <input id="f-region" name="region" maxLength={40} /> <label htmlFor="f-offset">UTC offset in minutes</label>{' '}
+            <label htmlFor="f-region">Region</label>{' '}
+            <select id="f-region" name="region" defaultValue="">
+              <option value="">unchanged</option>
+              {Object.keys(OPTBOOK.config.region_map.map).map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select> <label htmlFor="f-offset">UTC offset in minutes</label>{' '}
             <input id="f-offset" name="utcOffsetMinutes" inputMode="numeric" /> <button type="submit">Set facts</button>
           </ActionForm>
           </details>

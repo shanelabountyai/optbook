@@ -54,10 +54,10 @@ describe('ledger replay (PHASE-1-PLAN 1.7, AC-a2, L-4)', () => {
 describe('append-only (L-1, L-5) and checkAppend (AC-a1)', () => {
   const e1 = cases[0]!.input.events as ConsentEvent[];
   it('refuses a duplicate event id and any event after ERASURE_COMPLETED', () => {
-    expect(checkAppend(e1, { ...e1[2]! }, CONFIG.catalog)).toEqual({ ok: false, error: 'DUPLICATE_EVENT_ID' });
+    expect(checkAppend(e1, { ...e1[2]! }, CONFIG.catalog, CONFIG.region_map)).toEqual({ ok: false, error: 'DUPLICATE_EVENT_ID' });
     const erased: ConsentEvent = { event_id: 'z1', type: 'ERASURE_COMPLETED', channel: null, purpose: null, occurred_at: '2026-11-25T00:00:00Z', recorded_at: '2026-11-25T00:00:00Z', source: 'erasure', method: 'system', evidence_ref: null, actor: { kind: 'system' }, verified_channel: null };
-    expect(checkAppend([...e1, erased], { ...e1[2]!, event_id: 'z2' }, CONFIG.catalog)).toEqual({ ok: false, error: 'CONTACT_ERASED' });
-    expect(checkAppend(e1, { ...e1[2]!, event_id: 'z3' }, CONFIG.catalog).ok).toBe(true);
+    expect(checkAppend([...e1, erased], { ...e1[2]!, event_id: 'z2' }, CONFIG.catalog, CONFIG.region_map)).toEqual({ ok: false, error: 'CONTACT_ERASED' });
+    expect(checkAppend(e1, { ...e1[2]!, event_id: 'z3' }, CONFIG.catalog, CONFIG.region_map).ok).toBe(true);
   });
   it('no engine function mutates the ledger it is given (deep-frozen inputs, 2,000 generated ledgers)', () => {
     for (const input of genInputs(2000, SEED + 2)) {
@@ -65,7 +65,7 @@ describe('append-only (L-1, L-5) and checkAppend (AC-a1)', () => {
       const before = JSON.stringify(frozen);
       replay(frozen);
       knownAt(frozen, input.at);
-      checkAppend(frozen, frozen[0] ?? {}, CONFIG.catalog);
+      checkAppend(frozen, frozen[0] ?? {}, CONFIG.catalog, CONFIG.region_map);
       expect(JSON.stringify(frozen)).toBe(before);
     }
   });

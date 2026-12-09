@@ -36,7 +36,7 @@ export const EXPECTED_IDS: Record<string, string[]> = {
   preferences: [...range('PC', 1, 7), ...range('OC', 1, 4)],
   identity: range('ID', 1, 4),
   erasure: range('ER', 1, 9),
-  import: range('IM', 1, 18),
+  import: range('IM', 1, 20),
   audit: range('AU', 1, 6),
   confirmations: range('CF', 1, 15),
 };
@@ -203,11 +203,11 @@ export function runErasure(): Outcome[] {
   });
 }
 
-export function importSetup(csvText?: string) {
+export function importSetup(csvText?: string, contacts?: { contact_id: string; channel: string; identifier: string; events: ConsentEvent[] }[]) {
   const f = loadGolden('import');
   const csv = csvText ?? readFileSync(join(ROOT, f.csv), 'utf8');
   const ledgers: Record<string, { contact_id: string; events: ConsentEvent[] }> = {};
-  for (const k of f.contacts) {
+  for (const k of contacts ?? f.contacts) {
     const n = normalizeIdentifier(k.channel, k.identifier);
     if (!n.ok) throw new Error('bad fixture identifier');
     ledgers[identifierHash(f.key, k.channel, n.value)] = { contact_id: k.contact_id, events: k.events };
@@ -227,13 +227,20 @@ export function runImport(): Outcome[] {
   const { f, args } = importSetup();
   const r = planImport(args);
   if (!r.ok) throw new Error(`import failed: ${r.error} row ${r.row}`);
-  const rows = r.plan.rows;
   const out: Outcome[] = f.cases.map((c) => {
-    const actual = { rows: (c.input.rows as number[]).map((n) => rows.find((x) => x.row === n)) };
+    // D-203: a case with its own csv_text and contacts is planned on its own; the rest read rows of im-sample.csv.
+    let rows = r.plan.rows;
+    if (c.input.csv_text !== undefined) {
+      const own = planImport(importSetup(c.input.csv_text, c.input.contacts).args);
+      if (!own.ok) throw new Error(`import failed: ${own.error} row ${own.row}`);
+      rows = own.plan.rows;
+    }
+    const want = c.input.csv_text !== undefined ? rows.map((x) => x.row) : (c.input.rows as number[]);
+    const actual = { rows: want.map((n) => rows.find((x) => x.row === n)) };
     const summary = actual.rows.map((x) => `${x?.outcome}${x?.reason ? `/${x.reason}` : ''}`).join(' + ');
     return { id: c.id, ok: subsetEqual(actual, c.expected), actual, expected: c.expected, summary };
   });
-  out.push({ id: 'IM-summary', ok: isDeepStrictEqual(r.plan.summary, f.summary) && rows.length === 19, actual: r.plan.summary, expected: f.summary, summary: `${rows.length} rows` });
+  out.push({ id: 'IM-summary', ok: isDeepStrictEqual(r.plan.summary, f.summary) && r.plan.rows.length === 19, actual: r.plan.summary, expected: f.summary, summary: `${r.plan.rows.length} rows` });
   return out;
 }
 

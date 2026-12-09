@@ -78,7 +78,7 @@ export function diffPreferences(args: {
   for (const [c, pairs] of Object.entries(submission.purposes ?? {})) {
     if (!catalog.channels.includes(c)) return { ok: false, error: 'UNKNOWN_CHANNEL' };
     for (const p of Object.keys(pairs)) {
-      if (!(p in catalog.purposes)) return { ok: false, error: 'UNKNOWN_PURPOSE' };
+      if (!Object.hasOwn(catalog.purposes, p)) return { ok: false, error: 'UNKNOWN_PURPOSE' };
       if (!isConsentable(catalog, p)) return { ok: false, error: 'PURPOSE_NOT_CONSENTABLE' };
     }
   }

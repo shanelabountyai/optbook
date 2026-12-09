@@ -38,6 +38,14 @@ describe('preferences: rules', () => {
     const r = diffPreferences({ state: s, ruleSet: strict(), catalog: CONFIG.catalog, identifierChannels: ['email'], submission: { purposes: { email: { promotional: true }, sms: { newsletter: true } } }, token: token('email'), at: AT });
     expect(r).toEqual({ ok: false, error: 'NO_IDENTIFIER' });
   });
+  it('an inherited key is not a catalog purpose (PRD D item 14)', () => {
+    const s = replay(events);
+    for (const k of ['constructor', 'toString', '__proto__']) {
+      const sub = { purposes: { email: { [k]: true } } } as Submission;
+      const r = diffPreferences({ state: s, ruleSet: strict(), catalog: CONFIG.catalog, identifierChannels: ['email', 'sms'], submission: sub, token: token('email'), at: AT });
+      expect(r, k).toEqual({ ok: false, error: 'UNKNOWN_PURPOSE' });
+    }
+  });
   it('every draft validates once ids are added; no submission yields a permissive draft with a global unsubscribe', () => {
     const r = prng(SEED + 20);
     for (const input of genInputs(500, SEED + 20)) {
@@ -45,7 +53,7 @@ describe('preferences: rules', () => {
       const sub = randomSubmission(r);
       const d = diffPreferences({ state: s, ruleSet: strict(), catalog: CONFIG.catalog, identifierChannels: ['email', 'sms'], submission: sub, token: token(r.pick(['email', 'sms'])), at: AT });
       if (!d.ok) throw new Error(d.error);
-      for (const [i, x] of d.drafts.entries()) expect(validateEvent({ ...x, event_id: `d${i}` }, CONFIG.catalog).ok).toBe(true);
+      for (const [i, x] of d.drafts.entries()) expect(validateEvent({ ...x, event_id: `d${i}` }, CONFIG.catalog, CONFIG.region_map).ok).toBe(true);
       if (d.drafts.some((x) => x.type === 'GLOBAL_UNSUBSCRIBE')) expect(d.drafts.some((x) => x.type === 'OPT_IN')).toBe(false);
     }
   });

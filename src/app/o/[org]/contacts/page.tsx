@@ -79,7 +79,13 @@ export default async function ContactsPage({ params, searchParams }: { params: P
               <label htmlFor="add-sms">Mobile number</label> <input id="add-sms" name="sms" />
             </p>
             <p>
-              <label htmlFor="add-region">Region (fact)</label> <input id="add-region" name="region" />
+              <label htmlFor="add-region">Region (fact)</label>{' '}
+              <select id="add-region" name="region" defaultValue="">
+                <option value="">none</option>
+                {Object.keys(OPTBOOK.config.region_map.map).map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </select>
             </p>
             <p>
               <label htmlFor="add-offset">UTC offset in minutes (fact)</label> <input id="add-offset" name="utcOffsetMinutes" inputMode="numeric" />

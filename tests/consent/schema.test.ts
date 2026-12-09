@@ -8,7 +8,7 @@ const optIn: ConsentEvent = {
   source: 'web_form', method: 'form', evidence_ref: 'ev/1', actor: { kind: 'contact' }, verified_channel: null,
 };
 const err = (e: object) => {
-  const r = validateEvent(e, cat);
+  const r = validateEvent(e, cat, CONFIG.region_map);
   return r.ok ? 'OK' : r.error;
 };
 
@@ -42,5 +42,18 @@ describe('validateEvent (PHASE-1-PLAN 1.5, AC-a1, AC-a4)', () => {
     expect(err({ ...optIn, evidence_ref: 'call +15550100199' })).toBe('BAD_FIELD:evidence_ref');
     expect(err({ ...optIn, actor: { kind: 'user', id: 'ops@example.com' } })).toBe('BAD_FIELD:actor');
     expect(err({ ...optIn, event_id: 'a@b.co' })).toBe('BAD_FIELD:event_id');
+  });
+  it('source is a slug and region is a region-map key (PRD D item 5, D-202)', () => {
+    for (const ok of ['web_form', 'crm_import', 's', 'a1_b2']) expect(err({ ...optIn, source: ok }), ok).toBe('OK');
+    for (const bad of ['Ada Lovelace', 'ada lovelace', 'Web_Form', '1crm', 'crm-import', 'a'.repeat(41), '_x']) expect(err({ ...optIn, source: bad }), bad).toBe('BAD_FIELD:source');
+    const fact = { ...optIn, type: 'FACT_SET', channel: null, purpose: null, fact: 'region' };
+    for (const ok of ['R-NORTH', 'R-SOUTH']) expect(err({ ...fact, value: ok }), ok).toBe('OK');
+    for (const bad of ['R-EAST', 'Ada Lovelace', 'r-north', 'constructor', '__proto__']) expect(err({ ...fact, value: bad }), bad).toBe('BAD_FIELD:value');
+  });
+  it('an inherited key is not a catalog key (PRD D item 14)', () => {
+    for (const k of ['constructor', 'toString', '__proto__']) {
+      expect(err({ ...optIn, type: 'FREQUENCY_SET', purpose: null, choice: k }), k).toBe('BAD_FIELD:choice');
+      expect(err({ ...optIn, purpose: k }), k).toBe('UNKNOWN_PURPOSE');
+    }
   });
 });

@@ -25,7 +25,7 @@ export const OUTCOME_WORDS: Record<ImportOutcome, string> = {
   APPEND: 'Adds to the ledger.',
   APPEND_NO_EFFECT: 'Adds to the ledger; changes nothing.',
   DUPLICATE: 'Already in the ledger.',
-  HOLD_REVIEW: 'Held for a person: the file would turn a no into a yes.',
+  HOLD_REVIEW: 'Held for a person: the file would turn a no, or an unconfirmed opt-in, into a yes.',
   SKIP_ERASED: 'Skipped: this identifier was erased.',
   REJECT: 'Not imported.',
 };
@@ -49,6 +49,7 @@ export const NOTE_WORDS: Record<ImportNote, string> = {
   DATE_ONLY: 'The date had no time of day.',
   PURPOSE_WIDENED: 'No usable topic, so it opts out of the whole channel.',
   WILL_BE_PENDING_DOUBLE_OPT_IN: 'Needs confirmation first.',
+  CONFIRMS_PENDING_OPT_IN: 'The file says confirmed, but the person has not confirmed this opt-in themselves.',
 };
 
 /** One ledger event as a short line. */
