@@ -399,11 +399,11 @@ A token is valid when `iat <= at < exp`. **An expired token never shows or chang
 | `APPEND` | one or more events will be added and they change, or may later change, the contact's state |
 | `APPEND_NO_EFFECT` | permissive rows only: the opt-in will be added as history, but whether the pair is on, pending or off is the same with or without it (a newer ledger event already decides it). Restrictive and suppression rows are never given this outcome |
 | `DUPLICATE` | an event with the same contact, type, channel, purpose, `kind` and `occurred_at` already exists in the ledger, or in a lower-numbered row of the file; nothing is written |
-| `HOLD_REVIEW` | a permissive row that would turn a "no" into a "yes"; nothing is written; a person must decide |
+| `HOLD_REVIEW` | a permissive row that would turn a "no" into a "yes", or whose confirmation date would confirm an opt-in already pending (D-203); nothing is written; a person must decide |
 | `SKIP_ERASED` | a restrictive row for an identifier that matches an erasure tombstone; nothing is needed |
 | `REJECT` | the row cannot be used; carries one reason code |
 
-Reject reasons: `MISSING_IDENTIFIER`, `BAD_IDENTIFIER`, `UNKNOWN_CHANNEL`, `UNKNOWN_PURPOSE`, `PURPOSE_NOT_CONSENTABLE`, `UNKNOWN_STATUS`, `BAD_DATE`, `FUTURE_DATE`, `MISSING_DATE_OPT_IN`, `ERASED_IDENTIFIER`. Notes that can accompany an accepted row (`APPEND` or `APPEND_NO_EFFECT`): `CONTACT_CREATED`, `DATE_DEFAULTED`, `DATE_ONLY` (the date cell had no time), `PURPOSE_WIDENED`, `WILL_BE_PENDING_DOUBLE_OPT_IN`.
+Reject reasons: `MISSING_IDENTIFIER`, `BAD_IDENTIFIER`, `UNKNOWN_CHANNEL`, `UNKNOWN_PURPOSE`, `PURPOSE_NOT_CONSENTABLE`, `UNKNOWN_STATUS`, `BAD_DATE`, `FUTURE_DATE`, `MISSING_DATE_OPT_IN`, `ERASED_IDENTIFIER`. One note can accompany a held row: `CONFIRMS_PENDING_OPT_IN` (rule 5b). Notes that can accompany an accepted row (`APPEND` or `APPEND_NO_EFFECT`): `CONTACT_CREATED`, `DATE_DEFAULTED`, `DATE_ONLY` (the date cell had no time), `PURPOSE_WIDENED`, `WILL_BE_PENDING_DOUBLE_OPT_IN`.
 
 **Rules**
 
@@ -413,6 +413,7 @@ Reject reasons: `MISSING_IDENTIFIER`, `BAD_IDENTIFIER`, `UNKNOWN_CHANNEL`, `UNKN
 4. **A restrictive or suppression row is never dropped for a bad cell.** With no date, an unparseable date or a future date it is accepted and dated at the import time (`DATE_DEFAULTED`). With a blank or unknown purpose it becomes a channel opt-out, `OPT_OUT(c, null)` (`PURPOSE_WIDENED`). The one exception is a restrictive row naming a non-consentable purpose (IM-12), which is rejected so that a person looks at it: widening it would switch off marketing the person may not have meant. **A permissive row with no date** is `MISSING_DATE_OPT_IN`: this design does not accept an opt-in it cannot place in time.
 5. **Hold rule.** A permissive row is `HOLD_REVIEW` when, at the row's own date, the ledger (plus the accepted rows of the same file) already says no for that pair: a global unsubscribe, a channel opt-out or a purpose opt-out stands at that moment. This is the case "an import disagrees with a newer ledger event, and the import is the newer one". The opposite case, an old permissive row and a newer ledger opt-out, is `APPEND_NO_EFFECT`. The hold rule is checked first.
 6. **Restrictive and suppression rows are always appended** unless they are duplicates.
+5b. **A file never confirms a pending opt-in (D-203).** A permissive row with a confirmation date is `HOLD_REVIEW`, with the note `CONFIRMS_PENDING_OPT_IN`, when the pair is `pending` at the confirmation date: the ledger plus the file's accepted rows, without the row itself, under the rule set the contact's region selects at the import time. Rule 5 is checked first. **[legal review]**
 7. **Erased identifiers.** A permissive row whose identifier matches a tombstone is `REJECT / ERASED_IDENTIFIER`; a restrictive one is `SKIP_ERASED`.
 8. **Unknown identifiers** create a contact (`CONTACT_CREATED`), for restrictive rows as well: an opt-out for someone not yet on file must still be remembered.
 9. Rows are planned in ledger order (by `occurred_at`, restrictive last on ties), not file order, so the result does not depend on how the file was sorted.
@@ -444,14 +445,15 @@ Reject reasons: `MISSING_IDENTIFIER`, `BAD_IDENTIFIER`, `UNKNOWN_CHANNEL`, `UNKN
 | IM-16 | `cy@example.com`, newsletter, `bounced`, `2026-10-01` | `APPEND` + `CONTACT_CREATED`, `DATE_ONLY` | `SUPPRESSION_ADD(email, hard_bounce)` at 2026-10-01T23:59:59Z |
 | IM-17 | `di@example.com`, newsletter, `subscribed`, `2026-10-05`, confirmation date `2026-10-06` | `APPEND` + `CONTACT_CREATED`, `DATE_ONLY` | `OPT_IN` at 2026-10-05T00:00:00Z and `OPT_IN_CONFIRM(email, newsletter)` (`method = import`; the row's purpose, D-048, O-11) at 2026-10-06T00:00:00Z |
 | IM-18 | (blank), newsletter, `yes`, `2026-10-05` | `REJECT / MISSING_IDENTIFIER` | |
+| IM-19 | Its own file and ledger (D-203): `eve@example.com` has a form `OPT_IN(email, newsletter)` at 2026-10-01T09:00:00Z, unconfirmed (pending under `RS-STRICT`). Row: newsletter, `subscribed`, `2026-10-02`, confirmation date `2026-10-03` | `HOLD_REVIEW` + `CONFIRMS_PENDING_OPT_IN` | none; held: `OPT_IN` at 2026-10-02T00:00:00Z and `OPT_IN_CONFIRM(email, newsletter)` (`method = import`) at 2026-10-03T00:00:00Z |
 
 The preview summary for these 19 rows: `APPEND` 6, `APPEND_NO_EFFECT` 2, `DUPLICATE` 1, `HOLD_REVIEW` 1, `SKIP_ERASED` 1, `REJECT` 8 (one each of the reasons shown in IM-05, IM-07, IM-08, IM-09, IM-10, IM-12, IM-15, IM-18).
 
 **Acceptance criteria**
 
-- AC-e1. IM-01 to IM-18 produce the outcomes, notes, event types and timestamps shown, and the summary counts above.
+- AC-e1. IM-01 to IM-18 (and IM-19, its own one-row file, D-203) produce the outcomes, notes, event types and timestamps shown, and the summary counts above.
 - AC-e2. For any ordering of the file's rows, the plan holds the same multiset of (row content, outcome, reason, notes, drafts without `evidence_ref`). Which of two identical rows is the `DUPLICATE` follows row number.
-- AC-e3. Property: for any file, no contact-and-pair with a standing opt-out of any scope before the import (a "no") is on (`pairStatus = on`, a "yes") after applying the plan's events.
+- AC-e3. Property: for any file, no contact-and-pair with a standing opt-out of any scope before the import (a "no") is on (`pairStatus = on`, a "yes") after applying the plan's events. Nor is any pair that was `pending` before the import (D-203).
 - AC-e4. Planning writes nothing. (Phase 2) Commit writes exactly the planned events in one transaction, and is refused with `LEDGER_CHANGED` if the fingerprint no longer matches.
 - AC-e5. The CSV reader handles quoted fields, doubled quotes, commas and newlines inside quotes, CRLF and LF, a UTF-8 byte-order mark, and a missing trailing newline; a row with the wrong number of columns is rejected by row number, not silently shifted.
 - AC-e6. (Phase 3) Every row of a preview is visible with its outcome and reason, filterable by outcome, and downloadable as CSV.

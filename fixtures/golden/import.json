@@ -515,6 +515,64 @@
      }
     ]
    }
+  },
+  {
+   "id": "IM-19",
+   "title": "IM-19 (D-203): a file confirmation for a pair the person left pending is held",
+   "input": {
+    "csv_text": "email,topic,status,date,confirmed\neve@example.com,newsletter,subscribed,2026-10-02,2026-10-03\n",
+    "contacts": [
+     {
+      "contact_id": "c_eve",
+      "channel": "email",
+      "identifier": "eve@example.com",
+      "events": [
+       {
+        "event_id": "IM19-eve-e1",
+        "type": "OPT_IN",
+        "channel": "email",
+        "purpose": "newsletter",
+        "occurred_at": "2026-10-01T09:00:00Z",
+        "recorded_at": "2026-10-01T09:00:00Z",
+        "method": "form",
+        "source": "web_form",
+        "actor": {
+         "kind": "contact"
+        },
+        "evidence_ref": "ev/form/2026-10-01",
+        "verified_channel": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "rows": [
+     {
+      "row": 1,
+      "outcome": "HOLD_REVIEW",
+      "notes": [
+       "CONFIRMS_PENDING_OPT_IN"
+      ],
+      "drafts": [],
+      "held_drafts": [
+       {
+        "type": "OPT_IN",
+        "channel": "email",
+        "purpose": "newsletter",
+        "occurred_at": "2026-10-02T00:00:00Z"
+       },
+       {
+        "type": "OPT_IN_CONFIRM",
+        "channel": "email",
+        "purpose": "newsletter",
+        "method": "import",
+        "occurred_at": "2026-10-03T00:00:00Z"
+       }
+      ]
+     }
+    ]
+   }
   }
  ]
 }

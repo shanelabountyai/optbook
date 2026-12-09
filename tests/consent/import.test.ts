@@ -9,7 +9,7 @@ import type { ConsentEvent } from '../../src/lib/consent/schema';
 import { CONFIG, ROOT, importSetup, runImport } from './helpers/golden';
 import { SEED, genEvent, prng } from './oracle/generator';
 
-describe('import: golden IM-01 to IM-18 and the summary (AC-e1)', () => {
+describe('import: golden IM-01 to IM-19 and the summary (AC-e1, D-203)', () => {
   it.each(runImport().map((o) => [o.id, o] as const))('%s', (_id, o) => expect(o.ok, JSON.stringify(o.actual)).toBe(true));
 });
 
@@ -83,6 +83,7 @@ describe('import: an import never turns a no into a yes (AC-e3)', () => {
     const statuses = ['subscribed', 'subscribed', 'yes', 'pending', 'unsubscribed', 'bounced'];
     const dates = ['2025-12-01', '2026-03-01', '2026-06-10', '2026-08-01', '2026-11-18', '2026-11-20', '2026-06-10T09:00:00Z', ''];
     let noBefore = 0;
+    let pendingBefore = 0;
     const now = '2026-11-20T15:00:00Z';
     for (let n = 0; n < 300; n += 1) {
       const addresses = ['p1@example.com', 'p2@example.com', 'p3@example.com'];
@@ -107,12 +108,17 @@ describe('import: an import never turns a no into a yes (AC-e3)', () => {
             if (v.global || v.channel || v.purpose) {
               noBefore += 1;
               expect(pairStatus(after, sel.ruleSet, ch, p)).not.toBe('on');
+            } else if (pairStatus(before, sel.ruleSet, ch, p) === 'pending') {
+              // D-203: a pending opt-in is not a yes either, and only the person can confirm it.
+              pendingBefore += 1;
+              expect(pairStatus(after, sel.ruleSet, ch, p)).not.toBe('on');
             }
           }
         }
       }
     }
     expect(noBefore).toBeGreaterThan(200);
+    expect(pendingBefore).toBeGreaterThan(0);
   });
 });
 
