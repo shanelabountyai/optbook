@@ -14,7 +14,7 @@ import { createContactTx, normalizeAll } from './contacts';
 import { resubscribeTx } from './erasure';
 import { appendDraftsTx, asValue, loadEvents, Refusal, type Ctx, type Fail } from './ledger';
 import { linkUrl, signFor } from './links';
-import { lockContacts } from './lock';
+import { lockContacts, identifierLock } from './lock';
 import { listOrgIds, orgExists } from './orgs';
 import { tokenKeys, unverifiedOrg, UUID, type Neutral } from './public';
 import { matchingTombstones } from './tombstones';
@@ -43,8 +43,6 @@ export async function createSignup(ctx: Ctx, args: { channel: string; identifier
   return { ok: true };
 }
 
-/** The advisory-lock key for one identifier: serialises sign-ups and confirmations of the same address or number. */
-const identifierLock = (channel: string, value: string) => `id:${channel}:${value}`;
 
 /** The most rows the admin list shows at once (oldest first). */
 export const SIGNUP_LIST_LIMIT = 200;

@@ -18,7 +18,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ org: s
         <h2 id="ex-h">Transactional exemptions used</h2>
         <p>Only an admin can mark a message transactional. Each use is a stored decision. What counts as transactional is <strong>[legal review]</strong>.</p>
         {exempt.length ? (
-          <div className="scroll"><table>
+          <div className="scroll" tabIndex={0} role="region" aria-label="Transactional exemptions used"><table>
             <thead>
               <tr>
                 <th scope="col">Time</th>
@@ -53,7 +53,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ org: s
         <p>Mock sends allowed on what was recorded at the time that would have been denied on what had happened by then.</p>
         <p>Known limit (D-155): this report rebuilds each message from its send row, which does not record which opt-in a confirmation was for. A confirmation sent under a rule set&rsquo;s confirmation exemption is therefore checked as a plain transactional message and is not listed here.</p>
         {late.length ? (
-          <div className="scroll"><table>
+          <div className="scroll" tabIndex={0} role="region" aria-label="Late opt-outs"><table>
             <thead>
               <tr>
                 <th scope="col">Sent</th>

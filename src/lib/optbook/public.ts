@@ -11,7 +11,7 @@ import { toEpoch } from '@/lib/consent/time';
 import { verifyToken, type TokenAction, type TokenStatus } from '@/lib/consent/tokens';
 import { OPTBOOK } from './config';
 import { orgKey } from './keys';
-import { appendDraftsTx, asValue, contactExists, loadEvents, Refusal, type Ctx } from './ledger';
+import { appendDraftsTx, asValue, contactExists, loadEvents, Refusal, timeOf, type Ctx, type When } from './ledger';
 import { lockContacts } from './lock';
 import { orgExists } from './orgs';
 
@@ -114,21 +114,25 @@ export async function preferencePage(r: Resolved, at: string): Promise<Preferenc
 /** `events` are the appended events in the order appended, for the caller's tests; pages never render them. */
 export type Done = { ok: true; appended: number; events: ConsentEvent[] };
 
-/** Resolves the token, then runs `fn` in one transaction under the contact lock with the state known at `at`. */
+/**
+ * Resolves the token, then runs `fn` in one transaction under the contact lock with the state known at `at`. A clock
+ * is read again after the lock and `fn` gets that time (D-207).
+ */
 async function underLock<R, E extends string>(
   token: string,
   action: TokenAction,
-  at: string,
-  fn: (tx: Tx, r: Resolved, s: ContactState) => Promise<R>,
+  when: When,
+  fn: (tx: Tx, r: Resolved, s: ContactState, at: string) => Promise<R>,
 ): Promise<R | Neutral | { ok: false; error: E }> {
-  const r = await resolveToken(token, at);
+  const r = await resolveToken(token, timeOf(when));
   if (r.kind !== 'ok' || !r.allows.includes(action)) return NEUTRAL;
   return asValue<R | Neutral, E>(() =>
     withOrg(r.ctx, async (tx) => {
       await lockContacts(tx, r.ctx.orgId, [r.contactId]);
+      const at = timeOf(when);
       const s = await liveContact(tx, r.ctx.orgId, r.contactId, at); // erased or erasure opened since resolving
       if (!s) return NEUTRAL;
-      return fn(tx, r, s);
+      return fn(tx, r, s, at);
     }),
   );
 }
@@ -142,8 +146,8 @@ async function append(tx: Tx, r: Resolved, drafts: EventDraft[], at: string): Pr
 export type SaveError = PreferenceError | 'NO_RULE_SET_IN_FORCE';
 
 /** A preference-center save (PRD §5c rules 1–6): only the difference is appended; an empty difference appends nothing. */
-export async function savePreferences(token: string, submission: Submission, at: string): Promise<Done | Neutral | { ok: false; error: SaveError | string }> {
-  return underLock<Done | { ok: false; error: SaveError }, string>(token, 'edit', at, async (tx, r, s) => {
+export async function savePreferences(token: string, submission: Submission, when: When): Promise<Done | Neutral | { ok: false; error: SaveError | string }> {
+  return underLock<Done | { ok: false; error: SaveError }, string>(token, 'edit', when, async (tx, r, s, at) => {
     const sel = selectRuleSet(OPTBOOK.config, factValue(s, 'region'), at);
     if (!sel.ok) return { ok: false, error: 'NO_RULE_SET_IN_FORCE' };
     const d = diffPreferences({ state: s, ruleSet: sel.ruleSet, catalog: OPTBOOK.config.catalog, identifierChannels: r.identifierChannels, submission, token: r.payload, at });
@@ -164,8 +168,8 @@ export function oneClickScope(ruleSet: RuleSet | null, token: TokenPayload): One
  * One-click unsubscribe (PRD §5c): the rule set's scope, or, when the person asks for the wider choice, a global
  * unsubscribe (D-122). Idempotent. Allowed for a valid or expired `preferences` or `unsubscribe` token (D-020).
  */
-export async function oneClickUnsubscribe(token: string, at: string, opts: { scope?: 'global' } = {}): Promise<(Done & { scope: OneClickScope }) | Neutral | { ok: false; error: string }> {
-  return underLock<Done & { scope: OneClickScope }, string>(token, 'unsubscribe', at, async (tx, r, s) => {
+export async function oneClickUnsubscribe(token: string, when: When, opts: { scope?: 'global' } = {}): Promise<(Done & { scope: OneClickScope }) | Neutral | { ok: false; error: string }> {
+  return underLock<Done & { scope: OneClickScope }, string>(token, 'unsubscribe', when, async (tx, r, s, at) => {
     const sel = selectRuleSet(OPTBOOK.config, factValue(s, 'region'), at);
     const ruleSet = sel.ok ? sel.ruleSet : null;
     if (opts.scope === 'global') {
@@ -200,8 +204,8 @@ export function confirmDraft(p: TokenPayload, at: string): EventDraft {
  * pending opt-in must predate the link: occurred and recorded at or before `iat` (D-147, D-151), or the answer is
  * neutral. **[legal review]**
  */
-export async function confirmOptIn(token: string, at: string): Promise<(Done & { channel: string; purpose: string | null }) | Neutral | { ok: false; error: string }> {
-  return underLock<Done & { channel: string; purpose: string | null } | Neutral, string>(token, 'confirm', at, async (tx, r, s) => {
+export async function confirmOptIn(token: string, when: When): Promise<(Done & { channel: string; purpose: string | null }) | Neutral | { ok: false; error: string }> {
+  return underLock<Done & { channel: string; purpose: string | null } | Neutral, string>(token, 'confirm', when, async (tx, r, s, at) => {
     const p = r.payload;
     const subject = { channel: p.ch, purpose: p.pur ?? null };
     const nothing = { ok: true as const, appended: 0, events: [], ...subject };

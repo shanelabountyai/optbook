@@ -66,7 +66,7 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
           ))}
         </ul>
       </nav>
-      <div className="scroll">
+      <div className="scroll" tabIndex={0} role="region" aria-label="Import rows">
       <table>
         <caption>{filter ? `Rows with outcome ${filter}` : 'Every row'}: {rows.length}</caption>
         <thead>

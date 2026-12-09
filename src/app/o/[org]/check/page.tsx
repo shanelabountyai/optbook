@@ -117,7 +117,7 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
           {REASON_ORDER.filter((code) => r.reasons[code]).length === 0 ? (
             <p>No reasons applied.</p>
           ) : (
-            <div className="scroll">
+            <div className="scroll" tabIndex={0} role="region" aria-label="Decisions by reason">
             <table>
               <thead>
                 <tr>

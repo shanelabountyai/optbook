@@ -28,6 +28,13 @@ export class Refusal extends Error {
   }
 }
 
+/**
+ * A time, or a clock to read when called (D-207). A write path reads it after taking the contact lock, so every fact
+ * committed before the lock was granted is recorded at or before the time it decides at.
+ */
+export type When = string | (() => string);
+export const timeOf = (w: When): string => (typeof w === 'string' ? w : w());
+
 /** Runs `fn`; a `Refusal` thrown inside (after a rollback) becomes `{ ok: false, error }`. Anything else propagates. */
 export async function asValue<T, E extends string>(fn: () => Promise<T>): Promise<T | Fail<E>> {
   try {

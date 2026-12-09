@@ -72,7 +72,7 @@ export const setContactFacts = orgAction(
 
 export const mockSend = orgAction('org.update', z.object({ contactId: ref('contact'), channel, purpose }), async (ctx, i) => {
   await ownContact(ctx, i.contactId);
-  const r = await adminSend(ctx, { contactId: i.contactId, channel: i.channel, purpose: i.purpose }, ctx.userId, nowTs());
+  const r = await adminSend(ctx, { contactId: i.contactId, channel: i.channel, purpose: i.purpose }, ctx.userId, nowTs);
   if (!r.ok) return say(r.error);
   revalidatePath(page(ctx, i.contactId));
   const why = r.decision.reasons.map((x) => x.code).join(', ');
@@ -92,7 +92,7 @@ export const issueContactLink = orgAction(
 
 export const requestContactConfirmation = orgAction('org.update', z.object({ contactId: ref('contact'), channel, purpose: marketing }), async (ctx, i) => {
   await ownContact(ctx, i.contactId);
-  const r = await requestConfirmation(ctx, { contactId: i.contactId, channel: i.channel, purpose: i.purpose }, ctx.userId, nowTs());
+  const r = await requestConfirmation(ctx, { contactId: i.contactId, channel: i.channel, purpose: i.purpose }, ctx.userId, nowTs);
   if (!r.ok) return say(r.error);
   revalidatePath(page(ctx, i.contactId));
   if (!r.url) return { notice: `The confirmation message was denied (${r.decision.reasons.map((x) => x.code).join(', ')}); no link was issued. The decision is stored.` };

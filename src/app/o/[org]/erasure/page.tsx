@@ -44,9 +44,9 @@ export default async function ErasurePage({ params }: { params: Promise<{ org: s
                 {!r.status.overdue && r.status.at_risk && <> <span className="tag wait">AT RISK</span></>}
                 {r.status.state === 'COMPLETED' && ` · completed ${r.status.completed_at}${r.status.completed_late ? ' (late)' : ' (on time)'}`}
               </p>
-              <div className="scroll">
+              <div className="scroll" tabIndex={0} role="region" aria-labelledby={`sys-${r.requestId}`}>
               <table>
-                <caption>Systems for request {r.requestId}</caption>
+                <caption id={`sys-${r.requestId}`}>Systems for request {r.requestId}</caption>
                 <thead>
                   <tr>
                     <th scope="col">System</th>

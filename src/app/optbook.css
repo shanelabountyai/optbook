@@ -33,7 +33,7 @@ details > summary { cursor: pointer; font-weight: 600; }
 .panel { border-bottom: 1px solid var(--rule); padding: .6rem 0; }
 [role='status'], [role='alert'] { border: 1.5px solid currentColor; border-radius: 4px; padding: .5rem .75rem; }
 [role='alert'] { color: var(--no); }
-.scroll { overflow-x: auto; }
+.scroll { overflow-x: auto; } /* focusable regions (D-207): a keyboard can scroll them */
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 caption { text-align: left; color: var(--quiet); padding-bottom: .35rem; }
 th, td { text-align: left; vertical-align: top; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--rule); overflow-wrap: break-word; }
