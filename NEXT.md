@@ -1,5 +1,15 @@
 # NEXT
 
+## ▶ 2026-12-08: PRD D built on `feat/prd-d-import-ledger-rules` (D-201 to D-203). Waiting on Shane: look at golden case IM-19, then merge. Next item after that: PRD E (erasure completeness), on Opus.
+
+**Built:** item 14: `Object.hasOwn` in 3 catalog lookups. Item 5: `source` must be a slug and `region` a region-map key; `validateEvent` and `checkAppend` take the region map; `BAD_SOURCE_LABEL` before planning; region inputs are now selects. Item 4: an import row whose confirmation date would confirm a pending opt-in is `HOLD_REVIEW` with the new note `CONFIRMS_PENDING_OPT_IN`. New golden case IM-19 (its own one-row file, inline in `import.json`); property AC-e3 extended to pending pairs. PR #19 was merged under D-078 before the branch.
+
+**Gate (local, 2026-12-08):** `consent:eval` `109/109 OK` (import 20/20), `oracle: 2000/2000 agree`; `test:consent` 231 passed; `npm test` `958 passed | 32 skipped (990)`; `consent:lint` 0 problems; `fixtures:check` clean; `mocks:lint` 0 problems; typecheck 0 errors; lint 0 errors, 1 template warning; `foundation:drift` clean. e2e not run locally (two contact pages changed an input to a select); CI decides.
+
+**Open, yours:** IM-19 is a new golden case you have not seen, so the PR is **not** merged under D-078 (D-203). Wording drafts in `plain-words.ts` (held row, new note) are yours to edit. PR #14 (the review) is still a draft.
+
+---
+
 ## ▶ 2026-12-08: PRDs B to H approved and decisions 2 to 5 answered (D-200). Next item: build PRD D (import and ledger rules), on Opus.
 
 **Decided:** every PRD from B to H gets a go. Decision 2 (a): an import that confirms a pending opt-in is held. Decision 3 (a): `region` and the source label are restricted to closed values. Decision 4 (a): the README template half is cut to a "Built on" section. Decision 5: MIT. Decision 6 (S-07) is still open.
