@@ -119,8 +119,8 @@ export type RejectReason =
   | 'FUTURE_DATE'
   | 'MISSING_DATE_OPT_IN'
   | 'ERASED_IDENTIFIER';
-export type ImportNote = 'CONTACT_CREATED' | 'DATE_DEFAULTED' | 'DATE_ONLY' | 'PURPOSE_WIDENED' | 'WILL_BE_PENDING_DOUBLE_OPT_IN';
-const NOTE_ORDER: ImportNote[] = ['CONTACT_CREATED', 'DATE_DEFAULTED', 'DATE_ONLY', 'PURPOSE_WIDENED', 'WILL_BE_PENDING_DOUBLE_OPT_IN'];
+export type ImportNote = 'CONTACT_CREATED' | 'DATE_DEFAULTED' | 'DATE_ONLY' | 'PURPOSE_WIDENED' | 'WILL_BE_PENDING_DOUBLE_OPT_IN' | 'CONFIRMS_PENDING_OPT_IN';
+const NOTE_ORDER: ImportNote[] = ['CONTACT_CREATED', 'DATE_DEFAULTED', 'DATE_ONLY', 'PURPOSE_WIDENED', 'WILL_BE_PENDING_DOUBLE_OPT_IN', 'CONFIRMS_PENDING_OPT_IN'];
 
 export type PlannedRow = {
   row: number;
@@ -352,6 +352,14 @@ export function planImport(args: {
       if (v.global || v.channel || v.purpose) {
         done.push({ row: c.row, cells: c.cells, outcome: 'HOLD_REVIEW', notes: [], contact, drafts: [], identifier_hash: c.hash, held_drafts: drafts });
         continue;
+      }
+      // D-203: a file's confirmation date never confirms an opt-in already pending at that date; only the person can.
+      if (c.confirm_at) {
+        const sel = selectRuleSet(config, factValue(replay(events), 'region'), now);
+        if (sel.ok && pairStatus(replay(occurredBy(events, c.confirm_at)), sel.ruleSet, c.channel, purpose!) === 'pending') {
+          done.push({ row: c.row, cells: c.cells, outcome: 'HOLD_REVIEW', notes: ['CONFIRMS_PENDING_OPT_IN'], contact, drafts: [], identifier_hash: c.hash, held_drafts: drafts });
+          continue;
+        }
       }
     }
     const ids = drafts.map(() => `planned:${args.batch_id}:${(seq += 1)}`);
