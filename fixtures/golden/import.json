@@ -573,6 +573,58 @@
      }
     ]
    }
+  },
+  {
+   "id": "IM-20",
+   "title": "IM-20 (D-204): a pending row dated later in the same file still holds the confirming row",
+   "input": {
+    "csv_text": "email,topic,status,date,confirmed\nfay@example.com,newsletter,pending,2026-10-05,\nfay@example.com,newsletter,subscribed,2026-10-02,2026-10-06\n",
+    "contacts": []
+   },
+   "expected": {
+    "rows": [
+     {
+      "row": 1,
+      "outcome": "APPEND",
+      "notes": [
+       "CONTACT_CREATED",
+       "DATE_ONLY",
+       "WILL_BE_PENDING_DOUBLE_OPT_IN"
+      ],
+      "drafts": [
+       {
+        "type": "OPT_IN",
+        "channel": "email",
+        "purpose": "newsletter",
+        "occurred_at": "2026-10-05T00:00:00Z"
+       }
+      ]
+     },
+     {
+      "row": 2,
+      "outcome": "HOLD_REVIEW",
+      "notes": [
+       "CONFIRMS_PENDING_OPT_IN"
+      ],
+      "drafts": [],
+      "held_drafts": [
+       {
+        "type": "OPT_IN",
+        "channel": "email",
+        "purpose": "newsletter",
+        "occurred_at": "2026-10-02T00:00:00Z"
+       },
+       {
+        "type": "OPT_IN_CONFIRM",
+        "channel": "email",
+        "purpose": "newsletter",
+        "method": "import",
+        "occurred_at": "2026-10-06T00:00:00Z"
+       }
+      ]
+     }
+    ]
+   }
   }
  ]
 }

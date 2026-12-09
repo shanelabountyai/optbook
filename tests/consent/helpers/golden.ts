@@ -36,7 +36,7 @@ export const EXPECTED_IDS: Record<string, string[]> = {
   preferences: [...range('PC', 1, 7), ...range('OC', 1, 4)],
   identity: range('ID', 1, 4),
   erasure: range('ER', 1, 9),
-  import: range('IM', 1, 19),
+  import: range('IM', 1, 20),
   audit: range('AU', 1, 6),
   confirmations: range('CF', 1, 15),
 };

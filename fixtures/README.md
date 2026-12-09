@@ -19,7 +19,7 @@ On the `prd` branch this directory holds only this file. Phase 1 creates the fil
 | `golden/preferences.json` | PRD §5c | PC-01 to PC-07, OC-01 to OC-04 | Transcribed. Starting states refer to decision cases by id (`WE-01`, `WE-08`) and reuse their events. |
 | `golden/identity.json` | PRD §5d | ID-01 to ID-04 | Transcribed. Two hashes are known-answer values. |
 | `golden/erasure.json` | PRD §5d | ER-01 to ER-09 | Transcribed, including the fan-out policy values. |
-| `golden/import.json` and `import/im-sample.csv` | PRD §5e, D-203 | IM-01 to IM-18 (19 rows); IM-19 (its own one-row file and ledger, inline in the JSON) | The CSV is the block below, byte for byte. The JSON holds the ledger before the import, the tombstoned address, the mapping, the import time, the expected outcome, notes and events per row, and the summary counts. |
+| `golden/import.json` and `import/im-sample.csv` | PRD §5e, D-203 | IM-01 to IM-18 (19 rows); IM-19 and IM-20 (each with its own file and ledger, inline in the JSON; D-203, D-204) | The CSV is the block below, byte for byte. The JSON holds the ledger before the import, the tombstoned address, the mapping, the import time, the expected outcome, notes and events per row, and the summary counts. |
 | `golden/audit.json` | PRD §5f | AU-01 to AU-06 | Transcribed. AU-06's hash is a known-answer value. |
 | `golden/confirmations.json` | `docs/optbook/GOLDEN-CONFIRMATIONS.md` (the fenced JSON block) | CF-01 to CF-15 | Extracted byte for byte like the decisions file; SHA-256 checked by `fixtures:check`. Carries `RS-STRICT` v3, which the runner adds to the decisions config (D-145, D-150, D-157). |
 
