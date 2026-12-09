@@ -48,7 +48,7 @@ Each line is a count a command in this repository printed, with the command and 
 | What the demo seed wrote | `contacts 41, identifiers 76, events 174, storedDecisions 15, mockSends 15, erasureRequests 4, erasuresCompleted 2, deadTasks 1, tombstonesActive 6, tombstonesLifted 1, importBatches 1, importRows 19, heldRowsOpen 1` | `npm run seed:demo:test` (run by `e2e/global-setup.ts`) | CI |
 | Whole vitest suite | `Test Files  97 passed (97)`; `Tests  953 passed \| 32 skipped (985)` | `npm test` | local, 2026-12-07, and CI |
 | Whole vitest suite with row-level security enforced | `Tests  984 passed \| 1 skipped (985)` | `npx vitest run` with `RLS_MODE=enforce` | CI (`ci (enforce)`) |
-| Browser paths (production build) | `27 passed`, including one per PRD §2 role in `e2e/users.spec.ts` and an axe WCAG A/AA pass on 19 pages (`0 violations`) | `npx playwright test` | CI, both legs |
+| Browser paths (production build) | `27 passed`, including one per PRD §2 role in `e2e/users.spec.ts` and an axe WCAG A/AA pass on 24 pages (11 public URLs and after-action states, 13 admin pages including an import batch), each checked twice: light at Playwright's default desktop viewport and dark at 390x844. `48` checks, `0 violations` (`npx playwright test e2e/a11y.spec.ts`, local, 2026-12-09) | `npx playwright test` | CI, both legs |
 
 ## What was not checked
 
