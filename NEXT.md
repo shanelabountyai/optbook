@@ -1,5 +1,20 @@
 # NEXT
 
+## ▶ 2026-12-11 (unattended five-lens fixes run): the review's 3 must-fixes were already closed on `main`; `LICENSE` added (MIT, D-211); nothing else changed (D-210). Next item unchanged: PRD B, on Sonnet.
+
+**Done:** re-checked each must-fix of PR #14 at `14edfe8`: all three closed by #16 and #17 (D-197, D-199). Added the root `LICENSE` that D-200 decision 5 asked for; holder `Lab Intelligence, LLC`, as in scorebook (D-211). Should-fix items still open are in PRDs B, C, F and G, left for the sessions Shane set (D-210). Branch `fix/five-lens-2026-12-11`, draft PR "Five-lens fixes 2026-12-11".
+
+**Gate (cloud, this branch), as printed:** `npm ci` failed at `postinstall` (`prisma generate`: `Failed to fetch sha256 checksum at https://binaries.prisma.sh/... - 403 Forbidden`); `consent:eval` `110/110 OK`, `oracle: 2000/2000 agree`; `test:consent` `Tests  233 passed (233)`; `consent:lint` `12 files, 0 problem(s)`; `fixtures:check` clean; `mocks:lint` `64 files, 0 problem(s)`; `lint` `0 errors, 1 warning` (template warning). Could not run here: `typecheck` (exit 1, 296 `error TS` lines, 29 naming the missing `@/generated/prisma` client), `npm test`, `build`, `test:e2e` (no Prisma client, no Postgres), `foundation:drift` (`fatal: bad revision 'v1.7.0'`; the diff against `origin/main` touches only `LICENSE`, `NEXT.md` and `docs/optbook/DECISIONS.md`). CI decides; its result is on the PR.
+
+**You:**
+
+- You: check the licence holder (D-211); say so if it should be `Shane LaBounty` instead.
+- You: PRD B is still the next item, on Sonnet; then C, F and G.
+- You: decision 6 of the review (cross-channel opt-in through an email link, S-07) is still open.
+- You: close PR #14 once PRDs B, C, F and G are built.
+
+---
+
 ## ▶ 2026-12-11: D-207 known limit checked on `fix/d207-writer-clock` (D-209): does not reproduce, no code change. Next item: PRD B (docs truth remainder), on Sonnet.
 
 **Done:** Shane picked "fix it first". A test of the reverse interleaving (send stores `allow` at 15:00:00, then an admin opt-out whose clock read 14:59:00) passes with no code change: `appendDraftsTx`'s `recordTime` (D-074) records the opt-out at 15:00:01, so proof still matches. All 9 ledger write sites go through it. The known limit is withdrawn (D-209); the test stays as a regression check.
