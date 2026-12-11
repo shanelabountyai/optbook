@@ -1,5 +1,15 @@
 # NEXT
 
+## ▶ 2026-12-11: D-207 known limit checked on `fix/d207-writer-clock` (D-209): does not reproduce, no code change. Next item: PRD B (docs truth remainder), on Sonnet.
+
+**Done:** Shane picked "fix it first". A test of the reverse interleaving (send stores `allow` at 15:00:00, then an admin opt-out whose clock read 14:59:00) passes with no code change: `appendDraftsTx`'s `recordTime` (D-074) records the opt-out at 15:00:01, so proof still matches. All 9 ledger write sites go through it. The known limit is withdrawn (D-209); the test stays as a regression check.
+
+**Gate (local, 2026-12-11):** `consent:eval` `110/110 OK`; `npm test` `964 passed | 32 skipped (996)`; `consent:lint` 0 problems; `fixtures:check` clean; typecheck exit 0; lint 0 errors, 1 template warning; `foundation:drift` clean. e2e not run (no UI change).
+
+**Next item:** PRD B, `docs/optbook/prds/PRD-B-docs-truth-remainder.md`. Shane picked Sonnet for it. PR #14 is still a draft.
+
+---
+
 ## ▶ 2026-12-09: PRD H built on `feat/prd-h-test-tooling` (D-207, D-208). Next item: PRD B (docs truth remainder), Sonnet will do.
 
 **Built:** all three suspected items reproduced before they were fixed. (15) A send allowed after an opt-out that committed while it waited on the contact lock; the send and the public write paths now read the clock after the lock (`When`, `timeOf`). (24) A second inbound STOP for an unknown number threw a raw P2002; `inboundStop` now locks the number first. (25) `GET /u/<snowman>/unsubscribe` was a 500; 5 token redirects now encode the segment. (23) CI `permissions: contents: read`, actions pinned by commit. (16) The axe spec checks 24 pages, light at the desktop viewport and dark at 390x844; its first run found 3 keyboard-unreachable scroll regions on `/erasure`, and all 5 `.scroll` wrappers are now focusable named regions. (17) Shane picked "Lockfile fix": cross-spawn 7.0.6 to 7.1.2; effect (prisma@6 downgrade only) accepted.

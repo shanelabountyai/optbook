@@ -2,9 +2,12 @@
 // lock and inserts the SendLog row that brings the count to the cap; sendMessage on connection B is started and is
 // seen waiting in pg_locks; A commits; B's stored decision is a FREQUENCY_CAP deny. Had B not waited, it would have
 // allowed (shown by deciding on what B could see before A committed).
+import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { decide } from '@/lib/consent/decide';
+import { recordRestrictive } from '@/lib/optbook/admin';
 import { OPTBOOK } from '@/lib/optbook/config';
+import { verifyStoredDecision } from '@/lib/optbook/proof';
 import { inboundStop, sendMessage } from '@/lib/optbook/send';
 import { loadGolden } from '../consent/helpers/golden';
 import { resetAuthTables } from '../helpers/auth';
@@ -90,6 +93,25 @@ describe('PRD H 15: the send decides at a time read after the contact lock', () 
       await a.query('ROLLBACK').catch(() => {});
       await a.end();
     }
+  });
+});
+
+// D-209: the D-207 known limit, reverse interleaving. An admin read its clock one minute before a send's decision
+// time, then waited on the contact lock until the send committed `allow`. Commit order is all that matters, so the
+// test runs them in that order. The opt-out is recorded one second after the decision (D-074), and proof still matches.
+describe('D-209: a writer that read its clock before a committed send', () => {
+  it('records after the decision; the stored allow still verifies MATCH', { timeout: 30_000 }, async () => {
+    const { orgId, ctx } = await newOrg();
+    const contactId = await rawContact(orgId, [{ channel: 'email', value: 'early.clock@example.com' }]);
+    await insertEvents(orgId, contactId, we01.input.events);
+    const s = await sendMessage(ctx, { contactId, channel: 'email', purpose: 'newsletter' }, AT);
+    if (!s.ok) throw new Error(s.error);
+    expect(s.decision.outcome).toBe('allow');
+    const early = '2026-11-20T14:59:00Z';
+    expect(await recordRestrictive(ctx, { contactId, kind: 'global_unsubscribe', note: 'Phoned support' }, randomUUID(), early)).toEqual({ ok: true, appended: 1 });
+    const e = (await db.consentEvent.findMany({ where: { orgId, contactId, type: 'GLOBAL_UNSUBSCRIBE' } }))[0]!;
+    expect([e.occurredAt, e.recordedAt]).toEqual([early, '2026-11-20T15:00:01Z']);
+    expect(await verifyStoredDecision(ctx, s.decisionId)).toEqual({ ok: true, result: 'MATCH' });
   });
 });
 
