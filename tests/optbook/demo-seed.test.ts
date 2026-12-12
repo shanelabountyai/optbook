@@ -71,6 +71,18 @@ describe('4.1 the optbook demo seed', () => {
     console.log(`demo-seed: reason codes ${REASON_ORDER.length}/${REASON_ORDER.length} (${s.reasonsAtDemo.length} at ${DEMO_AT}, NO_RULE_SET_IN_FORCE at ${DEMO_EARLY_AT})`);
   }, 90_000);
 
+  // The counts docs/DEMO.md stop 1 tells the presenter to expect (PRD B item 18). An edit here means DEMO.md changes too.
+  it('DEMO.md stop 1: the checker counts at the demo time', async () => {
+    const counts = async (channel: string, purpose: string) => {
+      const r = await checkAudience({ orgId }, { message: { channel, purpose }, at: DEMO_AT });
+      if (!r.ok) throw new Error(r.error);
+      return { checked: r.checked, allow: r.outcomes.allow.length, deny: r.outcomes.deny.length, noIdentifier: r.noIdentifier.length, exempted: (r.reasons.TRANSACTIONAL_EXEMPTION ?? []).length > 0 };
+    };
+    expect(await counts('sms', 'promotional')).toEqual({ checked: 41, allow: 0, deny: 35, noIdentifier: 6, exempted: false });
+    expect(await counts('email', 'newsletter')).toMatchObject({ checked: 41, allow: 11, deny: 30 });
+    expect(await counts('email', 'transactional')).toMatchObject({ checked: 41, allow: 35, exempted: true });
+  }, 90_000);
+
   it('IM-02 is still held, unresolved, in the committed import of the PRD sample', async () => {
     const batch = await db.importBatch.findFirstOrThrow({ where: { orgId, status: 'committed' } });
     const held = await db.importRow.findMany({ where: { orgId, batchId: batch.id, outcome: 'HOLD_REVIEW' } });

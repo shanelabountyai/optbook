@@ -1,5 +1,17 @@
 # NEXT
 
+## ▶ 2026-12-12: PRD B built on `feat/prd-b-docs-truth`, PR #25 (D-212). Next item: PRD C (README in five minutes), on Sonnet.
+
+**Built:** (18) a new case in `tests/optbook/demo-seed.test.ts` asserts the three checker counts in DEMO.md stop 1 at `DEMO_AT`: SMS + promotional `41/0/35/6`; email + newsletter `11/30`; email + transactional `35` allowed with `TRANSACTIONAL_EXEMPTION`. DEMO.md names the test. (20) README and DEMO "never" sentences about behaviour now name their evidence and the limit of that evidence (PRD §10), with LR-7/D-152 as the one exception. README template lines (`db:setup`, layout) left for PRD C. Renumbered D-210 to D-212 after merging `main` (the five-lens run took D-210 and D-211).
+
+**Gate (local, 2026-12-12):** `consent:eval` `110/110 OK`; `demo-seed.test.ts` `8 passed (8)`; `consent:lint` `12 files, 0 problem(s)`; `fixtures:check` clean; typecheck exit 0; lint 0 errors, 1 template warning. Full `npm test` and e2e not run locally (one test file and docs changed); CI decides.
+
+**Independent review:** no must-fix. Should-fix (DEMO.md quoted a `describe` title as a test name) and 3 nits fixed.
+
+**Open, yours:** the README wording is product copy; replace it if you prefer your own (PRD B open question). The open items from the entry below still stand.
+
+---
+
 ## ▶ 2026-12-11 (unattended five-lens fixes run): the review's 3 must-fixes were already closed on `main`; `LICENSE` added (MIT, D-211); nothing else changed (D-210). Next item unchanged: PRD B, on Sonnet.
 
 **Done:** re-checked each must-fix of PR #14 at `14edfe8`: all three closed by #16 and #17 (D-197, D-199). Added the root `LICENSE` that D-200 decision 5 asked for; holder `Lab Intelligence, LLC`, as in scorebook (D-211). Should-fix items still open are in PRDs B, C, F and G, left for the sessions Shane set (D-210). Branch `fix/five-lens-2026-12-11`, draft PR "Five-lens fixes 2026-12-11".
