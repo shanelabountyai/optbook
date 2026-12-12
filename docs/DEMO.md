@@ -33,7 +33,7 @@ You see `41 checked: 0 allowed, 35 denied, 6 with no identifier on sms` and a ta
 
 **Say:** "One question: may we send this, now? The answer is computed from an append-only ledger, not read from a status column, and it gives every reason that applies, not just the first."
 
-Then try **Email** + **Newsletter** (11 allowed, 30 denied) and **Email** + **Transactional** (35 allowed, with `TRANSACTIONAL_EXEMPTION` listed). **Say:** "Transactional sets some reasons aside, but not an erasure, a complaint or a hard bounce." Evidence, if asked: golden cases WE-23 and WE-26, the generated-input test "a transactional message is never allowed when a never-exempt reason applies" in `tests/consent/decide.test.ts`, and the rule-set loader, which refuses a rule set that lists one of them as exempt (`NEVER_EXEMPT_REASON`). Those are tests over the cases they generate, not a proof (PRD §10).
+Then try **Email** + **Newsletter** (11 allowed, 30 denied) and **Email** + **Transactional** (35 allowed, with `TRANSACTIONAL_EXEMPTION` listed). **Say:** "Transactional sets some reasons aside, but not an erasure, a complaint or a hard bounce." Evidence, if asked: golden cases WE-23 (erasure) and WE-26 (complaint); for all of them, including a hard bounce, the generated-input test "a transactional message is never allowed when a never-exempt reason applies" in `tests/consent/decide.test.ts`, and the rule-set loader, which refuses a rule set that lists one of them as exempt (`NEVER_EXEMPT_REASON`). Those are tests over the cases they generate, not a proof (PRD §10).
 
 ### 2. Why this person (contact page)
 
@@ -72,7 +72,7 @@ Back on the contact page, open **Issue a link** again: kind **One-click unsubscr
 
 Type any note in "Evidence note for row 2", **Approve row 2** → "approved at …". *Works once per seed.*
 
-**Say:** "The file cannot overrule the person. A named admin can, with a note." Evidence, if asked: the import golden cases (IM-01 to IM-20) and a property test over 300 generated ledgers and files ("an import never turns a no into a yes" in `tests/consent/import.test.ts`) find no row that turns a no, or a pending opt-in, into a yes. They show the cases they generate, not every file (PRD §10). The one place a never-exempt state does not stop a (mock) send is a sign-up confirmation to an erased address with no live contact (LR-7, D-152), and that is a sign-up, not an import.
+**Say:** "The file cannot overrule the person. A named admin can, with a note." Evidence, if asked: the import golden cases (IM-01 to IM-20) and a property test over 300 generated ledgers and files (the "an import never turns a no into a yes" block in `tests/consent/import.test.ts`) find no contact whose "no", or pending opt-in, for a channel and purpose becomes a yes after the import. They show the cases they generate, not every file (PRD §10). The one place a never-exempt state does not stop a (mock) send is a sign-up confirmation to an erased address with no live contact (LR-7, D-152), and that is a sign-up, not an import.
 
 Point at the `REJECT` and `SKIP_ERASED` rows: an erased address is not re-imported.
 
