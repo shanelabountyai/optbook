@@ -1,10 +1,65 @@
 # optbook
 
-> Cloned from saas-foundation v1.7.0. Port 8400. Upgrade with `npm run foundation:status`; template-owned paths are listed in the template's plan §3.2.
-
-**optbook: Consent & Preference Center.** An append-only consent ledger, a pure send-eligibility decision that reports every applicable reason in a fixed order, a tokenized preference center, erasure fan-out with a clock and tombstones, a consent-history import with a preview, and proof of any past decision. Channels are email and SMS; every send adapter is a mock.
+**Consent & Preference Center.** A marketing team's record of who may be contacted usually lives in several systems, and none of them can say why it believes what it believes. optbook is one place that answers a single question, the same way every time, with its reasons: **may we send this message, of this purpose, on this channel, to this contact, at this time?** It answers from an append-only ledger of consent events, never from a stored status, so the answer can be re-derived for any past moment. Channels are email and SMS; every send adapter is a mock.
 
 > **optbook is a learning and portfolio project. It is not deployed and has no users.** Every contact, address, phone number, consent record and send in it is synthetic. It never sends a real email or SMS: the send adapters are mocks that write to a table. **optbook is not legal advice.** Its rule sets have invented names and illustrative values and must not be relied on as describing any law, regulation or carrier policy. Passing its tests says nothing about compliance with anything. Anything marked **[legal review]** is a rule a real deployment would need a qualified person to decide. Built by Lab Intelligence as a build-log project.
+
+**A sentence the block above does not carry:** optbook's own consent sends are mocks. The template it is built on (below) keeps its sign-in mail transport, which has a provider path that is off unless keys are supplied (D-006). No keys are set in this repository, and `npm run mocks:lint` checks optbook's own files, not the template's `src/core` or `src/modules`.
+
+## See it without a database
+
+```bash
+npm ci
+npm run consent:eval
+```
+
+`consent:eval` runs every golden case through the pure engine and needs no database. It prints one line per case, then totals. Three lines of its output, and the last one, as printed on 2026-12-14:
+
+```
+WE-02 deny [PENDING_DOUBLE_OPT_IN] OK
+WE-08 deny [GLOBAL_UNSUBSCRIBE] OK
+CF-15 deny [ERASED_SUPPRESSED,TRANSACTIONAL_EXEMPTION] OK
+...
+consent:eval: decisions 35/35, tokens 9/9, preferences 11/11, identity 4/4, erasure 9/9, import 21/21, audit 6/6, confirmations 15/15; 110/110 OK
+```
+
+How to read a line: the case id, the decision (`allow` or `deny`), the reasons that apply, in a fixed order, in brackets, then `OK` if the engine and the frozen expected value agree. `[]` means no reason applies. A case id is `WE-` for the worked examples and `CF-` for the confirmation cases. `OK` shows the engine matches what its authors wrote down, not that the rule is right (PRD §10).
+
+## Run the demo
+
+The full walkthrough, with the accounts, the sample data and what to say at each stop, is **[docs/DEMO.md](docs/DEMO.md)**. To run it you need a local Postgres (next section). Two screens from the seeded demo:
+
+![The eligibility checker, showing a decision with its reasons](docs/optbook/brief/check.png)
+
+![A contact's preference page](docs/optbook/brief/preferences.png)
+
+## Reading order
+
+1. This file, then [docs/DEMO.md](docs/DEMO.md).
+2. [docs/optbook/PRD.md](docs/optbook/PRD.md): what it does and the limits of what is claimed (§10).
+3. [docs/optbook/DECISIONS.md](docs/optbook/DECISIONS.md): every call, and it outranks the PRD where they differ.
+4. [CLAUDE.md](CLAUDE.md): the non-negotiables and the working rules.
+5. [docs/optbook/CLOSEOUT.md](docs/optbook/CLOSEOUT.md).
+
+## Six words
+
+| Word | Meaning here |
+|---|---|
+| Ledger | The append-only list of consent events. Nothing is edited or deleted. |
+| Decision | The answer to the one question: allow or deny, plus every reason that applies. |
+| Reason | One of 14 fixed codes (`REASON_ORDER` in `src/lib/consent/schema.ts`). All that apply are reported. |
+| Tombstone | A keyed hash of an erased address, so it is not re-imported. The address itself is not kept. |
+| Hold | An import row that would turn a no into a yes. It waits for a person. |
+| Golden case | A frozen expected decision, written down before the code. Never edited to pass a test. |
+
+## The decisions that matter most
+
+- **D-005, D-006:** a tree copy of the template with no shared history; only `billing` removed, the rest kept and unwired.
+- **D-007:** time is UTC strings at second precision, and the engines never read a clock.
+- **D-009, D-010:** latest fact wins, restrictive wins ties; a person's own later opt-in revives a pair, an import never does.
+- **D-013:** transactional exemptions are data, and erasure, complaint and hard bounce can never be exempted.
+- **D-018:** erasure keeps pseudonymous ledger rows and writes keyed-hash tombstones.
+- **D-078:** pull requests merge when every named check is clean.
 
 ## What it does
 
@@ -62,107 +117,12 @@ Each line is a count a command in this repository printed, with the command and 
 
 **Sign-up is simulated end to end.** The public sign-up form at `/j/<org>` stores a pending row; no message is delivered, and the confirm link is shown once to an admin on the org's Sign-ups page, who passes it on. So the "proof of control" behind a sign-up, and behind lifting an erased address's tombstone, is simulated: an admin who signs up an erased address can confirm it themselves (D-155). **[legal review]**
 
-Everything below this line is the saas-foundation template's README.
+## Built on saas-foundation v1.7.0
 
----
+optbook is a tree copy of the saas-foundation template at v1.7.0 (Next.js 16, Prisma 7, PostgreSQL 17, vitest, Playwright; port 8400), with `billing` removed. The template supplies sign-in with TOTP, orgs and roles, one authorization path, an append-only audit log, share links and cron. Its own README, plan and changelog are not carried here (D-199); `CHANGELOG.md` and `BACKLOG.md` are the template's.
 
-A Next.js 16 + Prisma 7 + Postgres template with the parts every multi-tenant app rebuilds: magic-link sign-in with TOTP,
-orgs and roles, one authorization path, an append-only audit log, share links, cron, and optional billing (Stripe) and
-notifications (SMS). Its safety rules are executable: `tests/invariants/` holds INV-01 to INV-28, and CI fails if one breaks.
+Template-owned paths (`src/core/**`, `src/modules/**`, `prisma/schema/core.prisma`, core migrations, `tests/invariants/**`, `scripts/foundation-*.ts`, the security routes) are never edited; `npm run foundation:drift` fails if one is. `npm run foundation:status` compares the version to the latest release.
 
-Releases: `CHANGELOG.md`. The template's design spec and plan stay in the saas-foundation repository; this clone does not carry them (D-199).
+**What optbook added:** the pure engines in `src/lib/consent/` (checked by `npm run consent:lint`), the services in `src/lib/optbook/`, the admin and public pages under `src/app/`, the mock send adapters (checked by `npm run mocks:lint`), the consent tables in their own `prisma/schema/` file, the golden fixtures in `fixtures/`, and the demo seed (`npm run seed:demo`).
 
-## Quickstart (about 10 minutes)
-
-Needs Node 22 and a local Postgres 17 you can create databases in (Homebrew `postgresql@17` works with no password).
-
-```bash
-git clone git@github.com:shanelabountyai/saas-foundation.git my-app
-cd my-app
-git remote rename origin template
-git checkout -B main v1.0.0   # -B: a fresh clone already has a main
-npm ci
-npm run new-project -- my-app 4200   # name and port; rewrites package.json, CI, Playwright, README
-npm run db:setup                     # creates my_app and my_app_test, writes .env.local and .env.test, migrates both
-npm run seed:demo                    # two orgs, owner/admin/member each; owners and admins have TOTP
-npm run dev                          # http://localhost:4200/demo
-```
-
-**Do not use GitHub's "Use this template" button.** It drops the shared history, so later fixes can't be merged.
-Working on the template itself: `npm run dev:template` serves on :4100.
-
-`db:setup` never overwrites an existing `.env.*` and never prints a value. It uses your OS user against `localhost:5432`;
-set `PGUSER`/`PGPASSWORD` or `LOCAL_PG_URL_BASE` for a different Postgres. Real keys (Resend, Stripe, Twilio) are optional
-and go in `.env.local`; without them email is captured in the database, billing uses a mock, and SMS is off.
-
-### Row-level security on Neon (optional, `RLS_MODE=enforce`)
-
-`db:setup` gives you two roles locally: the owner (`DATABASE_URL` while RLS is off, `DATABASE_URL_SYSTEM`, `DIRECT_URL`) and
-`<name>_app_rw` with `NOBYPASSRLS` (`DATABASE_URL_APP_RW`). To enforce locally, set `DATABASE_URL` to the app_rw URL and
-`RLS_MODE=enforce` together: app_rw with RLS off sees no org rows, because off mode sets no org. On Neon, the role the console creates is a `neon_superuser` with `BYPASSRLS`, so the app role is made
-in SQL, as the owner, on the branch:
-
-```sql
-CREATE ROLE app_rw LOGIN PASSWORD '<generate one>' NOBYPASSRLS NOSUPERUSER;
-GRANT USAGE ON SCHEMA public TO app_rw;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_rw;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_rw;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_rw;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO app_rw;
-```
-
-Then in Vercel: `DATABASE_URL` = app_rw through the pooler (`-pooler` host), `DATABASE_URL_SYSTEM` = the owner through the pooler,
-`DIRECT_URL` = the owner without the pooler, `RLS_MODE=enforce`. Run `npm run rls:policies` once for your own org-owned models and
-commit the migration; INV-30 fails until you do. The pooler accepts an SQL-created role (spike S4a ran through it).
-
-## Commands
-
-| Command | What it does |
-|---|---|
-| `npm test` | vitest against the local test database: unit, integration and all invariants |
-| `npm run test:e2e` | Playwright against a production build (`E2E_DEV=1` runs the dev server for debugging one spec) |
-| `npm run lint` / `typecheck` | ESLint (including the core-boundary rule) and `tsc` |
-| `npm run db:migrate` | create a migration in dev; `db:migrate:test` applies to the test database |
-| `npm run seed:demo` | idempotent demo accounts; refuses a cloud database |
-| `npm run foundation:drift` | in a clone: fails if a template-owned file was edited |
-| `npm run foundation:status` | in a clone: current vs latest release, and any `security:` changelog entries between |
-| `npm run foundation:check-modules` | builds a scratch copy with both modules deleted (CI runs it) |
-
-## Layout
-
-- `src/core/`: env, db, auth, tenancy, authz, audit, tokens, email, share links, cron. Never imports from `src/modules` or `src/app` (lint-enforced).
-- `src/modules/{billing,notifications}/`: optional, deletable.
-- `src/app/`: routes. `src/app/cron-jobs.ts` is where a clone adds its own cron work. `src/app/org-hooks.ts` holds the
-  clone's org hooks: `beforeOrgDelete` (runs before an org is deleted; throwing stops it) and `filterListedOrgs` (which of a
-  user's orgs `/onboarding` and `/demo` list; default all, and it can only hide, never add — D-22).
-- `prisma/schema/`: `core.prisma` plus one file per module. A clone's tables get their own file and migrations.
-- `tests/invariants/`: the security rules as tests. `tests/fixtures/app.ts` holds a clone's harness rows.
-
-## Removing a module
-
-Delete the paths listed for it in `scripts/foundation-modules.ts`, and the lines marked `// billing` or `// notifications`
-(`{/* billing */}` in `layout.tsx`) in `prisma/schema/core.prisma`, `src/app/cron-jobs.ts` and `src/app/o/[org]/layout.tsx` —
-that includes the module's nav link, so it goes with the rest.
-`foundation:check-modules` does exactly this in a scratch copy (`removeModule()` in `scripts/foundation-modules.ts`) and
-requires validate, typecheck, the module-tooling unit tests, build and drift to pass.
-The module's tables stay in the migration history; drop them with a clone migration if you want them gone. Date that
-migration after the template's newest migration: the RLS policy migrations up to `20261108000002` `ALTER` module tables
-unguarded. Policy migrations from 1.6.2 on skip a module table that no longer exists.
-
-If your own code imports a module outside the marked lines (a clone's own routes or lib files, not just
-`cron-jobs.ts`/`org-hooks.ts`), list it in `src/app/required-modules.ts`. `check-modules` leaves a required module in
-place and still removes the rest.
-
-## Staying current
-
-Template-owned paths (core, modules, invariants, security routes) are never edited in a clone, so `git merge vX.Y.Z` is clean.
-An urgent local patch goes in `FOUNDATION_PATCHES.md` as `` `path` `hash` — reason `` (drift prints the hash to paste in) and moves upstream at the next release. The excuse stops matching, and drift fails again, once that path changes further.
-Upgrade steps and versioning rules: `IMPLEMENTATION_PLAN.md` §3.3.
-
-## Not included
-
-Legal pages are stubs (`/legal/privacy`, `/legal/terms`) and are not legal advice. There is no audit-log viewer and no
-`/o/[org]/settings/security` page yet.
-
-No cookie banner: the foundation sets only strictly necessary cookies (`session`, `totp_pending`), and those need no consent.
-If you add analytics, ads or any other non-essential tracker, you need consent first (spec D-20).
+Licence: MIT, see [LICENSE](LICENSE) (D-211).
