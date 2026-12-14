@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { requireOrg } from '@/core/authz/guards';
 import { can } from '@/core/authz/permissions';
 import { ActionForm } from '@/core/ui/action-form';
-import { PairTable, Sentences, Timeline } from '@/app/_optbook/admin-ui';
+import { PairTable, Reasons, Sentences, Timeline } from '@/app/_optbook/admin-ui';
 import { CHANNEL_LABEL, label, PURPOSE_LABEL } from '@/app/_optbook/labels';
 import { isTimestamp } from '@/lib/consent/time';
 import { marketingPurposes } from '@/lib/consent/schema';
@@ -145,8 +145,8 @@ export default async function ContactDetail({ params, searchParams }: { params: 
               <li key={d.id}>
                 <Link href={`${base}/decisions/${d.id}`}>
                   {d.at}: {d.channel} {d.purpose}, {d.outcome === 'allow' ? 'allowed' : 'denied'}
-                  {d.reasons.length ? ` (${d.reasons.join(', ')})` : ''}
                 </Link>
+                {d.reasons.length > 0 && <Reasons codes={d.reasons} />}
                 {d.sends.length > 0 && ` · mock adapter wrote ${d.sends.length} row${d.sends.length > 1 ? 's' : ''}`}
               </li>
             ))}
@@ -289,7 +289,7 @@ export default async function ContactDetail({ params, searchParams }: { params: 
           <ActionForm action={requestContactErasure.bind(null, ctx.slug)}>
             <input type="hidden" name="contactId" value={id} />
             <label htmlFor="e-confirm">Type the contact id to confirm</label> <input id="e-confirm" name="confirmation" autoComplete="off" required />{' '}
-            <button type="submit">Request erasure</button>
+            <button type="submit" className="danger">Request erasure</button>
           </ActionForm>
           </details>
         </section>

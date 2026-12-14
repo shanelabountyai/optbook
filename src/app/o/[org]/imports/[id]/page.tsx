@@ -4,8 +4,8 @@ import { requireOrg } from '@/core/authz/guards';
 import { can } from '@/core/authz/permissions';
 import { ActionForm } from '@/core/ui/action-form';
 import { IMPORT_OUTCOMES, type ImportNote, type ImportOutcome, type RejectReason } from '@/lib/consent/import';
-import { NOTE_WORDS, OUTCOME_WORDS, REJECT_WORDS } from '@/app/_optbook/plain-words';
-import { importBatchPage } from '@/lib/optbook/views';
+import { eventWords, NOTE_WORDS, OUTCOME_WORDS, REJECT_WORDS } from '@/app/_optbook/plain-words';
+import { contactNames, importBatchPage } from '@/lib/optbook/views';
 import { commitBatch, discardBatch, resolveHold } from './actions';
 
 export const metadata = { title: 'Import batch' };
@@ -20,6 +20,7 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
   const page = await importBatchPage(ctx, id, filter);
   if (!page) notFound();
   const { batch, rows } = page;
+  const names = await contactNames(ctx, rows.flatMap((r) => (r.contactId ? [r.contactId] : [])));
   const admin = can(ctx.role, 'org.update');
   const base = `/o/${ctx.slug}/imports/${id}`;
   return (
@@ -47,7 +48,7 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
           </ActionForm>
           <ActionForm action={discardBatch.bind(null, ctx.slug)}>
             <input type="hidden" name="batchId" value={batch.id} />
-            <button type="submit">Discard this preview</button>
+            <button type="submit" className="secondary">Discard this preview</button>
           </ActionForm>
         </section>
       )}
@@ -82,7 +83,15 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} className={r.outcome === 'HOLD_REVIEW' ? 'held' : undefined}>
-              <td>{r.rowNumber}</td>
+              <td>
+                {r.rowNumber}
+                {r.contactId && (
+                  <>
+                    {' '}
+                    <Link href={`/o/${ctx.slug}/contacts/${r.contactId}`}>{names.get(r.contactId) ?? 'Contact'}</Link>
+                  </>
+                )}
+              </td>
               <td>{r.outcome}</td>
               <td>
                 {r.reason ? REJECT_WORDS[r.reason as RejectReason] : OUTCOME_WORDS[r.outcome as ImportOutcome]}
@@ -104,12 +113,24 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
                   `${r.resolution} at ${r.resolvedAt}`
                 ) : admin && batch.status === 'committed' ? (
                   <ActionForm action={resolveHold.bind(null, ctx.slug)}>
+                    <p>
+                      {r.standing.length ? 'Approving overturns what is on the ledger now:' : 'Nothing restrictive is on this contact’s ledger now.'}
+                    </p>
+                    {r.standing.length > 0 && (
+                      <ul>
+                        {r.standing.map((e) => (
+                          <li key={e.event_id}>
+                            {eventWords(e)}, {e.occurred_at}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <input type="hidden" name="rowId" value={r.id} />
                     <label htmlFor={`note-${r.id}`}>Evidence note for row {r.rowNumber}</label> <input id={`note-${r.id}`} name="note" maxLength={500} />{' '}
-                    <button type="submit" name="decision" value="approve">
+                    <button type="submit" name="decision" value="approve" className="danger">
                       Approve row {r.rowNumber}
                     </button>{' '}
-                    <button type="submit" name="decision" value="decline">
+                    <button type="submit" name="decision" value="decline" className="secondary">
                       Decline row {r.rowNumber}
                     </button>
                   </ActionForm>

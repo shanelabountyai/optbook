@@ -4,7 +4,8 @@ import type { ConsentEvent } from '@/lib/consent/schema';
 import type { PreferenceView } from '@/lib/consent/preferences';
 import type { Sentence } from '@/lib/optbook/words';
 import { CHANNEL_LABEL, label, PURPOSE_LABEL, STATUS_WORDS } from './labels';
-import { eventWords } from './plain-words';
+import type { ReasonCode } from '@/lib/consent/schema';
+import { eventWords, REASON_LABEL } from './plain-words';
 
 /** Sentences, each linked to the timeline anchor of the event it rests on (`base` is the contact page, when elsewhere). */
 export function Sentences({ items, base = '' }: { items: Sentence[]; base?: string }) {
@@ -94,5 +95,28 @@ export function Timeline({ events, knownAt }: { events: ConsentEvent[]; knownAt?
       {later.length > 0 && <li className="cut">Asked about {knownAt}. Recorded after this, so not known then:</li>}
       {later.map((e) => item(e, 'later'))}
     </ol>
+  );
+}
+
+/** A reason as its plain label with the code small beneath (D-190, PRD G item 11). */
+export function Reason({ code }: { code: string }) {
+  return (
+    <>
+      {REASON_LABEL[code as ReasonCode] ?? code}
+      <span className="code">{code}</span>
+    </>
+  );
+}
+
+/** Reasons as a list of {@link Reason}s. */
+export function Reasons({ codes }: { codes: readonly string[] }) {
+  return (
+    <ul className="plain">
+      {codes.map((c) => (
+        <li key={c}>
+          <Reason code={c} />
+        </li>
+      ))}
+    </ul>
   );
 }

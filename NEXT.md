@@ -1,5 +1,18 @@
 # NEXT
 
+## ▶ 2026-12-14: PRD G built on `feat/prd-g-admin-clarity` (D-215). All of PRDs B, C, F, G are now built; nothing queued.
+
+**Built:** held import rows link to their contact and show the opt-outs they would overturn, above Approve/Decline; `secondary` and `danger` button styles; reason codes come with their plain label on the contact page and both reports; 390px fixes on the contact page and imports. Branched from `main`, so PRs C (#26) and F (`feat/prd-f-public-flow`) are not in it; expect trivial conflicts in `NEXT.md` and `DECISIONS.md`.
+
+**Measured at 390px (built pages, before the fix):** contact 421px, sign-ups 390px, imports 549px of 390px. After: 390px, 390px, 390px (`e2e/admin-clarity.spec.ts` prints them).
+
+**Gate (local, 2026-12-14):** `consent:eval` `110/110 OK`; `npm test` `Tests  965 passed | 32 skipped (997)`; `consent:lint` 12 files, 0 problems; `fixtures:check` clean; typecheck clean; lint 0 errors, 1 template warning. e2e (`admin-clarity`, `users`, `a11y`): `8 passed`, axe 0 violations on every page. Not run locally: full e2e sweep, `foundation:drift`; CI decides.
+
+**Known gaps:** the import batch page has no reason codes in the demo data (its codes are reject reasons), so the labelled-codes test sees 0 there; the contact page and reports show 2 each. Merge-if-green needs an independent review first; none was run.
+
+**Open, yours:** all new sentences are first-draft copy (D-099).
+
+---
 ## ▶ 2026-12-12: PRD B built on `feat/prd-b-docs-truth`, PR #25 (D-212). Next item: PRD C (README in five minutes), on Sonnet.
 
 **Built:** (18) a new case in `tests/optbook/demo-seed.test.ts` asserts the three checker counts in DEMO.md stop 1 at `DEMO_AT`: SMS + promotional `41/0/35/6`; email + newsletter `11/30`; email + transactional `35` allowed with `TRANSACTIONAL_EXEMPTION`. DEMO.md names the test. (20) README and DEMO "never" sentences about behaviour now name their evidence and the limit of that evidence (PRD §10), with LR-7/D-152 as the one exception. README template lines (`db:setup`, layout) left for PRD C. Renumbered D-210 to D-212 after merging `main` (the five-lens run took D-210 and D-211).
