@@ -17,3 +17,8 @@ export async function orgIdBySlug(slug: string): Promise<string | null> {
   if (typeof slug !== 'string' || slug.length > 100) return null;
   return (await db.org.findUnique({ where: { slug }, select: { id: true } }))?.id ?? null;
 }
+
+/** The org's display name for the public pages (PRD F), or null. Reads Org only, as the functions above do. */
+export async function orgName(orgId: string): Promise<string | null> {
+  return (await db.org.findUnique({ where: { id: orgId }, select: { name: true } }))?.name ?? null;
+}

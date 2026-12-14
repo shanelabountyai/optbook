@@ -1,5 +1,18 @@
 # NEXT
 
+## ▶ 2026-12-14: PRD F built on `feat/prd-f-public-flow` (D-214). Next item: PRD G (admin clarity), on Sonnet.
+
+**Built:** the four public pages name the org; `/u` words its confirmation from the replayed ledger (`unsubscribeStanding`); `/p?saved=1` no longer claims a save and shows a standing global unsubscribe; `/j` shows a field-level message for a malformed entry (`?error=identifier|choice`), tied by `aria-invalid`/`aria-describedby`; same on the two admin time fields. Branched from `main`, so PR C (#26, still a draft) is not in it; both touch `NEXT.md` and `DECISIONS.md` only at the top / after D-212, so expect a trivial merge conflict there.
+
+**Changed an existing test (D-214):** the `/j` identical-answer e2e lost `'not-an-address'` from its set (the PRD says that input gets a message); a new assertion checks its redirect and that nothing is stored. Wording tests for "saved" updated in `e2e/consent-public.spec.ts`, `e2e/users.spec.ts`, `docs/DEMO.md`.
+
+**Gate (local, 2026-12-14):** `consent:eval` `110/110 OK`; `npm test` `Tests  965 passed | 32 skipped (997)`; `consent:lint` 12 files, 0 problems; `fixtures:check` clean; typecheck clean; lint 0 errors, 1 template warning. e2e (`consent-public`, `a11y`, `users`): `14 passed`, a11y 54 checks, 0 violations. Not run locally: full e2e sweep, `foundation:drift`; CI decides.
+
+**Known gap:** the a11y spec's `/u/...?done=channel` and `?done=global` URLs now render the button page (the ledger has no opt-out for that contact), so the confirmation view of `/u` is covered by the flow test only, not axe.
+
+**Open, yours:** all new sentences are first-draft copy (D-099); what a confirmation may state is **[legal review]**. Merge-if-green needs an independent review first; none was run.
+
+---
 ## ▶ 2026-12-12: PRD B built on `feat/prd-b-docs-truth`, PR #25 (D-212). Next item: PRD C (README in five minutes), on Sonnet.
 
 **Built:** (18) a new case in `tests/optbook/demo-seed.test.ts` asserts the three checker counts in DEMO.md stop 1 at `DEMO_AT`: SMS + promotional `41/0/35/6`; email + newsletter `11/30`; email + transactional `35` allowed with `TRANSACTIONAL_EXEMPTION`. DEMO.md names the test. (20) README and DEMO "never" sentences about behaviour now name their evidence and the limit of that evidence (PRD §10), with LR-7/D-152 as the one exception. README template lines (`db:setup`, layout) left for PRD C. Renumbered D-210 to D-212 after merging `main` (the five-lens run took D-210 and D-211).

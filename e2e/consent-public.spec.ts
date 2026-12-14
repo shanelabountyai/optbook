@@ -102,7 +102,8 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   expect(posted.status(), `${posted.status()} ${posted.headers()['location'] ?? ''} ${(await posted.text().catch(() => '')).slice(0, 400)}`).toBe(303);
   await page.waitForURL(/\?(saved|error)=/);
   expect(new URL(page.url()).search, await page.locator('main').innerText()).toBe('?saved=1');
-  await expect(page.getByRole('status')).toHaveText('Your choices are saved.');
+  await expect(page.getByRole('status')).toHaveText('These are your choices as recorded now.');
+  await expect(page.getByText(`From ${a.slug}.`)).toBeVisible(); // PRD F: the sender is named
   const afterSave = Number((await db.query('SELECT count(*)::int AS n FROM "ConsentEvent" WHERE "orgId" = $1', [a.org])).rows[0].n);
   expect(afterSave).toBeGreaterThan(before);
 
@@ -115,6 +116,10 @@ test('a person saves preferences, unsubscribes in one click and confirms, and ea
   await expect(page.getByRole('heading', { name: 'Confirmed', level: 1 })).toBeVisible();
   expect(await confirms()).toBe(beforeConfirm + 1);
 
+  // PRD F: a hand-edited query string states nothing the ledger does not; the page below is a button, not a confirmation
+  await page.goto(`/u/${token(a.org, a.cid, 'unsubscribe', { pur: 'newsletter' })}?done=global`);
+  await expect(page.getByRole('heading', { name: 'Unsubscribe', exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByText('You will no longer get')).toHaveCount(0);
   await page.goto(`/u/${token(a.org, a.cid, 'unsubscribe', { pur: 'newsletter' })}`);
   await page.getByRole('button', { name: 'Unsubscribe' }).click();
   await expect(page.getByRole('heading', { name: 'You are unsubscribed' })).toBeVisible();
@@ -135,12 +140,16 @@ test('3b.10 /j AC-c4 and AC-c5: GET writes nothing; an unknown org is neutral on
     expect([r.method, res.status, res.text]).toEqual([r.method, 404, NEUTRAL]);
   }
   const seen = new Set<string>();
-  for (const identifier of [`e2e-${a.org.slice(0, 8)}@example.com`, 'unknown-e2e@example.com', 'not-an-address']) {
+  for (const identifier of [`e2e-${a.org.slice(0, 8)}@example.com`, 'unknown-e2e@example.com']) {
     const res = await request.post(`/j/${a.slug}/submit`, { headers: { ...ip(72), origin: BASE }, form: signupForm(identifier), maxRedirects: 0 });
     seen.add(`${res.status()} ${res.headers()['location']}`);
   }
   expect([...seen]).toEqual([`303 /j/${a.slug}?sent=1`]);
-  expect((await counts(a.org)).PendingSignup).toBe(before.PendingSignup! + 2); // the bad address stores nothing
+  expect((await counts(a.org)).PendingSignup).toBe(before.PendingSignup! + 2);
+  // PRD F (D-214): a malformed address gets a field message, not the neutral answer, and stores nothing
+  const bad = await request.post(`/j/${a.slug}/submit`, { headers: { ...ip(72), origin: BASE }, form: signupForm('not-an-address'), maxRedirects: 0 });
+  expect([bad.status(), bad.headers()['location']]).toEqual([303, `/j/${a.slug}?error=identifier`]);
+  expect((await counts(a.org)).PendingSignup).toBe(before.PendingSignup! + 2);
   const xsite = await request.post(`/j/${a.slug}/submit`, { headers: { ...ip(73), origin: 'https://elsewhere.example.com' }, form: signupForm('x@example.com'), maxRedirects: 0 });
   expect(xsite.status()).toBe(403);
 });
