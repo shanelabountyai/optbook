@@ -6,4 +6,4 @@ PRs #26 (C), #27 (F), #28 (G) merged after green CI. #28 had an independent revi
 
 **Open, yours:** all new PRD copy is first-draft (D-099); close PR #14 now that B, C, F, G are built; decision 6 of the five-lens review (cross-channel opt-in through an email link, S-07) is still open.
 
-**Next:** closeout per the global checklist: `docs/DEMO.md` (run every command), exec brief artifact, LinkedIn drafts, cost review. Record artifact URLs in `docs/RELEASE_NOTES.md`.
+**Closeout (learning-project form, optbook is not deployed):** cost review done (D-216), `docs/RELEASE_NOTES.md` created. **Left:** (1) re-run `docs/DEMO.md` setup commands after PRDs C, F, G; the `migrate reset` step needs your consent (Prisma blocks it for agents); (2) exec brief `optbook in Brief` via the `exec-brief` skill, scope honesty near the top; (3) LinkedIn drafts into the Ledger (`https://claude.ai/artifact/Ai5xKScgT2sWtqXRQ1ZA8i`), mining the Defects Found and Hardest Bug sections. Record each URL in `docs/RELEASE_NOTES.md`.
