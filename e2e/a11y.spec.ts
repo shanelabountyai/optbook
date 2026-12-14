@@ -108,6 +108,9 @@ test('public pages', async ({ page }) => {
     `/c/${token(a.org, a.cid, 'confirm', { ch: 'sms', pur: 'promotional' })}?done=1`,
     `/p/v1.not-a-token.x`,
     `/j/${a.slug}`,
+    `/j/${a.slug}?error=identifier`,
+    `/j/${a.slug}?error=choice`,
+    `/j/${a.slug}?sent=1`,
   ];
   await checkAll(page, paths);
 });

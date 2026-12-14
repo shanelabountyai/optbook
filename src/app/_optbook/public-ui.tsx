@@ -23,6 +23,11 @@ export function NeutralMain() {
   );
 }
 
+/** Who is asking (PRD F). The name comes from the verified token's org or the slug, never from a query string. */
+export function Sender({ name }: { name: string | null }) {
+  return name ? <p className="sender">From {name}.</p> : null;
+}
+
 /** The one answer to a sign-up POST, whatever was entered (D-136). */
 export const SIGNUP_SENT = 'If this can receive messages, a confirmation will follow.';
 

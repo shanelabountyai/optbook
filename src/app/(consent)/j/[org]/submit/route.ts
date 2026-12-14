@@ -7,8 +7,8 @@ import { publicIpLimit } from '@/lib/optbook/guard';
 import { orgIdBySlug } from '@/lib/optbook/orgs';
 import { createSignup } from '@/lib/optbook/signup';
 
-// The sign-up POST (D-136): stores a pending row when the input is valid, then answers the same "sent" page either way,
-// so a caller learns nothing about the address. An unknown org is neutral.
+// The sign-up POST (D-136): stores a pending row when the input is valid and answers the same "sent" page for every
+// well-formed entry, so a caller learns nothing about the address. A malformed entry gets a field message (D-214). An unknown org is neutral.
 export async function POST(request: Request, { params }: { params: Promise<{ org: string }> }) {
   const { org } = await params;
   if (!(await publicIpLimit('signup', clientIp(request.headers)))) return tooManyResponse();
@@ -17,6 +17,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   if (!orgId) return neutralResponse();
   const form = await formOf(request);
   const field = (k: string) => (form && typeof form[k] === 'string' ? (form[k] as string) : '');
-  await createSignup({ orgId }, { channel: field('channel'), identifier: field('identifier'), purpose: field('purpose') }, nowTs());
+  const made = await createSignup({ orgId }, { channel: field('channel'), identifier: field('identifier'), purpose: field('purpose') }, nowTs());
+  // Only the input's own shape is reported (PRD F); a well-formed entry gets one answer whoever is known.
+  if (!made.ok) return seeOther(`/j/${encodeURIComponent(org)}?error=${made.error === 'BAD_IDENTIFIER' ? 'identifier' : 'choice'}`);
   return seeOther(`/j/${encodeURIComponent(org)}?sent=1`);
 }

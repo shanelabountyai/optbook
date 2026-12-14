@@ -74,7 +74,7 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
         </select>
         </div>
         <div>
-        <label htmlFor="k-at">Time (YYYY-MM-DDTHH:MM:SSZ)</label> <input id="k-at" name="at" defaultValue={at} />
+        <label htmlFor="k-at">Time (YYYY-MM-DDTHH:MM:SSZ)</label> <input id="k-at" name="at" defaultValue={at} aria-invalid={badTime || undefined} aria-describedby={badTime ? 'k-at-err' : undefined} />
         </div>
         </div>
         <p>
@@ -84,7 +84,7 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
         </p>
         <button type="submit">Check</button>
       </form>
-      {badTime && <p role="alert">Write the time as YYYY-MM-DDTHH:MM:SSZ.</p>}
+      {badTime && <p id="k-at-err" role="alert">Write the time as YYYY-MM-DDTHH:MM:SSZ.</p>}
       {dropped > 0 && <p role="alert">{dropped} line{dropped === 1 ? ' was' : 's were'} not a contact id and {dropped === 1 ? 'was' : 'were'} left out. Paste contact ids, not addresses or numbers.</p>}
       {r && !r.ok && <p role="alert">Cannot check that message: {r.error}.</p>}
       {r && r.ok && (

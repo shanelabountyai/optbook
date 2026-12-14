@@ -128,7 +128,7 @@ test('the contact: opens a preference link issued on the contact page, saves, th
     await p.getByRole('button', { name: 'Save my choices' }).click();
     await p.waitForURL(/\?(saved|error)=/);
     expect(new URL(p.url()).search, await p.locator('main').innerText()).toBe('?saved=1');
-    await expect(p.getByRole('status')).toHaveText('Your choices are saved.');
+    await expect(p.getByRole('status')).toHaveText('These are your choices as recorded now.');
     expect(await eventCount(cid)).toBeGreaterThan(before);
 
     // An unsubscribe link from an old message, long expired, still unsubscribes (PRD §2, D-020, D-177).

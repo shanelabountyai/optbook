@@ -165,6 +165,21 @@ export function oneClickScope(ruleSet: RuleSet | null, token: TokenPayload): One
 }
 
 /**
+ * What the replayed ledger says about this token's unsubscribe at `at` (PRD F): `global` when a global unsubscribe
+ * stands, else the rule set's scope when that opt-out stands, else null. Pages word their confirmation from this,
+ * never from the query string. Uses `oneClick`'s idempotence: no draft means the opt-out already stands.
+ */
+export async function unsubscribeStanding(r: Resolved, at: string): Promise<OneClickScope | null> {
+  const s = replay(knownAt(await withOrg(r.ctx, (tx) => loadEvents(tx, r.ctx.orgId, r.contactId), { atomic: false }), at));
+  const sel = selectRuleSet(OPTBOOK.config, factValue(s, 'region'), at);
+  const ruleSet = sel.ok ? sel.ruleSet : null;
+  const base = ruleSet ?? OPTBOOK.config.rule_sets[0]!;
+  const { catalog } = OPTBOOK.config;
+  if (!oneClick(s, { ...base, one_click: { scope: 'global' } }, catalog, r.payload, at).length) return 'global';
+  return oneClick(s, ruleSet, catalog, r.payload, at).length ? null : oneClickScope(ruleSet, r.payload);
+}
+
+/**
  * One-click unsubscribe (PRD §5c): the rule set's scope, or, when the person asks for the wider choice, a global
  * unsubscribe (D-122). Idempotent. Allowed for a valid or expired `preferences` or `unsubscribe` token (D-020).
  */

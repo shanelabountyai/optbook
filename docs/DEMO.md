@@ -60,7 +60,7 @@ You see: inside quiet hours, next allowed time `2026-11-20T14:00:00Z`, and the r
 
 **Contacts** → **Demo WE-01** → "Record and act" → open **Issue a link**: kind **Preference center**, channel **Email**. Copy the URL (it is shown once) into the private window.
 
-Tick **Product updates by email**, **Save my choices** → "Your choices are saved." Reload your contact page to show the new ledger events.
+Tick **Product updates by email**, **Save my choices** → "These are your choices as recorded now." Reload your contact page to show the new ledger events.
 
 Back on the contact page, open **Issue a link** again: kind **One-click unsubscribe**, **Email**, purpose **Newsletter**. Open it, press **Unsubscribe** → "You are unsubscribed".
 
