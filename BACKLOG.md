@@ -1,3 +1,5 @@
+> **This is the saas-foundation template's document, kept as received. It is not about optbook.**
+
 # BACKLOG
 
 Unscheduled foundation items. None is in a milestone; pull one in when a clone needs it.
