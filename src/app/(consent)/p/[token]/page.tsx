@@ -3,10 +3,11 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { clientIp } from '@/core/http';
 import { CHANNEL_LABEL, label, PURPOSE_LABEL, STATUS_WORDS } from '@/app/_optbook/labels';
-import { TooMany } from '@/app/_optbook/public-ui';
+import { Sender, TooMany } from '@/app/_optbook/public-ui';
 import { nowTs } from '@/lib/optbook/clock';
 import { OPTBOOK } from '@/lib/optbook/config';
 import { publicLimit } from '@/lib/optbook/guard';
+import { orgName } from '@/lib/optbook/orgs';
 import { preferencePage, resolveToken } from '@/lib/optbook/public';
 
 // The preference center (PRD §5c). GET never writes an optbook table (AC-c4); the save is a POST to ./save.
@@ -26,11 +27,13 @@ export default async function PreferencesPage({ params, searchParams }: { params
   if (r.kind !== 'ok' || !r.allows.includes('unsubscribe')) notFound();
   const q = await searchParams;
   const page = await preferencePage(r, at);
+  const sender = <Sender name={await orgName(r.ctx.orgId)} />;
 
   if (page.kind === 'unsubscribe_only') {
     return (
       <main>
         <h1>Unsubscribe</h1>
+        {sender}
         <p>{page.viewAllowed ? 'Your preferences cannot be changed here right now.' : 'This link can no longer change your preferences.'} It can still unsubscribe you from marketing on {label(CHANNEL_LABEL, page.channel).toLowerCase()}.</p>
         <form method="post" action={`/u/${token}/unsubscribe`}>
           <button type="submit">Unsubscribe from {label(CHANNEL_LABEL, page.channel).toLowerCase()} marketing</button>
@@ -44,7 +47,9 @@ export default async function PreferencesPage({ params, searchParams }: { params
   return (
     <main>
       <h1>Your message preferences</h1>
-      {q.saved === '1' && <p role="status">Your choices are saved.</p>}
+      {sender}
+      {q.saved === '1' && <p role="status">These are your choices as recorded now.</p>}
+      {page.view.global_unsubscribe && <p role="status">You are unsubscribed from all marketing on every channel.</p>}
       {error && <p role="alert">{error}</p>}
       <form method="post" action={`/p/${token}/save`}>
         {offered.map((c) => (
@@ -87,10 +92,12 @@ export default async function PreferencesPage({ params, searchParams }: { params
             </ul>
           </section>
         )}
-        <p className="stop">
-          <input type="checkbox" id="global" name="global" />{' '}
-          <label htmlFor="global">Unsubscribe from all marketing on every channel</label>
-        </p>
+        {!page.view.global_unsubscribe && (
+          <p className="stop">
+            <input type="checkbox" id="global" name="global" />{' '}
+            <label htmlFor="global">Unsubscribe from all marketing on every channel</label>
+          </p>
+        )}
         <p>Transactional messages (receipts and account notices) are not marketing and are not set on this page.</p>
         <button type="submit">Save my choices</button>
       </form>

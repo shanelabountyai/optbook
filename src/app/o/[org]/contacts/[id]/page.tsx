@@ -102,7 +102,7 @@ export default async function ContactDetail({ params, searchParams }: { params: 
           </select>
           </div>
           <div>
-          <label htmlFor="why-at">Time (YYYY-MM-DDTHH:MM:SSZ)</label> <input id="why-at" name="at" defaultValue={why.at ?? at} />
+          <label htmlFor="why-at">Time (YYYY-MM-DDTHH:MM:SSZ)</label> <input id="why-at" name="at" defaultValue={why.at ?? at} aria-invalid={badTime || undefined} aria-describedby={badTime ? 'why-at-err' : undefined} />
           </div>
           <div>
           <label htmlFor="why-mode">View</label>{' '}
@@ -113,7 +113,7 @@ export default async function ContactDetail({ params, searchParams }: { params: 
           </div>
           <button type="submit">Explain</button>
         </form>
-        {badTime && <p role="alert">Write the time as YYYY-MM-DDTHH:MM:SSZ, for example 2026-11-20T15:00:00Z.</p>}
+        {badTime && <p id="why-at-err" role="alert">Write the time as YYYY-MM-DDTHH:MM:SSZ, for example 2026-11-20T15:00:00Z.</p>}
         {explained && !explained.ok && <p role="alert">Cannot explain that message: {explained.error}.</p>}
         {explained && explained.ok && (
           <div>
