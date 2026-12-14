@@ -88,7 +88,7 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
                 {r.contactId && (
                   <>
                     {' '}
-                    <Link href={`/o/${ctx.slug}/contacts/${r.contactId}`}>{names.get(r.contactId) ?? 'Contact'}</Link>
+                    <Link href={`/o/${ctx.slug}/contacts/${r.contactId}`}>{names.get(r.contactId) ?? `Contact for row ${r.rowNumber}`}</Link>
                   </>
                 )}
               </td>
@@ -114,7 +114,7 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
                 ) : admin && batch.status === 'committed' ? (
                   <ActionForm action={resolveHold.bind(null, ctx.slug)}>
                     <p>
-                      {r.standing.length ? 'Approving overturns what is on the ledger now:' : 'Nothing restrictive is on this contact’s ledger now.'}
+                      {r.standing.length ? 'Opt-outs and suppressions on this contact’s ledger (some may no longer apply, and suppressions are never cleared by an opt-in):' : 'No opt-outs or suppressions are on this contact’s ledger.'}
                     </p>
                     {r.standing.length > 0 && (
                       <ul>
