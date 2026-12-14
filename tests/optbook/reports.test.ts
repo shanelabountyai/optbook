@@ -58,7 +58,7 @@ describe('3.9 reports', () => {
     const rows = await exemptionUse(s.ctx);
     expect(rows.map((r) => [r.decisionId, r.exempted])).toEqual([[sent.decisionId, ['GLOBAL_UNSUBSCRIBE']]]);
     const html = renderToStaticMarkup(await ReportsPage({ params: s.params }));
-    expect(html).toContain('exempted: GLOBAL_UNSUBSCRIBE');
+    expect(html).toMatch(/Unsubscribed from all\s*<span class="code">GLOBAL_UNSUBSCRIBE<\/span>/);
   });
 
   it('the late-opt-out report lists AU-03’s send', async () => {
@@ -69,7 +69,7 @@ describe('3.9 reports', () => {
     for (const x of au.input.sends) await db.sendLog.create({ data: { orgId: s.org.id, contactId: cid, channel: x.channel, purpose: x.purpose, sentAt: x.sent_at, adapter: 'golden' } });
     const html = renderToStaticMarkup(await ReportsPage({ params: s.params }));
     expect(html).toContain('2026-11-20T15:00:00Z');
-    expect(html).toContain('PURPOSE_OPT_OUT');
+    expect(html).toMatch(/Opted out of the topic\s*<span class="code">PURPOSE_OPT_OUT<\/span>/);
     expect(html).toContain('WE-27-e5');
     expect(html).toContain('Known limit (D-155)');
   });

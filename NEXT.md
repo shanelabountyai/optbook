@@ -1,5 +1,18 @@
 # NEXT
 
+## ▶ 2026-12-14: PRD G built on `feat/prd-g-admin-clarity` (D-215). All of PRDs B, C, F, G are now built; nothing queued.
+
+**Built:** held import rows link to their contact and show the opt-outs they would overturn, above Approve/Decline; `secondary` and `danger` button styles; reason codes come with their plain label on the contact page and both reports; 390px fixes on the contact page and imports. Branched from `main`, so PRs C (#26) and F (`feat/prd-f-public-flow`) are not in it; expect trivial conflicts in `NEXT.md` and `DECISIONS.md`.
+
+**Measured at 390px (built pages, before the fix):** contact 421px, sign-ups 390px, imports 549px of 390px. After: 390px, 390px, 390px (`e2e/admin-clarity.spec.ts` prints them).
+
+**Gate (local, 2026-12-14):** `consent:eval` `110/110 OK`; `npm test` `Tests  965 passed | 32 skipped (997)`; `consent:lint` 12 files, 0 problems; `fixtures:check` clean; typecheck clean; lint 0 errors, 1 template warning. e2e (`admin-clarity`, `users`, `a11y`): `8 passed`, axe 0 violations on every page. Not run locally: full e2e sweep, `foundation:drift`; CI decides.
+
+**Known gaps:** the import batch page has no reason codes in the demo data (its codes are reject reasons), so the labelled-codes test sees 0 there; the contact page and reports show 2 each. Merge-if-green needs an independent review first; none was run.
+
+**Open, yours:** all new sentences are first-draft copy (D-099).
+
+---
 ## ▶ 2026-12-14: PRD F built on `feat/prd-f-public-flow` (D-214). Next item: PRD G (admin clarity), on Sonnet.
 
 **Built:** the four public pages name the org; `/u` words its confirmation from the replayed ledger (`unsubscribeStanding`); `/p?saved=1` no longer claims a save and shows a standing global unsubscribe; `/j` shows a field-level message for a malformed entry (`?error=identifier|choice`), tied by `aria-invalid`/`aria-describedby`; same on the two admin time fields. Branched from `main`, so PR C (#26, still a draft) is not in it; both touch `NEXT.md` and `DECISIONS.md` only at the top / after D-212, so expect a trivial merge conflict there.

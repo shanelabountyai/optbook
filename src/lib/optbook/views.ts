@@ -356,7 +356,12 @@ export type BatchRow = {
   held: { type: string; channel: string | null; purpose: string | null; occurred_at: string }[];
   resolution: string | null;
   resolvedAt: string | null;
+  /** Held rows only: the contact the row is about and the standing opt-outs on its ledger (what approving would overturn). */
+  contactId: string | null;
+  standing: ConsentEvent[];
 };
+
+const STANDING_TYPES: readonly string[] = ['OPT_OUT', 'GLOBAL_UNSUBSCRIBE', 'SUPPRESSION_ADD'];
 
 /** One batch with every stored row (no cell of the file: D-066, D-105), optionally filtered by outcome. */
 export async function importBatchPage(ctx: Ctx, batchId: string, outcome?: string): Promise<{ batch: BatchSummary & { previewExpiresAt: string }; rows: BatchRow[] } | null> {
@@ -371,9 +376,13 @@ export async function importBatchPage(ctx: Ctx, batchId: string, outcome?: strin
       if (!b) return null;
       const rows = await tx.importRow.findMany({ where: { orgId: ctx.orgId, batchId, ...(outcome ? { outcome } : {}) }, orderBy: { rowNumber: 'asc' } });
       const brief = (v: unknown) => draftsFromJson(v as never).map((d) => ({ type: d.type, channel: d.channel, purpose: d.purpose, occurred_at: d.occurred_at }));
+      const standing = new Map<string, ConsentEvent[]>();
+      for (const cid of new Set(rows.filter((r) => r.outcome === 'HOLD_REVIEW' && r.contactId).map((r) => r.contactId!))) {
+        standing.set(cid, (await loadEvents(tx, ctx.orgId, cid)).filter((e) => STANDING_TYPES.includes(e.type)).sort(compareEvents));
+      }
       return {
         batch: { ...b, summary: b.summary as Record<string, number>, previewExpiresAt: addSeconds(b.importTime, OPTBOOK.importPolicy.preview_ttl_seconds) },
-        rows: rows.map((r) => ({ id: r.id, rowNumber: r.rowNumber, outcome: r.outcome, reason: r.reason, notes: r.notes, planned: brief(r.drafts), held: brief(r.heldDrafts), resolution: r.resolution, resolvedAt: r.resolvedAt })),
+        rows: rows.map((r) => ({ id: r.id, rowNumber: r.rowNumber, outcome: r.outcome, reason: r.reason, notes: r.notes, planned: brief(r.drafts), held: brief(r.heldDrafts), resolution: r.resolution, resolvedAt: r.resolvedAt, contactId: r.outcome === 'HOLD_REVIEW' ? r.contactId : null, standing: (r.contactId && standing.get(r.contactId)) || [] })),
       };
     },
     READ,

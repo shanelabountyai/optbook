@@ -26,7 +26,7 @@ export default async function ImportsPage({ params }: { params: Promise<{ org: s
       <section aria-labelledby="batches-h">
         <h2 id="batches-h">Batches</h2>
         {batches.length ? (
-          <table>
+          <div className="scroll" tabIndex={0} role="region" aria-label="Import batches"><table>
             <thead>
               <tr>
                 <th scope="col">Batch</th>
@@ -49,7 +49,7 @@ export default async function ImportsPage({ params }: { params: Promise<{ org: s
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : (
           <p>No imports yet.</p>
         )}

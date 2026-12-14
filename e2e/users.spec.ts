@@ -54,6 +54,11 @@ test('marketing ops admin: previews and commits an import, then approves the hel
   await expect(main).toContainText('status committed');
   const held = page.getByRole('row').filter({ hasText: 'HOLD_REVIEW' });
   await expect(held).toHaveCount(1);
+  // The person approving sees what they would overturn (PRD G item 10): the standing opt-out, above the button.
+  const standing = held.getByText('Opted out of newsletter by email', { exact: false });
+  await expect(standing).toBeVisible();
+  await expect(held.getByRole('link', { name: /.+/ }).first()).toHaveAttribute('href', /\/contacts\//);
+  expect(await standing.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('button[value=approve]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await page.getByLabel('Evidence note for row 2', { exact: true }).fill('Checked the signed opt-in form for this synthetic row (e2e).');
   await page.getByRole('button', { name: 'Approve row 2', exact: true }).click();
   await expect(held).toContainText('approved at');

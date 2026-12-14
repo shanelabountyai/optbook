@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { requireOrg } from '@/core/authz/guards';
+import { Reasons } from '@/app/_optbook/admin-ui';
 import { contactNames, exemptionUse, lateOptOuts } from '@/lib/optbook/views';
 
 export const metadata = { title: 'Reports' };
@@ -39,7 +40,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ org: s
                     {r.channel} {r.purpose}
                   </td>
                   <td>{r.outcome === 'allow' ? 'allowed' : 'denied'}</td>
-                  <td>exempted: {r.exempted.join(', ')}</td>
+                  <td><Reasons codes={r.exempted} /></td>
                 </tr>
               ))}
             </tbody>
@@ -71,7 +72,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ org: s
                   <td>
                     {r.send.channel} {r.send.purpose}
                   </td>
-                  <td>{r.hindsight_reasons.join(', ')}</td>
+                  <td><Reasons codes={r.hindsight_reasons} /></td>
                   <td>
                     {r.late_events.map((e) => (
                       <span key={e.event_id}>

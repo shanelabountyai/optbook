@@ -5,6 +5,7 @@ import { orgAudit } from '@/lib/optbook/ledger';
 import { orgAction, ref } from '@/core/authz/action';
 import type { OrgCtx } from '@/core/authz/guards';
 import { ownContact } from '@/app/_optbook/guards';
+import { REASON_LABEL } from '@/app/_optbook/plain-words';
 import { recordRestrictive, setFacts } from '@/lib/optbook/admin';
 import { nowTs } from '@/lib/optbook/clock';
 import { OPTBOOK } from '@/lib/optbook/config';
@@ -75,7 +76,7 @@ export const mockSend = orgAction('org.update', z.object({ contactId: ref('conta
   const r = await adminSend(ctx, { contactId: i.contactId, channel: i.channel, purpose: i.purpose }, ctx.userId, nowTs);
   if (!r.ok) return say(r.error);
   revalidatePath(page(ctx, i.contactId));
-  const why = r.decision.reasons.map((x) => x.code).join(', ');
+  const why = r.decision.reasons.map((x) => `${REASON_LABEL[x.code]} [${x.code}]`).join(', ');
   return { notice: r.decision.outcome === 'allow' ? `Allowed; the mock adapter wrote a row${why ? ` (${why})` : ''}. Nothing was sent anywhere.` : `Denied: ${why}. The decision is stored.` };
 });
 
