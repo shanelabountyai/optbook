@@ -13,6 +13,15 @@
 **Open, yours:** all new sentences are first-draft copy (D-099); what a confirmation may state is **[legal review]**. Merge-if-green needs an independent review first; none was run.
 
 ---
+## ▶ 2026-12-14: PRD C built on `feat/prd-c-readme` (D-213). Next item: PRD F (public flow), on Sonnet.
+
+**Built:** README rewritten (problem, `consent:eval` block, DEMO.md link, two screenshots, reading order, six words, six decisions, "Built on" section replacing the template half, "never sends" qualified). `/` titled `optbook`. One-line "template's document" headers on 5 root docs.
+
+**Gate (local, 2026-12-14):** `consent:eval` `110/110 OK`; `foundation:drift` clean against v1.7.0; `mocks:lint` `64 files, 0 problem(s)`; typecheck exit 0; lint 0 errors, 1 template warning. Not run locally: `npm test`, e2e (docs plus a one-word heading change); CI decides.
+
+**Open, yours:** the README opening and "Built on" wording are drafts (PRD C); replace if you prefer your own.
+
+---
 ## ▶ 2026-12-12: PRD B built on `feat/prd-b-docs-truth`, PR #25 (D-212). Next item: PRD C (README in five minutes), on Sonnet.
 
 **Built:** (18) a new case in `tests/optbook/demo-seed.test.ts` asserts the three checker counts in DEMO.md stop 1 at `DEMO_AT`: SMS + promotional `41/0/35/6`; email + newsletter `11/30`; email + transactional `35` allowed with `TRANSACTIONAL_EXEMPTION`. DEMO.md names the test. (20) README and DEMO "never" sentences about behaviour now name their evidence and the limit of that evidence (PRD §10), with LR-7/D-152 as the one exception. README template lines (`db:setup`, layout) left for PRD C. Renumbered D-210 to D-212 after merging `main` (the five-lens run took D-210 and D-211).

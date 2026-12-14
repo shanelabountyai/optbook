@@ -1,3 +1,5 @@
+> **This is the saas-foundation template's document, kept as received. It is not about optbook.**
+
 # Changelog
 
 Entries prefixed `security:` are mandatory for anything touching an invariant. Clones must take a `security:` release within 7 days.
