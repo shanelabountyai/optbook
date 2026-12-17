@@ -31,11 +31,11 @@ The README's "What was checked" table lists every count a command printed, with 
 
 ## Exec brief
 
-`optbook in Brief`: https://claude.ai/artifact/W3YjgW2uebM5Uqd3KfukfG (private until shared). Source `docs/optbook/brief/optbook-in-brief.html`; screenshots retaken by `BRIEF_SHOTS=1 npm run test:e2e -- e2e/brief-shots.spec.ts`. Numbers rerun 2026-12-07.
+`optbook in Brief`: https://claude.ai/artifact/W3YjgW2uebM5Uqd3KfukfG (private until shared). Source `docs/optbook/brief/optbook-in-brief.html`; screenshots retaken by `BRIEF_SHOTS=1 npm run test:e2e -- e2e/brief-shots.spec.ts`. Numbers rerun 2026-12-07, and again 2026-12-14 after PRDs B to H (D-217).
 
 ## LinkedIn posts
 
-Posts 195 (MarTech, confirm links) and 196 (AI, placeholders found by walking the demo) in the Lab Intelligence Ledger, https://claude.ai/artifact/Ai5xKScgT2sWtqXRQ1ZA8i (D-194). Not posted; posting is Shane's.
+Posts 195 (MarTech, confirm links), 196 (AI, placeholders found by walking the demo) and 205 (Scale, a send that ignored an opt-out saved while it waited; D-217) in the Lab Intelligence Ledger, https://claude.ai/artifact/Ai5xKScgT2sWtqXRQ1ZA8i (D-194). Not posted; posting is Shane's.
 
 ## Cost review
 
